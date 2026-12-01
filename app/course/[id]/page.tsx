@@ -13,11 +13,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const title = `${course.id} ${course.title} · TerpPlan`;
   const description = `${course.id} ${course.title} at UMD: ${course.credits ? `${course.credits} credit${course.credits === "1" ? "" : "s"}, ` : ""}prerequisites, the courses it unlocks, who teaches it, the grades they give and how fast it fills.`;
   const url = `/course/${course.id}`;
-  // openGraph and twitter replace the layout's whole entry, so the site image is named again.
+  // The link's picture in a chat is this course's own (./card/route.tsx), not the site's.
+  const image = { url: `${url}/card`, width: 1200, height: 630, alt: `${course.id} ${course.title}` };
   return {
     title, description, alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: "TerpPlan", title, description, locale: "en_US", images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "TerpPlan" }] },
-    twitter: { card: "summary_large_image", title, description, images: ["/og-image.png"] },
+    openGraph: { type: "website", url, siteName: "TerpPlan", title, description, locale: "en_US", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }
 
