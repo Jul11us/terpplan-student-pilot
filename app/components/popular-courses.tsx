@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sharingEnabled, sharingId, setSharing, subscribeSharing } from "@/lib/popularity-sharing";
 import type { PopularCourse } from "@/lib/seat-trends";
+import { creditsLabel } from "@/lib/plan-credits";
 
 type Language = "en" | "zh";
 
@@ -107,6 +108,7 @@ function PopularCourseList({ term, lang, onCourseClick }: { term: string; lang: 
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-[#24312d]">{course.courseId}</span><span className={`shrink-0 rounded-full border px-1.5 py-px text-[10px] font-medium ${TREND_CLASS[course.trendDirection]}`}>{t[course.trendDirection]}</span></span>
           <span className="mt-0.5 block truncate text-xs text-[#5d6561]">{course.courseTitle}</span>
+          {course.credits ? <span className="mt-0.5 block text-[11px] text-[#646c68]">{creditsLabel(course.credits, lang)}</span> : null}
           <span className="mt-1 block text-[11px] text-[#646c68]">{t.browsers(course.planCount)} · {t.stillPlanned(course.activeCount)}</span>
         </span>
       </button>

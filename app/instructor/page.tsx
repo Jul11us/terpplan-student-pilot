@@ -12,6 +12,8 @@ import { compareHref } from "@/lib/professor-compare";
 import { roomLabel } from "@/lib/room";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
 import { formatSeatReadTime } from "@/lib/seat-time";
+import { formatTermName } from "@/lib/seat-trends";
+import { creditsLabel } from "@/lib/plan-credits";
 import { SiteHeader } from "@/app/components/site-header";
 
 type Language = "en" | "zh";
@@ -20,9 +22,6 @@ type Payload = {
   overallGpa?: GpaSummary | null; pastCourses?: number; courses?: InstructorCourse[]; checkedAt?: string; error?: string;
 };
 
-const TERM_NAMES: Record<string, string> = { "01": "Spring", "05": "Summer", "08": "Fall", "12": "Winter" };
-const ZH_TERMS: Record<string, string> = { "01": "春季", "05": "夏季", "08": "秋季", "12": "冬季" };
-const termName = (term: string, language: Language) => language === "zh" ? `${term.slice(0, 4)} ${ZH_TERMS[term.slice(4)] ?? ""}` : `${TERM_NAMES[term.slice(4)] ?? ""} ${term.slice(0, 4)}`;
 const zhDays: Record<string, string> = { Mon: "周一", Tue: "周二", Wed: "周三", Thu: "周四", Fri: "周五", Sat: "周六", Sun: "周日" };
 
 const copy = {
@@ -98,7 +97,7 @@ export default function InstructorPage() {
     if (start === null || end === null || !days.length) return t.timeTba;
     return `${days.map((day) => language === "zh" ? zhDays[day] ?? day : day).join(" ")} · ${displayClock(start)}–${displayClock(end)} · ${roomLabel(meeting.building, meeting.room, language)}`;
   };
-  const term = query ? termName(query.term, language) : "";
+  const term = query ? formatTermName(query.term, language) : "";
 
   return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
     <SiteHeader language={language} onLanguage={switchLanguage} />
@@ -118,7 +117,7 @@ export default function InstructorPage() {
         <h2 className="mt-6 text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.teaching.replace("{term}", term)}</h2>
         {!data.courses?.length && <p className="mt-2 rounded-xl bg-[#f2f0eb] p-4 text-sm text-[#5d6561]">{t.none.replace("{term}", term)}</p>}
         <div className="mt-2 space-y-3">{data.courses?.map((course) => <article key={course.courseId} className="rounded-xl border border-[#e7e4dc] bg-white p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold">{course.courseId}{course.title ? <span className="font-normal text-[#5d6561]"> · {course.title}</span> : null}</h3><Link href={`/plan?course=${course.courseId}`} className="text-xs font-semibold text-[#a34a39] hover:underline">{t.open}</Link></div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold">{course.courseId}{course.title ? <span className="font-normal text-[#5d6561]"> · {course.title}</span> : null}{course.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(course.credits, language)}</span> : null}</h3><Link href={`/plan?course=${course.courseId}`} className="text-xs font-semibold text-[#a34a39] hover:underline">{t.open}</Link></div>
           <ul className="mt-2 divide-y divide-[#ece9e2]">{course.sections.map((section) => {
             const open = section.openSeats;
             const badge = open === null ? t.seatsUnknown : open > 0 ? (section.seats !== null ? t.openOf.replace("{n}", String(open)).replace("{total}", String(section.seats)) : String(open)) : t.full;

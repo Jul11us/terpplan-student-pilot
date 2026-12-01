@@ -34,6 +34,11 @@ export function totalPlanCredits(courseIds: string[], known: Record<string, Cred
 
 const number = (value: number) => String(Math.round(value * 10) / 10);
 
+// "4 credits" / "4 学分" from a catalog's credits text ("4", or a range such as "1–3").
+export function creditsLabel(credits: string, language: "en" | "zh") {
+  return language === "zh" ? `${credits} 学分` : `${credits} credit${credits === "1" ? "" : "s"}`;
+}
+
 export function formatCreditTotal(total: PlanCreditTotal, language: "en" | "zh") {
   const amount = total.min === total.max ? number(total.min) : `${number(total.min)}–${number(total.max)}`;
   const parts = [language === "zh" ? `共 ${amount} 学分` : `${amount} credit${amount === "1" ? "" : "s"}`];

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
 import type { HardCourse } from "@/lib/hard-courses";
+import { creditsLabel } from "@/lib/plan-credits";
 import { formatTermName } from "@/lib/seat-trends";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
 import { countUse } from "@/lib/usage";
@@ -49,7 +50,7 @@ function levelMatches(level: Level, courseLevel: number) {
   return courseLevel >= 600;
 }
 
-export function HardCoursesList({ courses, terms, builtAt }: { courses: HardCourse[]; terms: string[]; builtAt: string }) {
+export function HardCoursesList({ courses, terms, builtAt }: { courses: Array<HardCourse & { credits: string | null }>; terms: string[]; builtAt: string }) {
   const [language, setLanguage] = useState<Language>("en");
   useDocumentLanguage(language);
   const [query, setQuery] = useState("");
@@ -103,7 +104,7 @@ export function HardCoursesList({ courses, terms, builtAt }: { courses: HardCour
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
           <span className="w-8 shrink-0 pt-0.5 font-serif text-xl text-[#a34a39]">{index + 1}</span>
           <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
-            <p className="font-semibold"><span>{course.id}</span> <span className="font-normal text-[#48534f]">{course.title}</span></p>
+            <p className="font-semibold"><span>{course.id}</span> <span className="font-normal text-[#48534f]">{course.title}</span>{course.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(course.credits, language)}</span> : null}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#646c68]">
               <span className={`whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${course.fullTerms === course.readings.length ? "bg-[#fff0ec] text-[#8c352c]" : "bg-[#fff8e8] text-[#745424]"}`}>{t.fullBadge(course.fullTerms, course.readings.length)}</span>
               <span>{t.seatsAbout(course.averageSeats)}</span>

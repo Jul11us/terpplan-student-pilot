@@ -59,6 +59,8 @@ export type OfferingHistory = {
 export type PopularCourse = {
   courseId: string;
   courseTitle: string;
+  // The catalog's credits text ("3", or "1–3"), added by the API; absent for a course the catalogs do not list.
+  credits?: string | null;
   term: string;
   planCount: number; // unique users who added it
   activeCount: number; // users who still have it

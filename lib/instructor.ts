@@ -2,18 +2,18 @@
 // taught; this term's sections of those courses are read from the Schedule of Classes and kept when the
 // instructor is listed on them. A course they have never taught before is not found this way.
 
-import spring2027Catalog from "@/data/202701-catalog.json";
+import { catalogCourses } from "@/lib/course-catalog";
 import { getProfessorOverallGpa, getProfessorProfile, normalizeProfessorName } from "@/lib/planetterp";
-import { courseIdIsValid, getCourseSectionsSnapshot, getTestudoSectionsBatch, isTestudoTerm, parseCount, sectionId, type CatalogItem, type UmdSection } from "@/lib/umd";
+import { courseIdIsValid, getCourseSectionsSnapshot, getTestudoSectionsBatch, isTestudoTerm, parseCount, sectionId, type UmdSection } from "@/lib/umd";
 
-const titles = new Map((spring2027Catalog as CatalogItem[]).map((course) => [course.course_id, course.name]));
 // PlanetTerp's course history can be long; the rest are older courses that are rarely offered again.
 const MAX_COURSES = 50;
 // Terms read from umd.io take one request per course.
 const MAX_UMDIO_COURSES = 15;
 
 export type InstructorSection = { sectionId: string; meetings: UmdSection["meetings"]; seats: number | null; openSeats: number | null; waitlist: number | null; instructors: string[] };
-export type InstructorCourse = { courseId: string; title: string | null; sections: InstructorSection[] };
+// `credits`: the catalog's text ("3", or a range such as "1–3"); null for a course the bundled catalogs do not list.
+export type InstructorCourse = { courseId: string; title: string | null; credits: string | null; sections: InstructorSection[] };
 
 export function sectionsTaughtBy(courseId: string, sections: UmdSection[], names: string[]): InstructorSection[] {
   const wanted = new Set(names.map(normalizeProfessorName));
@@ -31,7 +31,8 @@ export async function instructorTerm(name: string, term: string, alsoCourses: st
   const sectionsByCourse = isTestudoTerm(term)
     ? await getTestudoSectionsBatch(term, courseIds)
     : new Map(await Promise.all(courseIds.slice(0, MAX_UMDIO_COURSES).map(async (id) => [id, (await getCourseSectionsSnapshot(id, term).catch(() => ({ sections: [] as UmdSection[] }))).sections ?? []] as const)));
-  const courses: InstructorCourse[] = [...sectionsByCourse].map(([courseId, sections]) => ({ courseId, title: titles.get(courseId) ?? null, sections: sectionsTaughtBy(courseId, sections, names) }))
+  const catalog = catalogCourses().byId;
+  const courses: InstructorCourse[] = [...sectionsByCourse].map(([courseId, sections]) => ({ courseId, title: catalog.get(courseId)?.name ?? null, credits: catalog.get(courseId)?.credits ?? null, sections: sectionsTaughtBy(courseId, sections, names) }))
     .filter((course) => course.sections.length)
     .sort((a, b) => a.courseId.localeCompare(b.courseId, "en", { numeric: true }));
   const overallGpa = await getProfessorOverallGpa(profile.name);
