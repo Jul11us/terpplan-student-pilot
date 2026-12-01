@@ -64,6 +64,7 @@ function diagnosisText(item: PlanDiagnosis, blocks: BusyBlock[], language: Langu
     case "timeWindow": return zh ? `${courses} 有班次不在你要求的时间段内，或时间待定。` : `${courses}: sections fall outside the required window or have unconfirmed times.`;
     case "busyBlock": return zh ? `${courses} 与“${event?.label || "固定日程"}”${event ? `（${event.start}–${event.end}）` : ""}重叠。` : `${courses} overlaps ${event?.label || "a commitment"}${event ? ` (${event.start}–${event.end})` : ""}.`;
     case "fullSections": return zh ? `${courses} 的已满班次被“只使用有空位”排除。` : `${courses}: full sections are excluded by your open-seat filter.`;
+    case "waitlistSeatUnavailable": return zh ? `${courses} 没有符合当前候补规则的班次。请核对余位或调整选定的候补课程。` : `${courses} has no section that meets your waitlist rule. Check its seat counts or change the waitlist course.`;
     case "fcSections": return zh ? `${courses} 有 FC 班次，需要参加 Freshman Connection 才能选择。` : `${courses} has FC sections reserved for Freshman Connection students.`;
     case "campusAreas": return zh ? `${courses} 的班次都在你选择的校园区域之外。` : `${courses}: its sections meet outside the parts of campus you chose.`;
     case "sectionFilters": return zh ? `${courses} 没有符合指定班次、排除班次或教师筛选的班次。` : `${courses}: no section matches your required section, exclusions or instructor choices.`;

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { comparisonColumn, comparisonDifferences, comparisonKey, comparisonMetrics, comparisonPlans, comparisonRequest, initialComparison, startPlanComparison } from "../lib/plan-comparison.ts";
+import { planKey } from "../lib/plan-key.ts";
+import { parseSavedState } from "../lib/saved-state.ts";
 
 const course = (courseId, extra = {}) => ({ courseId, courseTitle: courseId, ...extra });
 const section = (courseId, number = "0101", extra = {}) => ({ course_id: courseId, course_title: courseId, section_id: `${courseId}-${number}`, credits: 3, open_seats: 12, meetings: [], instructorRatings: [], ...extra });
@@ -31,6 +33,18 @@ test("physical plan swapping keeps A/B names, inputs and picks attached to their
   assert.equal(comparisonKey(before), comparisonKey(after), "switching the visible slot alone does not change either comparison request");
   assert.deepEqual(comparisonRequest(after, "A").savedSectionIds, ["MATH141-0101"]);
   assert.deepEqual(comparisonRequest(after, "B").savedSectionIds, ["MATH141-0201"]);
+});
+
+test("each saved plan has at most one waitlist course and it changes that plan's request and identity", () => {
+  const term = "202701";
+  const A = [course("MATH141", { allowWaitlist: true }), course("CMSC132", { allowWaitlist: true })];
+  const B = [course("STAT400", { allowWaitlist: true })];
+  const saved = parseSavedState({ plans: { [term]: A }, otherPlans: { [term]: B } });
+  assert.deepEqual(saved.plans[term].map((item) => item.allowWaitlist), [true, undefined]);
+  const value = input({ plans: comparisonPlans("A", saved.plans[term], saved.otherPlans[term]) });
+  assert.equal(comparisonRequest(value, "A").waitlistCourseId, "MATH141");
+  assert.equal(comparisonRequest(value, "B").waitlistCourseId, "STAT400");
+  assert.notEqual(planKey(saved.plans[term], term), planKey([course("MATH141"), course("CMSC132")], term));
 });
 
 test("requests share all current constraints while retaining each plan's filters; private event labels stay local", () => {

@@ -26,8 +26,10 @@ export function comparisonPlans(active: PlanSlot, current: SavedPlanCourse[], ot
 export function comparisonRequest(input: ComparisonInput, slot: PlanSlot) {
   const courses = input.plans[slot];
   const ids = courses.map((course) => course.courseId);
+  const waitlistCourseId = courses.find((course) => course.allowWaitlist)?.courseId;
   return {
     term: input.term, courseIds: ids,
+    ...(waitlistCourseId ? { waitlistCourseId } : {}),
     preferences: { ...input.preferences, busyBlocks: anonymousBusyBlocks(input.preferences.busyBlocks ?? []) },
     savedSectionIds: savedOptionSections(input.choices[`${input.term}:${slot}`], ids),
     instructorFilters: Object.fromEntries(courses.filter((course) => course.instructors?.length).map((course) => [course.courseId, course.instructors])),

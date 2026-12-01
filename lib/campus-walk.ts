@@ -56,16 +56,22 @@ export const CAMPUS_AREA_KEYS = Object.keys(CAMPUS_AREAS) as CampusArea[];
 // Anything more than this from every area's middle is somewhere else entirely (the FDA building in
 // Beltsville, for one), and calling it part of a campus area would make an area filter lie.
 const AREA_RADIUS_METERS = 900;
+const areaByBuilding = new Map<string, CampusArea | null>();
 
 export function areaFor(code: string | null | undefined): CampusArea | null {
-  const building = buildingFor(code);
+  const key = code?.trim().toUpperCase() ?? "";
+  const cached = areaByBuilding.get(key);
+  if (cached !== undefined) return cached;
+  const building = BUILDINGS[key];
   if (!building) return null;
   let best: { area: CampusArea; distance: number } | null = null;
   for (const area of CAMPUS_AREA_KEYS) {
     const distance = meters(building, { ...CAMPUS_AREAS[area], name: area, map: area });
     if (!best || distance < best.distance) best = { area, distance };
   }
-  return best && best.distance <= AREA_RADIUS_METERS ? best.area : null;
+  const area = best && best.distance <= AREA_RADIUS_METERS ? best.area : null;
+  areaByBuilding.set(key, area);
+  return area;
 }
 
 type WalkSection = { course_id: string; section_id: string; meetings?: MeetingTime[] | null };
@@ -115,49 +121,33 @@ function placedByDay(sections: WalkSection[]) {
   return byDay;
 }
 
-// Estimated minutes spent walking between classes over a week: every move from one building to the next,
-// counted once for each day it happens. Walks within one building are zero, and a day with one class has
-// no walk at all. This measures the whole week's legwork, where tightWalks only finds the rushed moves.
-export function weeklyWalkMinutes(sections: WalkSection[]) {
-  let total = 0;
-  for (const list of placedByDay(sections).values()) {
+// All walking measures use the same time-ordered meetings and building distances.
+export function summarizeWalks(sections: WalkSection[], allowance = 10) {
+  let minutes = 0;
+  let excess = 0;
+  const tight: TightWalk[] = [];
+  for (const [day, list] of placedByDay(sections)) {
     for (let index = 1; index < list.length; index += 1) {
       const from = list[index - 1], to = list[index];
       if (from.building.code === to.building.code) continue;
-      total += walkMinutes(from.building, to.building);
-    }
-  }
-  return total;
-}
-
-// Minutes a week spent walking beyond a comfortable walk: for every move between buildings longer than
-// `allowance` minutes, the minutes past it, counted on each day the move happens. Free time between classes
-// is not counted; only how far apart the buildings are.
-export function longWalkMinutes(sections: WalkSection[], allowance = 10) {
-  let total = 0;
-  for (const list of placedByDay(sections).values()) {
-    for (let index = 1; index < list.length; index += 1) {
-      const from = list[index - 1], to = list[index];
-      if (from.building.code === to.building.code) continue;
-      total += Math.max(0, walkMinutes(from.building, to.building) - allowance);
-    }
-  }
-  return total;
-}
-
-// Consecutive classes on the same day whose gap is shorter than the estimated walk between their buildings.
-// Meetings without a known time or building (TBA, online) are skipped rather than guessed.
-export function tightWalks(sections: WalkSection[]): TightWalk[] {
-  const byDay = placedByDay(sections);
-  const result: TightWalk[] = [];
-  for (const [day, list] of byDay) {
-    for (let index = 1; index < list.length; index += 1) {
-      const from = list[index - 1], to = list[index];
-      const gap = to.start - from.end;
-      if (gap < 0 || from.building.code === to.building.code) continue;
       const walk = walkMinutes(from.building, to.building);
-      if (walk > gap) result.push({ day, from: { sectionId: from.sectionId, building: from.building.code, end: from.end }, to: { sectionId: to.sectionId, building: to.building.code, start: to.start }, gapMinutes: gap, walkMinutes: walk });
+      minutes += walk;
+      excess += Math.max(0, walk - allowance);
+      const gap = to.start - from.end;
+      if (gap >= 0 && walk > gap) tight.push({ day, from: { sectionId: from.sectionId, building: from.building.code, end: from.end }, to: { sectionId: to.sectionId, building: to.building.code, start: to.start }, gapMinutes: gap, walkMinutes: walk });
     }
   }
-  return result;
+  return { minutes, excess, tight };
+}
+
+export function weeklyWalkMinutes(sections: WalkSection[]) {
+  return summarizeWalks(sections).minutes;
+}
+
+export function longWalkMinutes(sections: WalkSection[], allowance = 10) {
+  return summarizeWalks(sections, allowance).excess;
+}
+
+export function tightWalks(sections: WalkSection[]) {
+  return summarizeWalks(sections).tight;
 }

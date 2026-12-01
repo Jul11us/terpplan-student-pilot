@@ -1,4 +1,4 @@
-import { areaFor, buildingFor, longWalkMinutes, sectionAreas, tightWalks, weeklyWalkMinutes, type CampusArea, CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
+import { areaFor, buildingFor, sectionAreas, summarizeWalks, type CampusArea, CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
 import { isAsyncOnline } from "@/lib/meeting-time";
 import { isInstructorTba, normalizeProfessorName, type ProfessorSummary } from "@/lib/planetterp";
 import { normalizeBusyBlocks, validBuffer, type BusyBlock } from "@/lib/personal-schedule";
@@ -47,6 +47,7 @@ export type PlanPreferences = {
   windowEnd?: string | null;
   strictTime?: boolean;
   openSeatsOnly?: boolean;
+  waitlistCourseId?: string;
   includeFreshmanConnection?: boolean;
   busyBlocks?: BusyBlock[];
   bufferMinutes?: number;
@@ -121,7 +122,7 @@ export type PlannerResult = {
 };
 
 export type PlanDiagnosis = {
-  code: "excludedDay" | "earliestStart" | "timeWindow" | "busyBlock" | "fullSections" | "fcSections" | "sectionFilters" | "courseConflict" | "bufferConflict" | "combinationConflict" | "campusAreas";
+  code: "excludedDay" | "earliestStart" | "timeWindow" | "busyBlock" | "fullSections" | "waitlistSeatUnavailable" | "fcSections" | "sectionFilters" | "courseConflict" | "bufferConflict" | "combinationConflict" | "campusAreas";
   courseIds: string[];
   day?: string;
   blockId?: string;
@@ -335,6 +336,7 @@ function parsePrefs(preferences: PlanPreferences) {
     interval,
     strictTime: Boolean(preferences.strictTime && interval),
     openSeatsOnly: Boolean(preferences.openSeatsOnly),
+    waitlistCourseId: preferences.waitlistCourseId,
     includeFreshmanConnection: Boolean(preferences.includeFreshmanConnection),
     busyBlocks: normalizeBusyBlocks(preferences.busyBlocks ?? []),
     bufferMinutes: validBuffer(preferences.bufferMinutes) ? preferences.bufferMinutes : 0,
@@ -381,7 +383,7 @@ function selectedByCourse(section: PlanSection, course: PlanCourse, ignorePin = 
 
 function eligibleSections(course: PlanCourse, preference: ReturnType<typeof parsePrefs>, ignorePin = false) {
   return course.sections.filter((section) => selectedByCourse(section, course, ignorePin)
-    && allowedByPreferences(section, preference, !ignorePin && sectionId(section, course.course_id) === course.pinnedSectionId));
+    && allowedByPreferences(section, course.course_id, preference, !ignorePin && sectionId(section, course.course_id) === course.pinnedSectionId));
 }
 
 // A section is outside the chosen parts of campus when any of its meetings is somewhere else. Online and
@@ -396,11 +398,17 @@ function outsideCampusAreas(section: PlanSection, areas: Set<CampusArea>) {
   });
 }
 
-function allowedByPreferences(section: PlanSection, preference: ReturnType<typeof parsePrefs>, pinned: boolean) {
+function allowedBySeats(section: PlanSection, courseId: string, preference: ReturnType<typeof parsePrefs>, pinned: boolean) {
+  if (!preference.waitlistCourseId) return !preference.openSeatsOnly || pinned || !isFull(section);
+  const open = openSeatCount(section);
+  return open !== null && (open > 0 || courseId === preference.waitlistCourseId);
+}
+
+function allowedByPreferences(section: PlanSection, courseId: string, preference: ReturnType<typeof parsePrefs>, pinned: boolean) {
+  if (!allowedBySeats(section, courseId, preference, pinned)) return false;
   if (conflictsWithTimePreferences(section, preference)) return false;
   const meetings = section.meetings ?? [];
   if (meetings.some((meeting, index) => meetings.slice(index + 1).some((other) => overlaps(meeting, other, preference.bufferMinutes)))) return false;
-  if (!pinned && preference.openSeatsOnly && isFull(section)) return false;
   if (!pinned && !preference.includeFreshmanConnection && isFreshmanConnection(section)) return false;
   if (!pinned && outsideCampusAreas(section, preference.campusAreas)) return false;
   return true;
@@ -458,11 +466,9 @@ function summarize(sections: ScheduledSection[], preferences: ReturnType<typeof 
   }
   const outsideMinutes = Math.max(0, knownMinutes - insideMinutes);
   if (preferences.interval) unknownCount += unknownSectionIds.length;
-  const walks = tightWalks(sections);
+  const { tight: walks, minutes: walkMinutes, excess: extraWalkMinutes } = summarizeWalks(sections, LONG_WALK_ALLOWANCE);
   const walkPenalty = walks.reduce((sum, walk) => sum + TIGHT_WALK_PENALTY + TIGHT_WALK_PER_MINUTE * (walk.walkMinutes - walk.gapMinutes), 0);
   const campusDays = DAYS.filter((day) => sections.some((section) => (section.meetings ?? []).some((meeting) => dayNames(meeting.days).includes(day))));
-  const walkMinutes = weeklyWalkMinutes(sections);
-  const extraWalkMinutes = longWalkMinutes(sections, LONG_WALK_ALLOWANCE);
   const campusAreas = sectionAreas(sections);
   const scoreParts: ScorePart[] = [
     { key: "base", points: 0.4 },
@@ -611,7 +617,7 @@ function searchOptions(
     const pinnedConflict = Boolean(pinnedSection && conflictsWithTimePreferences(pinnedSection, parsed));
     if (pinnedConflict) warnings.push({ code: "pinnedSectionPreferenceConflict", courseId: course.course_id, sectionId: course.pinnedSectionId! });
     const sections = (course.sections ?? [])
-      .filter((section) => selectedByCourse(section, course) && allowedByPreferences(section, parsed, sectionId(section, course.course_id) === course.pinnedSectionId))
+      .filter((section) => selectedByCourse(section, course) && allowedByPreferences(section, course.course_id, parsed, sectionId(section, course.course_id) === course.pinnedSectionId))
       .map((section) => ({
         ...section,
         course_id: course.course_id,
@@ -790,8 +796,8 @@ function searchOptions(
           keep({ option, full: option.fullSectionIds.length, shown: shownScore(option.score), walk: option.walkMinutes, gap: option.gapMinutes, key, mix: chosen.map((item) => item.mix).sort().join("|") });
         }
       } else {
-        const walkingMinutes = weeklyWalkMinutes(sections);
-        const cost = tightWalks(sections).reduce((sum, item) => sum + TIGHT_WALK_PENALTY + TIGHT_WALK_PER_MINUTE * (item.walkMinutes - item.gapMinutes), 0)
+        const { minutes: walkingMinutes, tight } = summarizeWalks(sections);
+        const cost = tight.reduce((sum, item) => sum + TIGHT_WALK_PENALTY + TIGHT_WALK_PER_MINUTE * (item.walkMinutes - item.gapMinutes), 0)
           + (parsed.preferNearbyClasses ? WALK_MINUTE_PENALTY * walkingMinutes : 0);
         // The walking this section adds may already rule it out.
         if (!cannotPlace(points - cost, fewestFull, walkingMinutes)) walk(depth + 1, nextOwn, nextRatingSum, nextRatingCount, nextGpaSum, nextGpaCount, nextDays, full + Number(choice.full), cost, walkingMinutes);
@@ -849,7 +855,9 @@ function diagnose(courses: PlanCourse[], preferences: PlanPreferences): PlanDiag
     if (parsed.earliest !== null && meets.some((meeting) => minutes(meeting.start_time) !== null && minutes(meeting.start_time)! < parsed.earliest!)) diagnoses.push({ code: "earliestStart", courseIds: [course.course_id], time: preferences.earliestStart ?? undefined });
     if (parsed.strictTime && selected.some((section) => conflictsWithTimePreferences(section, { ...parsed, excludedDays: new Set(), earliest: null, busyBlocks: [] }))) diagnoses.push({ code: "timeWindow", courseIds: [course.course_id] });
     for (const block of parsed.busyBlocks) if (meets.some((meeting) => overlaps(meeting, { days: block.days.join(" "), start_time: block.start, end_time: block.end }))) diagnoses.push({ code: "busyBlock", courseIds: [course.course_id], blockId: block.id });
-    if (parsed.openSeatsOnly && selected.some(isFull)) diagnoses.push({ code: "fullSections", courseIds: [course.course_id] });
+    if (parsed.waitlistCourseId && selected.some((section) => !allowedBySeats(section, course.course_id, parsed, false))) {
+      diagnoses.push({ code: "waitlistSeatUnavailable", courseIds: [course.course_id] });
+    } else if (parsed.openSeatsOnly && selected.some(isFull)) diagnoses.push({ code: "fullSections", courseIds: [course.course_id] });
     if (!parsed.includeFreshmanConnection && selected.some(isFreshmanConnection)) diagnoses.push({ code: "fcSections", courseIds: [course.course_id] });
     if (parsed.campusAreas.size && selected.some((section) => outsideCampusAreas(section, parsed.campusAreas))) diagnoses.push({ code: "campusAreas", courseIds: [course.course_id] });
     if (parsed.bufferMinutes && selected.some((section) => (section.meetings ?? []).some((meeting, index) => (section.meetings ?? []).slice(index + 1).some((other) => overlaps(meeting, other, parsed.bufferMinutes))))) diagnoses.push({ code: "bufferConflict", courseIds: [course.course_id] });
@@ -909,7 +917,10 @@ export function applyRepair(courses: PlanCourse[], preferences: PlanPreferences,
     case "clearCampusAreas": nextPreferences.campusAreas = []; break;
     case "unpin": nextCourses = courses.map((course) => course.course_id === repair.courseId ? { ...course, pinnedSectionId: undefined } : course); break;
     case "resetFilters": nextCourses = courses.map((course) => course.course_id === repair.courseId ? { ...course, pinnedSectionId: undefined, excludedSectionIds: [], instructors: undefined } : course); break;
-    case "removeCourse": nextCourses = courses.filter((course) => course.course_id !== repair.courseId); break;
+    case "removeCourse":
+      nextCourses = courses.filter((course) => course.course_id !== repair.courseId);
+      if (repair.courseId === preferences.waitlistCourseId) delete nextPreferences.waitlistCourseId;
+      break;
   }
   return { courses: nextCourses, preferences: nextPreferences };
 }
@@ -948,7 +959,7 @@ export function generateOptions(courses: PlanCourse[], ratings: Record<string, P
   if (preferences.strictTime) candidates.push({ kind: "relaxWindow" });
   if (preferences.bufferMinutes) candidates.push({ kind: "clearBuffer" });
   for (const block of preferences.busyBlocks ?? []) candidates.push({ kind: "removeBlock", blockId: block.id });
-  if (preferences.openSeatsOnly) candidates.push({ kind: "allowFull" });
+  if (preferences.openSeatsOnly && !preferences.waitlistCourseId) candidates.push({ kind: "allowFull" });
   if (preferences.campusAreas?.length) candidates.push({ kind: "clearCampusAreas" });
   for (const course of courses) {
     if (course.pinnedSectionId) candidates.push({ kind: "unpin", courseId: course.course_id });
@@ -995,7 +1006,7 @@ export function replacementOptions(courses: PlanCourse[], ratings: Record<string
   const others = current.filter((section) => section.course_id !== courseId);
   for (const section of others) {
     const course = courses.find((course) => course.course_id === section.course_id)!;
-    if (!selectedByCourse(section, course) || !allowedByPreferences(section, parsed, section.section_id === course.pinnedSectionId)
+    if (!selectedByCourse(section, course) || !allowedByPreferences(section, course.course_id, parsed, section.section_id === course.pinnedSectionId)
       || others.some((other) => other !== section && conflicts(section, other, parsed.bufferMinutes))) throw new Error("scheduleChanged");
   }
   const currentTarget = current.find((section) => section.course_id === courseId)!;

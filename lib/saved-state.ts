@@ -19,6 +19,7 @@ export type SavedPlanCourse = {
   instructors?: string[];
   pinnedSectionId?: string;
   excludedSectionIds?: string[];
+  allowWaitlist?: true;
 };
 
 export type SavedPreferences = {
@@ -71,7 +72,8 @@ const strings = (value: unknown) => Array.isArray(value) ? value.filter((item): 
 
 function planCourses(value: unknown): SavedPlanCourse[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
+  let waitlistAssigned = false;
+  return value.flatMap<SavedPlanCourse>((item) => {
     if (!item || typeof item !== "object") return [];
     const record = item as Record<string, unknown>;
     if (typeof record.courseId !== "string" || !/^[A-Z]{4}\d{3}[A-Z0-9]*$/.test(record.courseId)) return [];
@@ -79,12 +81,15 @@ function planCourses(value: unknown): SavedPlanCourse[] {
     const sectionId = (value: unknown) => typeof value === "string" && value.startsWith(record.courseId + "-") ? value : null;
     const pinnedSectionId = sectionId(record.pinnedSectionId);
     const excludedSectionIds = [...new Set(strings(record.excludedSectionIds).filter((id) => sectionId(id) && id !== pinnedSectionId))];
+    const allowWaitlist = !waitlistAssigned && record.allowWaitlist === true;
+    waitlistAssigned ||= allowWaitlist;
     return [{
       courseId: record.courseId,
       courseTitle: typeof record.courseTitle === "string" ? record.courseTitle : record.courseId,
       ...(instructors.length ? { instructors } : {}),
       ...(pinnedSectionId ? { pinnedSectionId } : {}),
       ...(excludedSectionIds.length ? { excludedSectionIds } : {}),
+      ...(allowWaitlist ? { allowWaitlist: true } : {}),
     }];
   }).slice(0, 10);
 }

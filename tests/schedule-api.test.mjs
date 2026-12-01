@@ -11,9 +11,56 @@ test("the API rejects malformed constraints before loading course data", async (
   const base = { term: "202601", courseIds: ["CMSC131"] };
   for (const preferences of [{ busyBlocks: [{ id: "x", days: [], start: "12:00", end: "13:00" }] }, { bufferMinutes: -1 }, { bufferMinutes: 1.5 }, { bufferMinutes: "15" }]) assert.equal((await POST(request({ ...base, preferences }))).status, 400);
   assert.equal((await POST(request({ ...base, mode: "alternatives", selectedSectionIds: [] }))).status, 400);
+  for (const waitlistCourseId of ["MATH140", ["CMSC131"], ""]) {
+    assert.equal((await POST(request({ ...base, waitlistCourseId }))).status, 400);
+  }
   for (const savedSectionIds of [null, "CMSC131-0101", [null], ["CMSC131-" + "0".repeat(50)], ["MATH140-0101"], ["CMSC131-0101", "CMSC131-0201"], Array(11).fill("CMSC131-0101")]) {
     assert.equal((await POST(request({ ...base, savedSectionIds }))).status, 400);
   }
+});
+
+test("only the selected course can use a full section in recommendations and alternatives", async (t) => {
+  const courseSection = (id, section, start, end, open_seats) => ({ ...makeSection(id, section, start, end), open_seats });
+  const courses = {
+    CMSC131: [
+      courseSection("CMSC131", "0101", "09:00", "09:50", 0),
+      courseSection("CMSC131", "0201", "10:00", "10:50", 4),
+      courseSection("CMSC131", "0301", "11:00", "11:50", "0"),
+      courseSection("CMSC131", "0401", "14:00", "14:50", null),
+    ],
+    MATH140: [
+      courseSection("MATH140", "0101", "10:00", "10:50", "2"),
+      courseSection("MATH140", "0201", "13:00", "13:50", 0),
+      courseSection("MATH140", "0301", "15:00", "15:50", null),
+    ],
+  };
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(String(input));
+    const path = url.pathname.split("/");
+    const id = path[3];
+    return Response.json(path[4] === "sections" ? courses[id] : [{ course_id: id, name: id, credits: "3" }]);
+  });
+  const input = { term: "202601", courseIds: Object.keys(courses), waitlistCourseId: "CMSC131", preferences: { openSeatsOnly: true } };
+  const body = await (await POST(request(input))).json();
+  assert.equal(body.options.length, 2);
+  for (const option of body.options) {
+    assert.equal(option.selectedSections.length, 2);
+    assert.equal(option.selectedSections.find((section) => section.course_id === "MATH140").section_id, "MATH140-0101");
+    assert.deepEqual(option.fullSectionIds, [option.selectedSections.find((section) => section.course_id === "CMSC131").section_id]);
+  }
+
+  const swap = { ...input, mode: "alternatives", selectedSectionIds: ["CMSC131-0101", "MATH140-0101"] };
+  const target = await (await POST(request({ ...swap, replaceCourseId: "CMSC131" }))).json();
+  assert.deepEqual(target.options.map((option) => option.fullSectionIds), [["CMSC131-0301"]]);
+  const other = await (await POST(request({ ...swap, replaceCourseId: "MATH140" }))).json();
+  assert.deepEqual(other.options, []);
+  const invalidOther = { ...swap, selectedSectionIds: ["CMSC131-0101", "MATH140-0201"], replaceCourseId: "CMSC131" };
+  assert.equal((await POST(request(invalidOther))).status, 409);
+
+  const blocked = await (await POST(request({ ...input, sectionFilters: { MATH140: { pinnedSectionId: "MATH140-0201" } } }))).json();
+  assert.ok(blocked.options.every((option) => !option.selectedSections.some((section) => section.course_id === "MATH140")));
+  assert.ok(blocked.diagnostics.some((diagnosis) => diagnosis.code === "waitlistSeatUnavailable" && diagnosis.courseIds.includes("MATH140")));
+  assert.ok(blocked.repairs.every((repair) => repair.kind !== "allowFull"));
 });
 
 test("the API preserves a validated pick outside its recommendations and honors real exclusions", async () => {

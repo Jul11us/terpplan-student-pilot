@@ -41,7 +41,7 @@ import { countUse } from "@/lib/usage";
 export type { ScheduledSection } from "@/lib/planner";
 
 type Language = "en" | "zh";
-type PlanCourse = { courseId: string; courseTitle: string; instructors?: string[]; pinnedSectionId?: string; excludedSectionIds?: string[] };
+type PlanCourse = SavedPlanCourse;
 // Mirrors PlanWarning in lib/planner.ts.
 type PlanWarning = { code: string; courseId?: string; sectionId?: string; count?: number };
 
@@ -82,6 +82,7 @@ const copy = {
     sortedNote: "Same options, in the order you chose. Options without a value for it come last.",
     optionSort: { best: "Best overall", fewestDays: "Fewest days on campus", latestStart: "Latest first class", fewestGaps: "Fewest gaps", highestRating: "Highest instructor rating", leastWalking: "Least walking" },
     openOnly: "Only use sections with open seats", preferGpa: "Prefer instructors who give higher grades (PlanetTerp average GPA in the course)", avgGpa: "Avg GPA", fullIn: "Full", seatsUnknown: "Seats unknown", full: "Full", seat: "seat open", seatsOpen: "seats open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", noWaitlist: "nobody waitlisted yet",
+    waitlistCourse: "Course allowed to use a waitlist", waitlistDefault: "Use regular seat preferences", waitlistRule: "Only {course} may use a full section. Every other course must have a confirmed open seat.", waitlistCandidate: "Waitlist backup", checkTestudo: "Check waitlist availability in Testudo",
     windowHint: "Classes outside this window lower the ranking; tick the box to exclude them.",
     oddTime: "{field} is set to {time}, which looks like a typo: UMD classes run between about 7am and 10pm.", clearTime: "Clear it",
     earlyLabel: "Early classes lose points if they start before", earlyOff: "Don't count early classes", earlyDefault: "(default)",
@@ -163,6 +164,7 @@ const copy = {
     sortedNote: "方案不变，只是换了顺序。该指标没有数据的方案排在最后。",
     optionSort: { best: "综合最佳", fewestDays: "到校天数最少", latestStart: "第一节课最晚", fewestGaps: "课间空档最少", highestRating: "教师评分最高", leastWalking: "课间步行最少" },
     openOnly: "只使用有空位的班次", preferGpa: "优先选给分高的老师（按 PlanetTerp 上该课的平均 GPA）", avgGpa: "平均 GPA", fullIn: "已满", seatsUnknown: "余位未知", full: "已满", seat: "个空位", seatsOpen: "个空位", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", noWaitlist: "还没有人候补",
+    waitlistCourse: "允许候补的课程", waitlistDefault: "按常规余位偏好排课", waitlistRule: "仅 {course} 可以排入满班。其他课程必须有确认的空位。", waitlistCandidate: "候补备选 · 已满", checkTestudo: "去 Testudo 确认可否加入候补",
     windowHint: "时间段外的课程会降低排名；勾选后会直接排除。",
     oddTime: "{field}设成了 {time}，看起来像输错了：UMD 的课一般在早上 7 点到晚上 10 点之间。", clearTime: "清除",
     earlyLabel: "几点前开始的课算早课并扣分", earlyOff: "早课不扣分", earlyDefault: "（默认）",
@@ -233,6 +235,7 @@ type Props = {
   choiceKey?: string;
   onBack: () => void;
   onUpdateCourse: (courseId: string, patch: Partial<PlanCourse>) => void;
+  onWaitlistCourseChange: (courseId: string) => void;
   // Puts a course back at its place in the plan (undoing "remove this course" from a fix).
   onRestoreCourse?: (course: PlanCourse, index: number) => void;
   // Reports the option being viewed so the Gen Ed finder can check conflicts against it.
@@ -542,7 +545,7 @@ export function CalendarExport({ sections, term, termName, language, incomplete,
   </div>;
 }
 
-export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onRestoreCourse }: Props) {
+export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onWaitlistCourseChange, onRestoreCourse }: Props) {
   const t = copy[language];
   const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[] }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
   // The option picked for each term and plan, kept in saved state so a reload or new options bring it back.
@@ -622,7 +625,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const prefsKey = JSON.stringify(preferences);
   const savedSectionIds = savedOptionSections(savedChoices[choiceKey], courses.map((course) => course.courseId));
   const savedKey = savedSectionIds.join("|");
-  const scheduleRequest = { courseIds: courses.map((course) => course.courseId), term, preferences,
+  const waitlistCourseId = courses.find((course) => course.allowWaitlist)?.courseId;
+  const scheduleRequest = { courseIds: courses.map((course) => course.courseId), term, preferences, waitlistCourseId,
     savedSectionIds,
     instructorFilters: Object.fromEntries(courses.filter((course) => course.instructors?.length).map((course) => [course.courseId, course.instructors])),
     sectionFilters: Object.fromEntries(courses.filter((course) => course.pinnedSectionId || course.excludedSectionIds?.length).map((course) => [course.courseId, { pinnedSectionId: course.pinnedSectionId, excludedSectionIds: course.excludedSectionIds }])) };
@@ -822,6 +826,14 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       {creditWarning && <p role="status" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">⚠ {creditWarning}</p>}
       {takenEditor && <div className="mt-2">{takenEditor}</div>}
       <div className={`${creditsLabel ? "mt-2" : "mt-6"} space-y-2`}>{courses.map((course) => <article key={course.courseId} className="flex items-center justify-between gap-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3"><div className="min-w-0"><p className="font-semibold">{course.courseId}</p><p className="mt-0.5 text-xs text-[#646c68]">{course.courseTitle}</p><SeasonNote season={courseSeasons[course.courseId]} term={term} language={language} /><FillRiskNote risk={courseRisks[course.courseId]} language={language} />{prereqNeeds[course.courseId]?.length ? <p className="mt-1 text-xs font-medium text-[#745424]">⚠ {t.prereqNeeds.replace("{needs}", prereqNeeds[course.courseId].join("; "))}</p> : null}{course.instructors?.length ? <p className="mt-1 text-xs text-[#536d64]">{t.onlyInstructors}: {course.instructors.join(", ")}</p> : null}{course.pinnedSectionId && <p className="mt-1 text-xs font-medium text-[#315c43]">{t.pinned}: {course.pinnedSectionId}</p>}{course.excludedSectionIds?.length ? <p className="mt-1 text-xs text-[#8f4538]">{t.excludedSections}: {course.excludedSectionIds.join(", ")}</p> : null}{(course.pinnedSectionId || course.excludedSectionIds?.length) && <button onClick={onBack} className="mt-1 text-xs font-medium text-[#536d64] underline underline-offset-2">{t.changeSections}</button>}</div><button onClick={() => onRemove(course.courseId)} className="shrink-0 whitespace-nowrap rounded-lg border border-[#dedbd3] px-3 py-2 text-xs font-medium text-[#5d6561] hover:bg-[#f6f4ef]">{t.remove}</button></article>)}</div>
+      <div className="mt-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3">
+        <label htmlFor="waitlist-course" className="block text-sm font-semibold text-[#48534f]">{t.waitlistCourse}</label>
+        <select id="waitlist-course" value={waitlistCourseId ?? ""} onChange={(event) => onWaitlistCourseChange(event.target.value)} aria-describedby={waitlistCourseId ? "waitlist-course-rule" : undefined} className="mt-2 w-full max-w-sm rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm">
+          <option value="">{t.waitlistDefault}</option>
+          {courses.map((course) => <option key={course.courseId} value={course.courseId}>{course.courseId} · {course.courseTitle}</option>)}
+        </select>
+        {waitlistCourseId && <p id="waitlist-course-rule" className="mt-2 text-xs leading-5 text-[#5d6561]">{t.waitlistRule.replace("{course}", waitlistCourseId)}</p>}
+      </div>
       <div className="mt-5 rounded-xl border border-[#e3e0d8] bg-white p-4 sm:p-5">
         {/* The full form is long enough to push the schedules far down, so it folds; the quick settings stay out. */}
         <div className="flex items-center justify-between gap-3">
@@ -860,7 +872,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.earlyHint}</p>
         </div>
         <div className="mt-4"><p className="mb-2 text-xs font-medium text-[#5d6561]">{t.excluded}</p><div className="flex flex-wrap gap-2">{DAYS.map((day, index) => <label key={day} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#e3e0d8] bg-[#fbfaf8] px-3 py-2 text-xs"><input type="checkbox" checked={excludedDays.includes(day)} onChange={(event) => setExcludedDays((current) => event.target.checked ? [...current, day] : current.filter((item) => item !== day))} />{t.weekdays[index]}</label>)}</div></div>
-        <label className="mt-4 inline-flex items-center gap-2 text-xs text-[#5d6561]"><input type="checkbox" checked={openSeatsOnly} onChange={(event) => setOpenSeatsOnly(event.target.checked)} />{t.openOnly}</label>
+        {!waitlistCourseId && <label className="mt-4 inline-flex items-center gap-2 text-xs text-[#5d6561]"><input type="checkbox" checked={openSeatsOnly} onChange={(event) => setOpenSeatsOnly(event.target.checked)} />{t.openOnly}</label>}
         <label className="mt-2 flex items-start gap-2 text-xs text-[#5d6561]"><input type="checkbox" className="mt-0.5" checked={preferGpa} onChange={(event) => setPreferGpa(event.target.checked)} />{t.preferGpa}</label>
         <label className="mt-2 flex items-start gap-2 text-xs text-[#5d6561]"><input type="checkbox" className="mt-0.5" checked={preferFewerDays} onChange={(event) => setPreferFewerDays(event.target.checked)} />{t.preferFewerDays}</label>
         <label className="mt-2 flex items-start gap-2 text-xs text-[#5d6561]"><input type="checkbox" className="mt-0.5" checked={preferNearbyClasses} onChange={(event) => setPreferNearbyClasses(event.target.checked)} />{t.preferNearby}</label>
@@ -915,7 +927,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         <span className="mt-3 block text-xs leading-5 text-[#5d6561]">{option.selectedSections.map((section) => section.section_id).join(" · ")}</span>
         {index > 0 && <span className="mt-2 block text-xs leading-5 text-[#48534f]">{differenceText(option, sortedOptions[0], language)}</span>}
         {missingFrom(option).length ? <span className="mt-2 mr-1 inline-block rounded-full bg-[#8f4538] px-2 py-0.5 text-[11px] font-semibold text-white">{t.incompleteTag}: {missingFrom(option).join(", ")}</span> : null}
-        {option.fullSectionIds?.length ? <span className="mt-2 inline-block rounded-full bg-[#f5e9e5] px-2 py-0.5 text-[11px] font-semibold text-[#8f4538]">{t.fullIn}: {option.fullSectionIds.join(", ")}</span> : null}
+        {option.fullSectionIds?.length ? <span className="mt-2 inline-block rounded-full bg-[#f5e9e5] px-2 py-0.5 text-[11px] font-semibold text-[#8f4538]">{waitlistCourseId ? t.waitlistCandidate : t.fullIn}: {option.fullSectionIds.join(", ")}</span> : null}
         <span className="mt-3 block text-xs text-[#646c68]">{t.rating}: {option.professorRating === null ? "—" : option.professorRating.toFixed(2) + " / 5"}{option.averageGpa !== null && option.averageGpa !== undefined ? ` · ${t.avgGpa} ${option.averageGpa.toFixed(2)}` : ""} · {t.gaps}: {option.gapMinutes} {t.minutes}{option.tightWalkCount ? <span className="text-[#8f4538]"> · {t.tightWalks}: {option.tightWalkCount} {t.times}</span> : null}</span>
         <span className="mt-1 block text-xs text-[#646c68]">{t.days}: {option.campusDays.map((day) => t.weekdays[DAYS.indexOf(day as (typeof DAYS)[number])] ?? day).join(", ") || "—"}{option.earliestStart ? " · " + t.firstClass + " " + option.earliestStart : ""}</span>
         {option.campusAreas?.length ? <span className="mt-1 block text-xs text-[#646c68]">{t.areasLabel}: {option.campusAreas.map((area) => t.area[area]).join(", ")}{option.walkMinutes ? ` · ${t.walkWeek} ${option.walkMinutes} ${t.minutes} ${t.perWeek}` : ""}</span> : null}
@@ -923,6 +935,9 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         </div>
       </div>; })}</div>
       {chosen && <div className="mt-6">
+        {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8e8] px-3 py-2 text-sm text-[#745424]">
+          {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>
+        </p>}
         {replacementRequired && <p className="mb-3 rounded-lg bg-[#fff8e8] px-3 py-2 text-sm font-semibold text-[#745424]">{t.previewTitle}</p>}
         {chosenMissing.length > 0 && <div role="alert" className="mb-4 rounded-xl border border-[#e7c6bf] bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]"><p className="font-semibold">{t.incompleteTitle}</p><p className="mt-1 text-xs leading-5">{t.incompleteBody} <strong>{chosenMissing.join(", ")}</strong></p></div>}
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h4 className="font-semibold">{t.calendar}</h4><p className="mt-1 text-xs text-[#646c68]">{chosen.selectedSections.map((section) => section.section_id).join(" · ")}</p></div><span className="text-xs text-[#646c68]">{t.rating}: {chosen.professorRating === null ? "—" : chosen.professorRating.toFixed(2) + " / 5"}{chosen.totalCredits ? " · " + chosen.totalCredits + " " + (chosen.totalCredits === 1 ? t.credit : t.credits) : ""}</span></div>

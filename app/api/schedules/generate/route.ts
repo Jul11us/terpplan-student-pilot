@@ -28,6 +28,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Choose between 1 and 10 valid course codes." }, { status: 400 });
   }
   if (!/^\d{6}$/.test(term)) return Response.json({ error: "Choose a valid term." }, { status: 400 });
+  const waitlistCourseId = body.waitlistCourseId ?? undefined;
+  if (waitlistCourseId !== undefined && (typeof waitlistCourseId !== "string" || !courseIds.includes(waitlistCourseId))) {
+    return Response.json({ error: "Choose one course from this plan for waitlist sections." }, { status: 400 });
+  }
   // Optional for older clients. A saved pick is a request to revalidate, never permission to bypass a filter.
   const savedSectionIds = body.savedSectionIds;
   if (savedSectionIds !== undefined && (!Array.isArray(savedSectionIds) || savedSectionIds.length > 10
@@ -49,6 +53,7 @@ export async function POST(request: Request) {
     windowEnd: typeof rawPreferences.windowEnd === "string" ? rawPreferences.windowEnd : null,
     strictTime: rawPreferences.strictTime === true,
     openSeatsOnly: rawPreferences.openSeatsOnly === true,
+    waitlistCourseId,
     includeFreshmanConnection: rawPreferences.includeFreshmanConnection === true,
     busyBlocks: anonymousBusyBlocks(rawPreferences.busyBlocks ?? []),
     bufferMinutes: rawPreferences.bufferMinutes as number | undefined,
