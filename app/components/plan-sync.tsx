@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { decideSync, parseSyncState, planSummary, sameSyncState, syncStateForAccount, type SyncState } from "@/lib/plan-sync";
-import { readSavedState, STORAGE_KEY } from "@/lib/saved-state";
+import { readSavedState, storeSavedState } from "@/lib/saved-state";
 import { readTaken, TAKEN_KEY } from "@/lib/taken-courses";
 import { REMINDER_KEY } from "@/lib/registration-day";
 import { formatTermName } from "@/lib/seat-trends";
@@ -55,10 +55,16 @@ function localState(): SyncState {
   return parseSyncState({ saved: readSavedState(), taken: readTaken(), reminders: readReminders(), weeks: readMyWeeks() })!;
 }
 
+// What is sent to the account. The stars are always named, even when there are none: a copy without the
+// field comes from a page opened before stars existed, and the account keeps its stars then.
+function uploadState(state: SyncState) {
+  return { ...state, saved: { ...state.saved, favorites: state.saved.favorites ?? [] } };
+}
+
 // Replaces this device's planner data (not counted as a local change). An emptied device keeps its language.
 function applyState(state: SyncState) {
   const language = state.saved.language ?? readSavedState().language;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state.saved, ...(language ? { language } : {}) }));
+  storeSavedState({ ...state.saved, ...(language ? { language } : {}) });
   if (state.taken) window.localStorage.setItem(TAKEN_KEY, JSON.stringify(state.taken));
   else window.localStorage.removeItem(TAKEN_KEY);
   window.localStorage.setItem(REMINDER_KEY, JSON.stringify(state.reminders));
@@ -80,7 +86,7 @@ export function PlanSync({ active, language, onApplied }: { active: boolean; lan
   const upload = useCallback(async (account: string, force = false): Promise<Server | "ok" | null> => {
     const meta = readSyncMeta();
     const updatedAt = meta.localChangedAt ?? new Date().toISOString();
-    const response = await fetch("/api/sync", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state: localState(), updatedAt, force }) });
+    const response = await fetch("/api/sync", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ state: uploadState(localState()), updatedAt, force }) });
     if (response.status === 409) {
       const body = await response.json() as { state: SyncState | null; updatedAt: string | null };
       return { account, state: body.state, updatedAt: body.updatedAt };

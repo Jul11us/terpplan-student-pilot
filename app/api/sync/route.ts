@@ -53,16 +53,21 @@ export async function PUT(request: Request) {
     // An older page sends no weeks. Merge the account's current weeks in this same write, so another device's
     // week saved while the request was in flight cannot be replaced by a stale read. An explicit {} clears it.
     const preserveWeeks = state.weeks === undefined;
-    const nextState = preserveWeeks
-      ? "CASE WHEN json_type(plan_sync.state, '$.weeks') = 'object' THEN json_set(excluded.state, '$.weeks', json_extract(plan_sync.state, '$.weeks')) ELSE excluded.state END"
-      : "excluded.state";
+    // The same for starred courses: a page from before they existed sends no list at all, and the account keeps
+    // its stars. A page that knows them always sends the list, empty when the student removed the last one.
+    const sentSaved = (parsed.value.state as { saved?: { favorites?: unknown } } | null)?.saved;
+    const preserveFavorites = !Array.isArray(sentSaved?.favorites);
+    let nextState = "excluded.state";
+    if (preserveWeeks) nextState = `CASE WHEN json_type(plan_sync.state, '$.weeks') = 'object' THEN json_set(${nextState}, '$.weeks', json_extract(plan_sync.state, '$.weeks')) ELSE ${nextState} END`;
+    if (preserveFavorites) nextState = `CASE WHEN json_type(plan_sync.state, '$.saved.favorites') = 'array' THEN json_set(${nextState}, '$.saved.favorites', json_extract(plan_sync.state, '$.saved.favorites')) ELSE ${nextState} END`;
     const result = await env.DB.prepare(`INSERT INTO plan_sync (user_id, state, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET state = ${nextState}, updated_at = excluded.updated_at
       WHERE (? OR plan_sync.updated_at < excluded.updated_at) AND length(${nextState}) <= ?`).bind(user.id, text, when, force ? 1 : 0, MAX_SYNC_BYTES).run();
     if (!result.meta.changes) {
       const row = await stored(user.id);
       const current = row ? parseSyncState(JSON.parse(row.state)) : null;
-      if (preserveWeeks && current?.weeks && JSON.stringify({ ...state, weeks: current.weeks }).length > MAX_SYNC_BYTES) {
+      const kept = { ...state, ...(preserveWeeks && current?.weeks ? { weeks: current.weeks } : {}), saved: { ...state.saved, ...(preserveFavorites && current?.saved.favorites ? { favorites: current.saved.favorites } : {}) } };
+      if ((preserveWeeks || preserveFavorites) && JSON.stringify(kept).length > MAX_SYNC_BYTES) {
         return Response.json({ error: "This plan is too large to sync." }, { status: 413, headers: NO_STORE });
       }
       return Response.json({ error: "Your account has a newer copy.", state: current, updatedAt: row?.updatedAt ?? null }, { status: 409, headers: NO_STORE });

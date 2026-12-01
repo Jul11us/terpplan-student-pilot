@@ -13,6 +13,9 @@ import { parseRoadmap, type SavedRoadmap } from "@/lib/roadmap";
 import { parseFavorites, type FavoriteCourse } from "@/lib/favorites";
 
 export const STORAGE_KEY = "terpplan:v1";
+// Starred courses have a key of their own. A tab that was opened before stars existed rewrites "terpplan:v1"
+// with only the fields it knows, which would drop them; it never touches this key.
+export const FAVORITES_KEY = "terpplan:favorites";
 
 export type SavedPlanCourse = {
   courseId: string;
@@ -187,13 +190,35 @@ export function swapPlans(state: SavedState, term: string, current: SavedPlanCou
   };
 }
 
+// The stars in their own key; null when nothing was ever written there.
+function storedFavorites(): FavoriteCourse[] | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey(FAVORITES_KEY));
+    return raw == null ? null : parseFavorites(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
 export function readSavedState(): SavedState {
+  let state: SavedState = { plans: {} };
   try {
     const raw = window.localStorage.getItem(storageKey(STORAGE_KEY));
-    return raw ? parseSavedState(JSON.parse(raw)) : { plans: {} };
+    if (raw) state = parseSavedState(JSON.parse(raw));
   } catch {
-    return { plans: {} };
+    // Unreadable: start empty, the stars below may still be there.
   }
+  // Stars saved inside "terpplan:v1" (before they had their own key) are read until the first save moves them.
+  const { favorites: inline, ...rest } = state;
+  const favorites = storedFavorites() ?? inline ?? [];
+  return favorites.length ? { ...rest, favorites } : rest;
+}
+
+// Puts a whole state in storage, stars in their own key. Not counted as a change by the student.
+export function storeSavedState(state: SavedState) {
+  const { favorites, ...rest } = state;
+  window.localStorage.setItem(storageKey(STORAGE_KEY), JSON.stringify(rest));
+  window.localStorage.setItem(storageKey(FAVORITES_KEY), JSON.stringify(favorites ?? []));
 }
 
 // The language a page opens in: the student's choice once they have made one, else their browser's.
@@ -212,15 +237,15 @@ export function canonicalJson(value: unknown): string {
 // Merges the given fields into what is already stored.
 export function writeSavedState(patch: Partial<SavedState>) {
   try {
-    const before = window.localStorage.getItem(storageKey(STORAGE_KEY));
-    const next = { ...readSavedState(), ...patch };
+    const before = readSavedState();
+    const next = { ...before, ...patch };
     // Drop empty per-term plans so old terms do not pile up.
     next.plans = Object.fromEntries(Object.entries(next.plans).filter(([, courses]) => courses.length));
     next.otherPlans = Object.fromEntries(Object.entries(next.otherPlans ?? {}).filter(([, courses]) => courses.length));
-    window.localStorage.setItem(storageKey(STORAGE_KEY), JSON.stringify(next));
+    storeSavedState(next);
     // The page saves after every render, not always with keys in the same order; only a change in content
     // is one for account sync.
-    if (canonicalJson(parseSavedState(before ? JSON.parse(before) : null)) !== canonicalJson(parseSavedState(next))) markLocalChange();
+    if (canonicalJson(parseSavedState(before)) !== canonicalJson(parseSavedState(next))) markLocalChange();
   } catch {
     // Storage unavailable or full: the page keeps working, it just will not remember.
   }

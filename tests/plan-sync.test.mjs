@@ -116,6 +116,28 @@ test("starred courses sync before any course is planned, and the account's copy 
   assert.equal(syncStateEmpty(parseSyncState({ saved: { plans: {}, favorites: [] } })), true);
 });
 
+test("a page from before stars existed keeps the account's stars; a page that knows them can clear them", async () => {
+  const stars = [{ courseId: "ENEE244", title: "Digital Logic Design" }, { courseId: "MATH141", title: "Calculus II" }];
+  const withStars = (ids, favorites) => ({ ...plan(...ids), saved: { ...plan(...ids).saved, favorites } });
+  assert.equal((await PUT(request("PUT", { state: withStars(["MATH141"], stars), updatedAt: "2026-10-01T10:00:00.000Z" }))).status, 200);
+  // An open tab from before stars saves its plan without the list.
+  assert.equal((await PUT(request("PUT", { state: plan("CMSC132"), updatedAt: "2026-10-01T11:00:00.000Z" }))).status, 200);
+  let stored = (await (await GET(request("GET"))).json()).state;
+  assert.equal(stored.saved.plans["202701"][0].courseId, "CMSC132", "its plan is saved");
+  assert.deepEqual(stored.saved.favorites, stars, "the stars stay");
+  // Together with a page from before My week synced: both are kept in the one write.
+  assert.equal((await PUT(request("PUT", { state: { ...withStars(["CMSC132"], stars), weeks: { 202701: week("202701") } }, updatedAt: "2026-10-01T11:30:00.000Z" }))).status, 200);
+  assert.equal((await PUT(request("PUT", { state: plan("CMSC216"), updatedAt: "2026-10-01T11:45:00.000Z" }))).status, 200);
+  stored = (await (await GET(request("GET"))).json()).state;
+  assert.deepEqual([stored.saved.plans["202701"][0].courseId, stored.saved.favorites.length, Object.keys(stored.weeks)], ["CMSC216", 2, ["202701"]]);
+  // A page that knows stars names the list even when it is empty, and that clears them.
+  assert.equal((await PUT(request("PUT", { state: withStars(["CMSC216"], []), updatedAt: "2026-10-01T12:00:00.000Z" }))).status, 200);
+  assert.equal("favorites" in (await (await GET(request("GET"))).json()).state.saved, false);
+  // An account without stars gains none from an old page.
+  assert.equal((await PUT(request("PUT", { state: plan("CMSC330"), updatedAt: "2026-10-01T13:00:00.000Z" }))).status, 200);
+  assert.equal("favorites" in (await (await GET(request("GET"))).json()).state.saved, false);
+});
+
 const week = (term) => ({ term, termName: term, savedAt: "2026-10-01T10:00:00.000Z", unscheduled: [], classes: [{ courseId: "CMSC216", courseTitle: "Introduction to Computer Systems", sectionId: "CMSC216-0101", kind: null, days: ["Tue", "Thu"], start: 660, end: 735, building: "ESJ", room: "0202" }] });
 
 test("My week travels with the account, term by term; a page from before that keeps the account's weeks", async () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MAX_FAVORITES, isFavorite, parseFavorites, toggleFavorite } from "../lib/favorites.ts";
-import { parseSavedState } from "../lib/saved-state.ts";
+import { FAVORITES_KEY, STORAGE_KEY, parseSavedState, readSavedState, writeSavedState } from "../lib/saved-state.ts";
 import { MAX_LOOKUP, lookUpCourses } from "../lib/site-search.ts";
 import { MAX_WATCH_SECTIONS, parseWatchHandoff, watchHandoff, watchableSections } from "../lib/course-watch.ts";
 import { GET as lookup } from "../app/api/course-lookup/route.ts";
@@ -67,6 +67,32 @@ test("stars are part of what the browser remembers and what syncs, and are left 
   assert.deepEqual(state.favorites, [{ courseId: "CMSC131", title: "OOP I" }]);
   assert.equal("favorites" in parseSavedState({ plans: {}, favorites: [] }), false);
   assert.equal("favorites" in parseSavedState({ plans: {} }), false);
+});
+
+test("stars are stored apart from the plan, so a tab from before stars existed cannot drop them", () => {
+  const storage = new Map();
+  const previous = globalThis.window;
+  globalThis.window = { localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }, dispatchEvent: () => true };
+  try {
+    writeSavedState({ plans: { 202701: [{ courseId: "CMSC131", courseTitle: "OOP I" }] }, favorites: [{ courseId: "ENEE244", title: "Digital Logic Design" }] });
+    assert.equal("favorites" in JSON.parse(storage.get(STORAGE_KEY)), false);
+    assert.deepEqual(JSON.parse(storage.get(FAVORITES_KEY)), [{ courseId: "ENEE244", title: "Digital Logic Design" }]);
+    // An old tab rewrites the plan with only the fields it knows.
+    storage.set(STORAGE_KEY, JSON.stringify({ plans: { 202701: [{ courseId: "MATH140", courseTitle: "Calculus I" }] } }));
+    assert.deepEqual(readSavedState().favorites, [{ courseId: "ENEE244", title: "Digital Logic Design" }]);
+    assert.equal(readSavedState().plans["202701"][0].courseId, "MATH140");
+    // Saving something else keeps them; removing the last one sticks.
+    writeSavedState({ language: "zh" });
+    assert.equal(readSavedState().favorites.length, 1);
+    writeSavedState({ favorites: [] });
+    assert.equal("favorites" in readSavedState(), false);
+    // Stars saved inside the plan's own entry (before they had their key) are still read, then moved.
+    storage.clear();
+    storage.set(STORAGE_KEY, JSON.stringify({ plans: {}, favorites: [{ courseId: "CMSC131", title: "OOP I" }] }));
+    assert.equal(readSavedState().favorites[0].courseId, "CMSC131");
+    writeSavedState({ language: "en" });
+    assert.deepEqual(JSON.parse(storage.get(FAVORITES_KEY)), [{ courseId: "CMSC131", title: "OOP I" }]);
+  } finally { globalThis.window = previous; }
 });
 
 test("the sections watched from a course's page: this course's, in order, without Freshman Connection", () => {
