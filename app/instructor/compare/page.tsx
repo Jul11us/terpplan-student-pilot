@@ -16,7 +16,7 @@ import { useCourseMatches } from "@/app/components/use-course-matches";
 import { useInstructorNames } from "@/app/components/use-instructor-names";
 import { useDocumentLanguage } from "@/lib/document-language";
 import { creditsLabel } from "@/lib/plan-credits";
-import { MAX_COMPARE, MIN_REVIEWS, MIN_STUDENTS, PRIOR_REVIEWS, compareCourse, compareHref, compareNames, compareProfessors, type CompareCard, type CompareMetric } from "@/lib/professor-compare";
+import { MAX_COMPARE, MIN_REVIEWS, MIN_STUDENTS, PRIOR_REVIEWS, compareCourse, compareHref, compareNames, compareProfessors, leniencyPending, type CompareCard, type CompareMetric, type Leniency } from "@/lib/professor-compare";
 import { normalizeProfessorName } from "@/lib/professor-name";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
 import { formatTermName } from "@/lib/seat-trends";
@@ -43,7 +43,7 @@ const copy = {
     taughtBefore: "Taught it before", taughtBeforeHint: "most recent first, with the last term they taught it",
     addAll: "Add all", addTop: "Add the top {n}", courseGpa: "GPA {g}", coursePage: "Prerequisites, what it unlocks and more",
     thinReviews: `Fewer than ${MIN_REVIEWS} reviews, so this average can swing a lot.`, thinGrades: `Fewer than ${MIN_STUDENTS} graded students, so these numbers can swing a lot.`,
-    loading: "Loading…", failed: "Could not be loaded.", retry: "Try again", unmatched: "Not on PlanetTerp under this name.",
+    loading: "Loading…", working: "Working it out…", failed: "Could not be loaded.", retry: "Try again", unmatched: "Not on PlanetTerp under this name.",
     scopeCourse: "Grades: {course} only, all past terms.", scopeAll: "Grades: across all the courses each instructor has taught.",
     scopeNoCourse: "None of them has grades in {course} on PlanetTerp yet, so the grades shown are across all the courses each has taught.",
     scopeMixed: "Not everyone has grades in {course}, so some grade numbers are for {course} and others for all of an instructor's courses. Those are different questions, so no grade row names a highest.",
@@ -72,7 +72,7 @@ const copy = {
     taughtBefore: "以前教过这门课", taughtBeforeHint: "按最近一次教的学期排列",
     addAll: "全部加入", addTop: "加入评分最高的 {n} 位", courseGpa: "GPA {g}", coursePage: "先修、能解锁的课等课程信息",
     thinReviews: `评价不到 ${MIN_REVIEWS} 条，平均分波动会很大。`, thinGrades: `有成绩的学生不到 ${MIN_STUDENTS} 人，这些数字波动会很大。`,
-    loading: "正在加载…", failed: "暂时无法加载。", retry: "重试", unmatched: "PlanetTerp 上没有这个名字的老师。",
+    loading: "正在加载…", working: "正在计算…", failed: "暂时无法加载。", retry: "重试", unmatched: "PlanetTerp 上没有这个名字的老师。",
     scopeCourse: "给分数据：只算 {course}，过去所有学期。", scopeAll: "给分数据：每位老师教过的所有课程。",
     scopeNoCourse: "PlanetTerp 上还没有这几位老师 {course} 的成绩，所以显示的是每位老师所有课程的给分。",
     scopeMixed: "不是每位老师都有 {course} 的成绩，所以有的给分数据是 {course} 的，有的是这位老师所有课程的。这两种数字不能直接比，所以给分这几行不标最高。",
@@ -86,13 +86,23 @@ const copy = {
 
 const cardKey = (name: string, courseId: string) => `${normalizeProfessorName(name)}|${courseId}`;
 
-// One instructor's card. A failure comes back as a card too, so its column can say so and offer a retry.
+// One instructor's card, without the grading comparison: that takes a request per course they teach and is
+// asked for separately, so the rest of the column does not wait for it. A failure comes back as a card too,
+// so its column can say so and offer a retry.
 function fetchCard(name: string, courseId: string): Promise<CompareCard> {
-  const params = new URLSearchParams({ name });
+  const params = new URLSearchParams({ name, part: "card" });
   if (courseId) params.set("course", courseId);
   return fetch(`/api/professor-compare?${params}`)
     .then(async (response) => { const payload = await response.json() as CompareCard; if (!response.ok) throw new Error("card"); return payload; })
     .catch(() => ({ name, matched: false, status: "failed", averageRating: null, reviewCount: null, sourceUrl: null, highlights: [], gpa: null, grades: null, courseId: courseId || null }));
+}
+
+// How the instructor grades next to others teaching the same courses; null when there is nothing to compare
+// or it could not be worked out this time. `name` is PlanetTerp's spelling, from the card.
+function fetchLeniency(name: string): Promise<Leniency | null> {
+  return fetch(`/api/professor-compare?${new URLSearchParams({ name, part: "leniency" })}`)
+    .then(async (response) => response.ok ? ((await response.json()) as { leniency?: Leniency | null }).leniency ?? null : null)
+    .catch(() => null);
 }
 
 // The measure names stay in view while a phone scrolls the table sideways through four instructors.
@@ -132,10 +142,21 @@ export default function CompareInstructorsPage() {
     return () => window.clearTimeout(start);
   }, []);
 
+  // The card first, then its grading comparison into the same column.
+  const load = (name: string, courseId: string) => {
+    const key = cardKey(name, courseId);
+    void fetchCard(name, courseId).then((card) => {
+      setCards((current) => ({ ...current, [key]: card }));
+      // (An answer that already holds the comparison needs no second request.)
+      if (!card.matched || card.leniency !== undefined) return;
+      void fetchLeniency(card.name).then((leniency) => setCards((current) => current[key] === card ? { ...current, [key]: { ...card, leniency } } : current));
+    });
+  };
+
   const retry = (name: string) => {
     const key = cardKey(name, course);
     setCards((current) => { const next = { ...current }; delete next[key]; return next; });
-    void fetchCard(name, course).then((card) => setCards((current) => ({ ...current, [key]: card })));
+    load(name, course);
   };
 
   useEffect(() => {
@@ -146,7 +167,7 @@ export default function CompareInstructorsPage() {
       // Asked for once per instructor and course, however often the list changes around it.
       if (requested.current.has(key)) continue;
       requested.current.add(key);
-      void fetchCard(name, course).then((card) => setCards((current) => ({ ...current, [key]: card })));
+      load(name, course);
     }
   }, [picked, course]);
 
@@ -157,14 +178,17 @@ export default function CompareInstructorsPage() {
   const remove = (name: string) => setPicked(names.filter((item) => item !== name));
 
   const shown = names.map((name) => cards[cardKey(name, course)] ?? null);
-  const comparison = compareProfessors(shown);
+  // While a grading comparison is still on its way, that row is shown without a lead.
+  const pending = leniencyPending(shown);
+  const ranked = compareProfessors(shown);
+  const comparison = pending ? { ...ranked, rows: ranked.rows.map((row) => row.metric === "leniency" ? { ...row, close: false, cells: row.cells.map((cell) => ({ ...cell, lead: false })) } : row) } : ranked;
   const display = (index: number) => shown[index]?.matched ? shown[index]!.name : names[index];
   const leads = comparison.rows.flatMap((row) => row.metric === "reviews" || row.metric === "rating" ? [] : row.cells.flatMap((cell, index) => cell.lead ? [{ metric: row.metric as Exclude<CompareMetric, "reviews" | "rating">, index }] : []));
   const prior = shown.find((card) => typeof card?.ratingPrior === "number")?.ratingPrior;
   const teaching = useCourseInstructors(course);
   const matches = useCourseMatches(courseText);
   const addAll = (people: string[]) => setPicked(compareNames([...names, ...people]));
-  const allIn = shown.every(Boolean);
+  const allIn = shown.every(Boolean) && !pending;
   const scopeNote = !course ? (comparison.gradeScope ? t.scopeAll : "") : comparison.gradeScope === "course" ? t.scopeCourse : comparison.gradeScope === "all" ? t.scopeNoCourse : comparison.gradeScope === "mixed" ? t.scopeMixed : "";
   const scopeLabel = (scope: "course" | "all") => scope === "course" ? t.inCourse.replace("{course}", course) : t.allCourses;
   const columns = names.length >= 4 ? "lg:grid-cols-4" : names.length === 3 ? "lg:grid-cols-3" : "";
@@ -282,7 +306,7 @@ export default function CompareInstructorsPage() {
                   const scope = course && row.metric === "gpa" ? card?.gpa?.scope : undefined;
                   const basis = row.metric === "leniency" && cell.value !== null ? card?.leniency : undefined;
                   return <td key={names[index]} className={`px-3 py-3 sm:px-4 ${cell.lead ? "bg-[#f3f8f4]" : ""}`}>
-                    {cell.value === null ? <span className="text-[#8b918d]">—</span> : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#202728]"}`}>{format[row.metric](cell.value)}</span>}
+                    {cell.value === null ? (row.metric === "leniency" && card?.matched && card.leniency === undefined ? <span className="text-xs text-[#646c68]">{t.working}</span> : <span className="text-[#8b918d]">—</span>) : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#202728]"}`}>{format[row.metric](cell.value)}</span>}
                     {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-[11px] font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : row.metric === "leniency" ? t.loosest : t.highest}</span>}
                     {cell.thin && <span title={row.metric === "rating" ? t.thinReviews : t.thinGrades} className="ml-2 inline-block cursor-help rounded-full border border-[#ead8b5] bg-[#fff8e8] px-2 py-0.5 text-[11px] font-medium text-[#745424]">{t.thin}</span>}
                     {scope && <span className="mt-0.5 block text-[11px] text-[#646c68]">{scopeLabel(scope)}</span>}

@@ -124,3 +124,16 @@ test("loading, unmatched and grade-less instructors keep their column and are le
   assert.deepEqual(leads(comparison, "gpa"), [false, false, false, false]);
   assert.equal(compareProfessors([null, null]).gradeScope, null);
 });
+
+test("the leniency row waits for every matched instructor's number before it is ranked", async () => {
+  const { leniencyPending } = await import("../lib/professor-compare.ts");
+  const arrived = card({ leniency: { delta: 0.2, students: 300, courses: 3, coverage: 100 } });
+  const waiting = card();
+  delete waiting.leniency;
+  assert.equal(leniencyPending([arrived, waiting]), true);
+  assert.equal(leniencyPending([arrived, card({ leniency: null })]), false, "null is an answer: nothing to compare");
+  assert.equal(leniencyPending([arrived, null]), false, "a card still loading is not counted, its column says so itself");
+  const unmatched = card({ matched: false });
+  delete unmatched.leniency;
+  assert.equal(leniencyPending([arrived, unmatched]), false, "an unmatched instructor will never have one");
+});

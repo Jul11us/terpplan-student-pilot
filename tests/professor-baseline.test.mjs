@@ -119,3 +119,38 @@ test("an unmatched instructor has nothing to adjust or compare, and bad input ne
     assert.equal((await GET(request({ name: "Ada Baseline", course: "not-a-course" }))).status, 400);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("the page asks in two steps: the card without the grading comparison, then that one number", async () => {
+  const originalFetch = globalThis.fetch;
+  const asked = [];
+  const upstream = stubPlanetTerp({
+    professor: { name: "Cora Twostep", slug: "twostep_cora", average_rating: 4.5, review_count: 12, reviews: reviews(12) },
+    own: [{ course: "BSCI330", professor: "Cora Twostep", semester: "202308", A: 60, B: 40 }],
+    courses: { BSCI330: [{ course: "BSCI330", professor: "Cora Twostep", semester: "202308", A: 60, B: 40 }, { course: "BSCI330", professor: "Other One", semester: "202308", B: 100 }] },
+  });
+  globalThis.fetch = async (input) => { const url = new URL(String(input)); asked.push(url.searchParams.get("professor") ? "own" : url.searchParams.get("course") ? "course" : "professor"); return upstream(input); };
+  try {
+    const first = await GET(request({ name: "Cora Twostep", part: "card" }));
+    const card = await first.json();
+    assert.equal(card.matched, true);
+    assert.ok(card.adjustedRating > 4 && card.gpa.gpa === 3.6);
+    assert.equal("leniency" in card, false, "left out, not null: it has not been asked for");
+    assert.equal(asked.includes("course"), false, "no course's grades are read for the card");
+    assert.match(first.headers.get("cache-control"), /s-maxage=\d+/);
+    const second = await GET(request({ name: card.name, part: "leniency" }));
+    assert.deepEqual(await second.json(), { leniency: { delta: 0.6, students: 100, courses: 1, coverage: 100 } });
+    assert.match(second.headers.get("cache-control"), /s-maxage=\d+/);
+    assert.equal((await GET(request({ name: "Cora Twostep", part: "everything" }))).status, 400);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("a grading comparison that could not be worked out says so, and is asked for again next time", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = stubPlanetTerp({ professor: null, own: [{ course: "BSCI440", professor: "Dee Stalled", semester: "202308", A: 40, B: 40 }], courses: { BSCI440: "down" } });
+  try {
+    const response = await GET(request({ name: "Dee Stalled", part: "leniency" }));
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), { leniency: null });
+  } finally { globalThis.fetch = originalFetch; }
+});

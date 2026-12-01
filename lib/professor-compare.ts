@@ -26,7 +26,8 @@ export type Leniency = {
   coverage: number;
 };
 
-// A card as /api/professor-compare returns it. The extras are missing on a card that failed to load.
+// A card as /api/professor-compare returns it. The extras are missing on a card that failed to load, and
+// `leniency` is also missing (not null) while the page is still asking for it.
 export type CompareCard = ProfessorCard & { adjustedRating?: number | null; ratingPrior?: number | null; leniency?: Leniency | null };
 
 // How many reviews at the campus-wide average every instructor is treated as starting with. With ten, an
@@ -137,6 +138,12 @@ export function compareProfessors(cards: Array<CompareCard | null>): ProfessorCo
     return { metric: rule.metric, cells, close };
   });
   return { rows, gradeScope };
+}
+
+// True while a matched instructor's grading comparison has not arrived: the leniency row is not ranked
+// until every number that will be in it is, so a lead does not appear and then move.
+export function leniencyPending(cards: Array<CompareCard | null>): boolean {
+  return cards.some((card) => card?.matched === true && card.leniency === undefined);
 }
 
 // The address of a comparison, so it can be linked to from a course's sections and shared.
