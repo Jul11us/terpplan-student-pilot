@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { openFeedback } from "@/lib/feedback";
 
 type Language = "en" | "zh";
-export type SitePage = "plan" | "roadmap" | "audit" | "minor" | "hard" | "rooms" | "week";
+export type SitePage = "plan" | "roadmap" | "audit" | "minor" | "hard" | "compare" | "rooms" | "week";
 
 // Phones get the short names, so the whole row fits next to the thumb.
 const LINKS: Array<{ page: SitePage; href: string; label: Record<Language, string>; short: Record<Language, string> }> = [
@@ -14,6 +14,7 @@ const LINKS: Array<{ page: SitePage; href: string; label: Record<Language, strin
   { page: "audit", href: "/audit", label: { en: "Degree audit", zh: "学位审计" }, short: { en: "Audit", zh: "审计" } },
   { page: "minor", href: "/minor", label: { en: "Minors", zh: "辅修 / 双专业" }, short: { en: "Minor", zh: "辅修" } },
   { page: "hard", href: "/hard-courses", label: { en: "Hardest courses", zh: "最难抢的课" }, short: { en: "Hardest", zh: "难抢的课" } },
+  { page: "compare", href: "/instructor/compare", label: { en: "Compare profs", zh: "教授对比" }, short: { en: "Profs", zh: "教授对比" } },
   { page: "rooms", href: "/rooms", label: { en: "Empty rooms", zh: "空教室" }, short: { en: "Rooms", zh: "空教室" } },
   { page: "week", href: "/week", label: { en: "My week", zh: "我的一周" }, short: { en: "My week", zh: "我的一周" } },
 ];

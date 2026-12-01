@@ -15,6 +15,7 @@ It is an independent student tool, not an official UMD service. Final registrati
 | [Degree audit](https://terpplan.com/audit) | Read a uAchieve PDF and find courses for unmet requirements. |
 | [Minor & double-major explorer](https://terpplan.com/minor) | Estimate remaining requirements, prerequisites, and overlap. |
 | [Instructor finder](https://terpplan.com/instructor) | Search by name and compare current sections, seats, ratings, and historical GPA. |
+| [Instructor comparison](https://terpplan.com/instructor/compare) | Put two to four instructors side by side: ratings, grades given, withdrawal rates, and review themes. |
 | [Hardest courses to get](https://terpplan.com/hard-courses) | See courses that remained nearly full in recent semesters and plan backups. |
 | [My week](https://terpplan.com/week) | Keep a saved daily class list and building map links on your phone. |
 | [Empty-classroom finder](https://terpplan.com/rooms) | Find rooms with no scheduled class, compare free time, and optionally sort by distance. |
@@ -64,6 +65,10 @@ Use your existing plan, meeting times, and scheduling preferences when comparing
 ### Find courses through an instructor
 
 Search an instructor's name to see matching sections for the selected term, reported seats, PlanetTerp ratings, and historical average GPA. Open a course in the planner to compare its sections. The course list draws on that instructor's PlanetTerp history, so a course they are teaching for the first time may be missing.
+
+### Compare instructors
+
+Choosing between sections of the same course? Put two to four instructors side by side to compare PlanetTerp ratings, average GPA, the share of As, withdrawal rates, grade distributions, and the themes reviews keep mentioning. Limit the grades to one course when you want a like-for-like comparison. A value is marked highest only when it rests on enough reviews or students and the gap is more than noise; grades for one course are never ranked against grades across all courses.
 
 ### Prepare for demand and workload
 

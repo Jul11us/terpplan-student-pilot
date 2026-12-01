@@ -1,6 +1,7 @@
 import { reviewThemes, type ReviewTheme } from "@/lib/review-themes";
 import { BoundedCache } from "@/lib/bounded-cache";
 import professorRatingData from "@/data/professor-ratings.json";
+import { isInstructorTba, normalizeProfessorName } from "@/lib/professor-name";
 
 export type ProfessorStatus = "ok" | "empty" | "unmatched" | "failed" | "tba" | "limited";
 
@@ -40,14 +41,7 @@ const EXCERPT_LIMIT = 280;
 const MAX_SUMMARY_LOOKUPS = 40;
 const cache = new BoundedCache<string, { expiresAt: number; value: Record<string, unknown> | null }>(200);
 
-export function normalizeProfessorName(value: string) {
-  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
-}
-
-export function isInstructorTba(value: string) {
-  const normalized = value.trim().replace(/^instructor:\s*/i, "").replace(/\s+/g, " ").toUpperCase().replace(/\.$/, "");
-  return ["TBA", "T.B.A", "TO BE ANNOUNCED", "TO BE ARRANGED"].includes(normalized);
-}
+export { isInstructorTba, normalizeProfessorName };
 
 async function fetchProfessor(name: string, includeReviews: boolean) {
   const key = (includeReviews ? "reviews|" : "summary|") + normalizeProfessorName(name);

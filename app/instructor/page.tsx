@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useInstructorNames } from "@/app/components/use-instructor-names";
 import { useDocumentLanguage } from "@/lib/document-language";
 import Link from "next/link";
 import { dayNames, displayClock, minutes } from "@/app/components/schedule-planner";
 import type { InstructorCourse } from "@/lib/instructor";
 import type { GpaSummary } from "@/lib/planetterp";
 import { isAsyncOnline } from "@/lib/meeting-time";
+import { compareHref } from "@/lib/professor-compare";
 import { roomLabel } from "@/lib/room";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
 import { formatSeatReadTime } from "@/lib/seat-time";
@@ -28,6 +30,7 @@ const copy = {
     plan: "Plan courses", loading: "Loading this instructor's sections…", failed: "This instructor's sections could not be loaded. Try again shortly.",
     findTitle: "Find an instructor", findIntro: "Type part of a name to see what they teach this term, with seats, their PlanetTerp rating and the GPA they give. You can also click an instructor's name in a course's sections.",
     findPlaceholder: "e.g. Kauffman", searching: "Searching…", findNone: "No instructor on PlanetTerp matches that name.", findMore: "More instructors match; type more of the name.", unmatched: "PlanetTerp does not list an instructor by this name, so TerpPlan cannot find their courses.", search: "Search PlanetTerp",
+    compare: "Compare with another instructor →", compareHint: "Torn between two instructors?", compareOpen: "Compare them side by side →",
     rating: "PlanetTerp average {r} / 5", reviews: "{n} reviews", gpa: "Avg GPA {g} across all their courses ({n} students)", allReviews: "All reviews on PlanetTerp",
     teaching: "Teaching in {term}", none: "No {term} sections found in the courses PlanetTerp lists for this instructor.",
     open: "Open in planner →", openOf: "{n} / {total} open", full: "Full", waitlist: "{n} waitlisted", seatsUnknown: "Seats unknown", timeTba: "Time TBA", online: "Online · no set time",
@@ -37,6 +40,7 @@ const copy = {
     plan: "规划课程", loading: "正在读取这位老师的班次…", failed: "暂时无法读取这位老师的班次，请稍后再试。",
     findTitle: "找老师", findIntro: "输入老师名字的一部分，查看这学期开的课、余位、PlanetTerp 评分和平均给分。也可以在课程的班次列表里直接点老师的名字。",
     findPlaceholder: "例如 Kauffman", searching: "正在搜索…", findNone: "PlanetTerp 上没有找到这个名字的老师。", findMore: "还有更多老师符合，请输入更完整的名字。", unmatched: "PlanetTerp 上没有这个名字的老师，所以 TerpPlan 找不到这位老师教的课。", search: "在 PlanetTerp 搜索",
+    compare: "和别的老师对比 →", compareHint: "在两位老师之间纠结？", compareOpen: "放在一起对比 →",
     rating: "PlanetTerp 平均分 {r} / 5", reviews: "{n} 条评价", gpa: "所有课程平均 GPA {g}（{n} 名学生）", allReviews: "在 PlanetTerp 查看全部评价",
     teaching: "{term}开的课", none: "在 PlanetTerp 记录的这位老师的课程里，没有找到{term}的班次。",
     open: "在排课页打开 →", openOf: "空位 {n} / {total}", full: "已满", waitlist: "候补 {n} 人", seatsUnknown: "余位未知", timeTba: "时间待定", online: "线上 · 无固定时间",
@@ -48,30 +52,18 @@ const copy = {
 function InstructorFinder({ language, term }: { language: Language; term: string }) {
   const t = copy[language];
   const [text, setText] = useState("");
-  const [found, setFound] = useState<{ query: string; names: string[]; more: boolean } | null>(null);
-  const query = text.trim();
-  useEffect(() => {
-    if (query.length < 3) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      fetch(`/api/instructor/search?q=${encodeURIComponent(query)}`)
-        .then(async (response) => response.ok ? (await response.json()) as { results?: Array<{ name: string }>; more?: boolean } : null)
-        .catch(() => null)
-        .then((data) => { if (!cancelled) setFound({ query, names: (data?.results ?? []).map((item) => item.name), more: Boolean(data?.more) }); });
-    }, 300);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query]);
-  const shown = found?.query === query && query.length >= 3 ? found : null;
+  const { found: shown, searching } = useInstructorNames(text);
   return <section className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5">
     <h1 className="font-serif text-3xl">{t.findTitle}</h1>
     <p className="mt-2 text-sm leading-6 text-[#5d6561]">{t.findIntro}</p>
     <input value={text} onChange={(event) => setText(event.target.value)} placeholder={t.findPlaceholder} aria-label={t.findTitle} autoComplete="off" className="mt-4 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-3 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
-    {query.length >= 3 && !shown && <p className="mt-3 text-xs text-[#646c68]">{t.searching}</p>}
+    {searching && <p className="mt-3 text-xs text-[#646c68]">{t.searching}</p>}
     {/* A full page load, so the instructor page reads its new name from the address. */}
     {shown && (shown.names.length
       ? <ul className="mt-3 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{shown.names.map((name) => <li key={name}><a href={`/instructor?${new URLSearchParams({ name, term })}`} className="flex min-h-11 items-center justify-between px-4 text-sm font-medium text-[#273c38] hover:text-[#a34a39]">{name}<span aria-hidden="true">→</span></a></li>)}</ul>
       : <p className="mt-3 text-xs text-[#646c68]">{t.findNone}</p>)}
     {shown?.more && <p className="mt-2 text-xs text-[#646c68]">{t.findMore}</p>}
+    <p className="mt-4 text-xs text-[#5d6561]">{t.compareHint} <a href="/instructor/compare" className="font-semibold text-[#a34a39] hover:underline">{t.compareOpen}</a></p>
   </section>;
 }
 
@@ -121,6 +113,7 @@ export default function InstructorPage() {
           {typeof data.averageRating === "number" && <span className="rounded-full bg-[#f5efe2] px-2.5 py-1 text-[#795f2d]">{t.rating.replace("{r}", data.averageRating.toFixed(2))}{data.reviewCount ? ` · ${t.reviews.replace("{n}", String(data.reviewCount))}` : ""}</span>}
           {data.overallGpa && <span className="rounded-full bg-[#edf3ef] px-2.5 py-1 text-[#315c43]">{t.gpa.replace("{g}", data.overallGpa.gpa.toFixed(2)).replace("{n}", String(data.overallGpa.students))}</span>}
           {data.sourceUrl && <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a34a39] hover:underline">{t.allReviews} ↗</a>}
+          <a href={compareHref([data.name ?? query?.name ?? ""], query?.course ?? "")} className="font-semibold text-[#a34a39] hover:underline">{t.compare}</a>
         </div>
         <h2 className="mt-6 text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.teaching.replace("{term}", term)}</h2>
         {!data.courses?.length && <p className="mt-2 rounded-xl bg-[#f2f0eb] p-4 text-sm text-[#5d6561]">{t.none.replace("{term}", term)}</p>}

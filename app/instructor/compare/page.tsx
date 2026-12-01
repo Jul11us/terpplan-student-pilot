@@ -1,0 +1,279 @@
+"use client";
+
+// Two to four instructors side by side: rating, the grades they give, how many students withdraw, and what
+// reviews keep saying. Each instructor is the same card the planner's hover card shows (/api/professor-card);
+// which number leads each row, and when it is not fair to say, is worked out in lib/professor-compare.
+// The chosen names live in the address (?p=…&p=…&course=…), so a comparison can be linked to and shared.
+
+import { useEffect, useRef, useState } from "react";
+import { SiteHeader } from "@/app/components/site-header";
+import { BAND_COLORS } from "@/app/components/professor-card";
+import ReviewThemes from "@/app/components/review-themes";
+import { useInstructorNames } from "@/app/components/use-instructor-names";
+import { useDocumentLanguage } from "@/lib/document-language";
+import type { ProfessorCard } from "@/lib/planetterp";
+import { MAX_COMPARE, MIN_REVIEWS, MIN_STUDENTS, compareCourse, compareHref, compareNames, compareProfessors, type CompareMetric } from "@/lib/professor-compare";
+import { normalizeProfessorName } from "@/lib/professor-name";
+import { readLanguage, writeSavedState } from "@/lib/saved-state";
+
+type Language = "en" | "zh";
+
+const copy = {
+  en: {
+    title: "Compare instructors", intro: "Same course, different instructors? Put two to four of them side by side: their PlanetTerp rating, the grades they give, how many students withdraw, and what reviews keep saying.",
+    chosen: "Comparing", remove: "Remove {name}", addLabel: "Add an instructor", addPlaceholder: "Type a name, e.g. Kauffman", searching: "Searching…", none: "No instructor on PlanetTerp matches that name.", more: "More instructors match; type more of the name.",
+    add: "Add", added: "Added", full: "Four instructors is the most that fit side by side. Remove one to add another.",
+    courseLabel: "Grades in one course only (optional)", coursePlaceholder: "e.g. CMSC131", courseBad: "That is not a course code. Grades from all their courses are shown.", courseClear: "Clear",
+    empty: "Add two instructors to start. You can also open this page from a course's sections in the planner, with that course's instructors already chosen.",
+    one: "Add one more instructor to compare.",
+    standsOut: "What stands out", nothing: "Nothing separates them clearly: the numbers are close, or there is too little data to say.",
+    lead: { rating: "Highest rated", gpa: "Highest average GPA", aShare: "Most As", withdrawRate: "Fewest withdrawals" },
+    table: "Side by side", metric: "Measure",
+    rows: { rating: "PlanetTerp rating", reviews: "Reviews", gpa: "Average GPA given", aShare: "Share of As", withdrawRate: "Withdrew" },
+    highest: "Highest", lowest: "Lowest", close: "Too close to call", thin: "Little data",
+    thinReviews: `Fewer than ${MIN_REVIEWS} reviews, so this average can swing a lot.`, thinGrades: `Fewer than ${MIN_STUDENTS} graded students, so these numbers can swing a lot.`,
+    loading: "Loading…", failed: "Could not be loaded.", retry: "Try again", unmatched: "Not on PlanetTerp under this name.",
+    scopeCourse: "Grades: {course} only, all past terms.", scopeAll: "Grades: across all the courses each instructor has taught.",
+    scopeNoCourse: "None of them has grades in {course} on PlanetTerp yet, so the grades shown are across all the courses each has taught.",
+    scopeMixed: "Not everyone has grades in {course}, so some grade numbers are for {course} and others for all of an instructor's courses. Those are different questions, so no grade row names a highest.",
+    inCourse: "in {course}", allCourses: "all courses",
+    grades: "Grades given", students: "{n} students", semesters: "{n} semesters", noGrades: "No grade data on PlanetTerp yet.",
+    said: "What students wrote", noComments: "No usable comments yet.",
+    sections: "Their sections this term →", source: "Full profile on PlanetTerp",
+    note: "Ratings and comments are student submissions on PlanetTerp; grades are UMD's historical grade data from PlanetTerp. A higher average GPA does not mean better teaching, and past grades are not a promise about this term.",
+  },
+  zh: {
+    title: "教授对比", intro: "同一门课好几位老师，选谁？把两到四位老师放在一起审一审：PlanetTerp 评分、给分、退课率，还有评价里反复提到的事。",
+    chosen: "正在对比", remove: "移除 {name}", addLabel: "添加老师", addPlaceholder: "输入名字，例如 Kauffman", searching: "正在搜索…", none: "PlanetTerp 上没有找到这个名字的老师。", more: "还有更多老师符合，请输入更完整的名字。",
+    add: "添加", added: "已添加", full: "最多并排对比四位老师。先移除一位，再添加别的。",
+    courseLabel: "只看某一门课的给分（可选）", coursePlaceholder: "例如 CMSC131", courseBad: "这不是课程代码，目前显示的是所有课程的给分。", courseClear: "清除",
+    empty: "先添加两位老师。也可以在排课页某门课的班次那里直接进来，那门课的老师会自动选好。",
+    one: "再添加一位老师就可以对比了。",
+    standsOut: "审下来的结果", nothing: "这几位分不出明显高下：数字很接近，或者数据太少，不好下结论。",
+    lead: { rating: "评分最高", gpa: "平均给分最高", aShare: "给 A 最多", withdrawRate: "退课最少" },
+    table: "并排看", metric: "项目",
+    rows: { rating: "PlanetTerp 评分", reviews: "评价数", gpa: "平均给分 GPA", aShare: "A 的比例", withdrawRate: "退课比例" },
+    highest: "最高", lowest: "最低", close: "差距很小", thin: "数据少",
+    thinReviews: `评价不到 ${MIN_REVIEWS} 条，平均分波动会很大。`, thinGrades: `有成绩的学生不到 ${MIN_STUDENTS} 人，这些数字波动会很大。`,
+    loading: "正在加载…", failed: "暂时无法加载。", retry: "重试", unmatched: "PlanetTerp 上没有这个名字的老师。",
+    scopeCourse: "给分数据：只算 {course}，过去所有学期。", scopeAll: "给分数据：每位老师教过的所有课程。",
+    scopeNoCourse: "PlanetTerp 上还没有这几位老师 {course} 的成绩，所以显示的是每位老师所有课程的给分。",
+    scopeMixed: "不是每位老师都有 {course} 的成绩，所以有的给分数据是 {course} 的，有的是这位老师所有课程的。这两种数字不能直接比，所以给分这几行不标最高。",
+    inCourse: "{course}", allCourses: "所有课程",
+    grades: "给分分布", students: "{n} 名学生", semesters: "{n} 个学期", noGrades: "PlanetTerp 暂无这位老师的成绩数据。",
+    said: "学生怎么说", noComments: "暂无可展示的评论。",
+    sections: "这学期的班次 →", source: "在 PlanetTerp 查看完整主页",
+    note: "评分与评论来自 PlanetTerp 学生投稿，给分来自 PlanetTerp 上的 UMD 历史成绩。给分高不等于教得好，过去的给分也不代表本学期。",
+  },
+} as const;
+
+const cardKey = (name: string, courseId: string) => `${normalizeProfessorName(name)}|${courseId}`;
+
+// One instructor's card. A failure comes back as a card too, so its column can say so and offer a retry.
+function fetchCard(name: string, courseId: string): Promise<ProfessorCard> {
+  const params = new URLSearchParams({ name });
+  if (courseId) params.set("course", courseId);
+  return fetch(`/api/professor-card?${params}`)
+    .then(async (response) => { const payload = await response.json() as ProfessorCard; if (!response.ok) throw new Error("card"); return payload; })
+    .catch(() => ({ name, matched: false, status: "failed", averageRating: null, reviewCount: null, sourceUrl: null, highlights: [], gpa: null, grades: null, courseId: courseId || null }));
+}
+
+// The measure names stay in view while a phone scrolls the table sideways through four instructors.
+const FIRST_COLUMN = "sticky left-0 z-10 bg-white px-3 py-3 text-xs font-medium sm:px-4";
+
+const format: Record<CompareMetric, (value: number) => string> = {
+  rating: (value) => `${value.toFixed(2)} / 5`,
+  reviews: (value) => value.toLocaleString("en-US"),
+  gpa: (value) => value.toFixed(2),
+  aShare: (value) => `${value}%`,
+  withdrawRate: (value) => `${value}%`,
+};
+
+export default function CompareInstructorsPage() {
+  const [language, setLanguage] = useState<Language>("en");
+  useDocumentLanguage(language);
+  // null until the address has been read, so nothing is fetched or written back before that.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [courseText, setCourseText] = useState("");
+  const [text, setText] = useState("");
+  const [cards, setCards] = useState<Record<string, ProfessorCard>>({});
+  const requested = useRef(new Set<string>());
+  const search = useInstructorNames(text);
+  const course = compareCourse(courseText);
+  const t = copy[language];
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      setLanguage(readLanguage());
+      setCourseText(compareCourse(params.get("course") ?? ""));
+      setPicked(compareNames(params.getAll("p")));
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, []);
+
+  const retry = (name: string) => {
+    const key = cardKey(name, course);
+    setCards((current) => { const next = { ...current }; delete next[key]; return next; });
+    void fetchCard(name, course).then((card) => setCards((current) => ({ ...current, [key]: card })));
+  };
+
+  useEffect(() => {
+    if (!picked) return;
+    window.history.replaceState(null, "", compareHref(picked, course));
+    for (const name of picked) {
+      const key = cardKey(name, course);
+      // Asked for once per instructor and course, however often the list changes around it.
+      if (requested.current.has(key)) continue;
+      requested.current.add(key);
+      void fetchCard(name, course).then((card) => setCards((current) => ({ ...current, [key]: card })));
+    }
+  }, [picked, course]);
+
+  const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
+  const names = picked ?? [];
+  const has = (name: string) => names.some((item) => normalizeProfessorName(item) === normalizeProfessorName(name));
+  const add = (name: string) => { setPicked(compareNames([...names, name])); setText(""); };
+  const remove = (name: string) => setPicked(names.filter((item) => item !== name));
+
+  const shown = names.map((name) => cards[cardKey(name, course)] ?? null);
+  const comparison = compareProfessors(shown);
+  const display = (index: number) => shown[index]?.matched ? shown[index]!.name : names[index];
+  const leads = comparison.rows.flatMap((row) => row.metric === "reviews" ? [] : row.cells.flatMap((cell, index) => cell.lead ? [{ metric: row.metric as Exclude<CompareMetric, "reviews">, index }] : []));
+  const allIn = shown.every(Boolean);
+  const scopeNote = !course ? (comparison.gradeScope ? t.scopeAll : "") : comparison.gradeScope === "course" ? t.scopeCourse : comparison.gradeScope === "all" ? t.scopeNoCourse : comparison.gradeScope === "mixed" ? t.scopeMixed : "";
+  const scopeLabel = (scope: "course" | "all") => scope === "course" ? t.inCourse.replace("{course}", course) : t.allCourses;
+  const columns = names.length >= 4 ? "lg:grid-cols-4" : names.length === 3 ? "lg:grid-cols-3" : "";
+
+  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+    <SiteHeader language={language} onLanguage={switchLanguage} current="compare" />
+    <div className="mx-auto max-w-5xl px-4 pb-12 pt-6">
+      <h1 className="font-serif text-3xl">{t.title}</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
+
+      <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5">
+        {names.length > 0 && <div className="mb-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.chosen}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">{names.map((name, index) => <li key={name} className="inline-flex items-center gap-1 rounded-full border border-[#cddbd1] bg-[#edf3ef] py-1 pl-3 pr-1 text-sm font-medium text-[#273c38]">
+            {display(index)}
+            <button type="button" onClick={() => remove(name)} aria-label={t.remove.replace("{name}", display(index))} className="grid h-6 w-6 place-items-center rounded-full text-[#48534f] hover:bg-white hover:text-[#8c352c]"><span aria-hidden="true">×</span></button>
+          </li>)}</ul>
+        </div>}
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div>
+            <label htmlFor="compare-add" className="text-xs font-semibold text-[#48534f]">{t.addLabel}</label>
+            {names.length >= MAX_COMPARE
+              ? <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{t.full}</p>
+              : <>
+                <input id="compare-add" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.addPlaceholder} autoComplete="off" className="mt-1.5 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
+                <div aria-live="polite">
+                  {search.searching && <p className="mt-2 text-xs text-[#646c68]">{t.searching}</p>}
+                  {search.found && (search.found.names.length
+                    ? <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{search.found.names.map((name) => <li key={name}>
+                      <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#273c38] hover:text-[#a34a39] disabled:cursor-default disabled:text-[#8b918d]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
+                    </li>)}</ul>
+                    : <p className="mt-2 text-xs text-[#646c68]">{t.none}</p>)}
+                  {search.found?.more && <p className="mt-2 text-xs text-[#646c68]">{t.more}</p>}
+                </div>
+              </>}
+          </div>
+          <div>
+            <label htmlFor="compare-course" className="text-xs font-semibold text-[#48534f]">{t.courseLabel}</label>
+            <div className="mt-1.5 flex gap-2">
+              <input id="compare-course" value={courseText} onChange={(event) => setCourseText(event.target.value)} placeholder={t.coursePlaceholder} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={14} className="w-full min-w-0 rounded-xl border border-[#dedbd3] bg-white px-4 py-2.5 text-sm uppercase text-[#202728] outline-none placeholder:normal-case focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
+              {courseText && <button type="button" onClick={() => setCourseText("")} className="shrink-0 rounded-xl border border-[#dcd9d0] px-3 text-xs font-medium text-[#48534f] hover:bg-white">{t.courseClear}</button>}
+            </div>
+            {courseText.trim() && !course && <p className="mt-2 text-xs leading-5 text-[#745424]">{t.courseBad}</p>}
+          </div>
+        </div>
+        {picked && names.length < 2 && <p className="mt-4 rounded-xl bg-[#f2f0eb] p-3 text-sm leading-6 text-[#5d6561]">{names.length ? t.one : t.empty}</p>}
+      </section>
+
+      {names.length > 0 && <>
+        {names.length > 1 && allIn && <section className="mt-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.standsOut}</h2>
+          {leads.length
+            ? <ul className="mt-2 flex flex-wrap gap-2">{leads.map((item) => <li key={item.metric} className="rounded-xl border border-[#cddbd1] bg-white px-3 py-2 text-sm"><span className="text-xs text-[#5d6561]">{t.lead[item.metric]}</span><span className="block font-semibold text-[#273c38]">{display(item.index)}</span></li>)}</ul>
+            : <p className="mt-2 text-sm leading-6 text-[#5d6561]">{t.nothing}</p>}
+        </section>}
+
+        <section className="mt-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.table}</h2>
+          <div className="mt-2 overflow-x-auto rounded-2xl border border-[#e0ddd5] bg-white">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead><tr className="border-b border-[#ece9e2] align-top">
+                <th scope="col" className={`${FIRST_COLUMN} w-[7.5rem] min-w-[7.5rem] text-[#646c68] sm:w-44`}>{t.metric}</th>
+                {names.map((name, index) => {
+                  const card = shown[index];
+                  return <th key={name} scope="col" className="min-w-[8rem] px-3 py-3 font-semibold text-[#24312d] sm:px-4">
+                    {display(index)}
+                    {!card && <span className="mt-0.5 block text-xs font-normal text-[#646c68]">{t.loading}</span>}
+                    {card?.status === "failed" && <span className="mt-0.5 block text-xs font-normal text-[#8c352c]">{t.failed} <button type="button" onClick={() => retry(name)} className="font-semibold underline underline-offset-2">{t.retry}</button></span>}
+                    {card && card.status !== "failed" && !card.matched && <span className="mt-0.5 block text-xs font-normal text-[#646c68]">{t.unmatched}</span>}
+                  </th>;
+                })}
+              </tr></thead>
+              <tbody>{comparison.rows.map((row) => <tr key={row.metric} className="border-b border-[#f0ede6] align-top last:border-0">
+                <th scope="row" className={`${FIRST_COLUMN} text-[#48534f]`}>{t.rows[row.metric]}{row.close && <span className="mt-0.5 block font-normal text-[#646c68]">{t.close}</span>}</th>
+                {row.cells.map((cell, index) => {
+                  const card = shown[index];
+                  const scope = course && row.metric === "gpa" ? card?.gpa?.scope : undefined;
+                  return <td key={names[index]} className={`px-3 py-3 sm:px-4 ${cell.lead ? "bg-[#f3f8f4]" : ""}`}>
+                    {cell.value === null ? <span className="text-[#8b918d]">—</span> : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#202728]"}`}>{format[row.metric](cell.value)}</span>}
+                    {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-[11px] font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : t.highest}</span>}
+                    {cell.thin && <span title={row.metric === "rating" ? t.thinReviews : t.thinGrades} className="ml-2 inline-block cursor-help rounded-full border border-[#ead8b5] bg-[#fff8e8] px-2 py-0.5 text-[11px] font-medium text-[#745424]">{t.thin}</span>}
+                    {scope && <span className="mt-0.5 block text-[11px] text-[#646c68]">{scopeLabel(scope)}</span>}
+                  </td>;
+                })}
+              </tr>)}</tbody>
+            </table>
+          </div>
+          {scopeNote && <p className={`mt-2 text-xs leading-5 ${comparison.gradeScope === "mixed" ? "rounded-lg border border-[#ead8b5] bg-[#fff8e8] px-3 py-2 text-[#745424]" : "text-[#646c68]"}`}>{scopeNote.replaceAll("{course}", course)}</p>}
+        </section>
+
+        <section className="mt-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.grades}</h2>
+          <div className="mt-2 space-y-4 rounded-2xl border border-[#e0ddd5] bg-white p-4">
+            {names.map((name, index) => {
+              const grades = shown[index]?.grades;
+              return <div key={name}>
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"><span className="font-semibold text-[#24312d]">{display(index)}</span>
+                  {grades && <span className="text-xs text-[#646c68]">{[scopeLabel(grades.scope), t.students.replace("{n}", grades.students.toLocaleString("en-US")), grades.semesters ? t.semesters.replace("{n}", String(grades.semesters)) : null].filter(Boolean).join(" · ")}</span>}</p>
+                {!shown[index] ? <p className="mt-1 text-xs text-[#646c68]">{t.loading}</p> : !grades ? <p className="mt-1 text-xs text-[#646c68]">{t.noGrades}</p> : <>
+                  {/* The bar is decoration for the percentages listed under it, which are the accessible form. */}
+                  <div aria-hidden="true" className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#eceae3]">{grades.bands.filter((band) => band.students > 0).map((band) => <span key={band.band} style={{ width: `${band.percent}%` }} className={BAND_COLORS[band.band]} />)}</div>
+                  <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[#5d6561]">{grades.bands.map((band) => <div key={band.band} className="inline-flex items-center gap-1"><span aria-hidden="true" className={`inline-block h-2 w-2 rounded-sm ${BAND_COLORS[band.band]}`} /><dt className="font-semibold">{band.band}</dt><dd className="tabular-nums">{band.percent}%</dd></div>)}</dl>
+                </>}
+              </div>;
+            })}
+          </div>
+        </section>
+
+        <section className="mt-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.said}</h2>
+          <div className={`mt-2 grid gap-3 sm:grid-cols-2 ${columns}`}>
+            {names.map((name, index) => {
+              const card = shown[index];
+              return <article key={name} className="min-w-0 rounded-2xl border border-[#e0ddd5] bg-white p-4">
+                <h3 className="text-sm font-semibold text-[#24312d]">{display(index)}</h3>
+                {!card ? <p className="mt-2 text-xs text-[#646c68]">{t.loading}</p> : card.status === "failed" ? <p className="mt-2 text-xs text-[#8c352c]">{t.failed}</p> : !card.matched ? <p className="mt-2 text-xs text-[#646c68]">{t.unmatched}</p> : <>
+                  <div className="mt-2"><ReviewThemes themes={card.themes} total={card.reviewCount} language={language} compact /></div>
+                  {card.highlights.length ? <ul className="mt-3 space-y-2.5">{card.highlights.map((item, at) => <li key={at} className="border-t border-[#ece9e2] pt-2.5 text-xs leading-5 text-[#3e4945]">
+                    <span className="text-[11px] text-[#646c68]">{[item.courseId, item.rating !== null ? `★ ${item.rating}/5` : null].filter(Boolean).join(" · ")}</span>
+                    <span className="block">{item.excerpt}</span>
+                  </li>)}</ul> : <p className="mt-2 text-xs text-[#646c68]">{t.noComments}</p>}
+                  <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+                    <a href={`/instructor?${new URLSearchParams({ name: card.name, ...(course ? { course } : {}) })}`} className="text-[#a34a39] hover:underline">{t.sections}</a>
+                    {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#a34a39] hover:underline">{t.source} ↗</a>}
+                  </p>
+                </>}
+              </article>;
+            })}
+          </div>
+        </section>
+
+        <p className="mt-4 text-[11px] leading-5 text-[#646c68]">{t.note}</p>
+      </>}
+    </div>
+  </main>;
+}

@@ -48,7 +48,7 @@ const labels = {
   },
 } as const;
 
-const BAND_COLORS: Record<string, string> = {
+export const BAND_COLORS: Record<string, string> = {
   A: "bg-[#4e7d5c]", B: "bg-[#7fa07f]", C: "bg-[#c8b06a]", D: "bg-[#c08a5e]", F: "bg-[#a8584a]",
 };
 
