@@ -198,3 +198,42 @@ test("the GPA deadline keeps finished results, cancels both lookup types and sto
   assert.ok(cancelled.some(({ inCourse }) => inCourse));
   assert.ok(!gradeCalls.some(({ name }) => name === names.at(-1)), "queued work did not start after the deadline");
 });
+
+test("the planner is told who teaches each course, and keeping one instructor uses only their sections", async (t) => {
+  const taught = (id, section, start, open_seats, instructors) => ({ ...makeSection(id, section, start, start.slice(0, 2) + ":50"), open_seats, instructors });
+  const courses = {
+    // The instructor with open seats would fill every option; the other one's sections are all full.
+    ENEE244: [
+      ...["08:00", "09:00", "10:00"].map((start, index) => taught("ENEE244", `010${index + 1}`, start, 5, ["Zed Open-Seats"])),
+      taught("ENEE244", "0201", "15:00", 0, ["Amy Full-Sections"]), taught("ENEE244", "0202", "16:00", 0, ["amy  full-sections"]),
+      taught("ENEE244", "0301", "17:00", 2, ["Instructor: TBA"]),
+    ],
+    MATH140: [taught("MATH140", "0101", "13:00", 3, ["Solo Teacher", "Zed Open-Seats"])],
+  };
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(String(input));
+    if (!url.hostname.includes("umd.io")) return new Response("", { status: 404 });
+    const path = url.pathname.split("/");
+    return Response.json(path[4] === "sections" ? courses[path[3]] : [{ course_id: path[3], name: path[3], credits: "3" }]);
+  });
+  const base = { term: "202601", courseIds: Object.keys(courses) };
+  const usual = await (await POST(request(base))).json();
+  // Each named instructor once, however the name is spaced or capitalized; the unnamed section is not a choice.
+  assert.deepEqual(usual.teachers.ENEE244.map(({ name, sections, full }) => ({ name, sections, full })), [{ name: "Amy Full-Sections", sections: 2, full: 2 }, { name: "Zed Open-Seats", sections: 3, full: 0 }]);
+  assert.deepEqual(usual.teachers.MATH140.map((person) => person.name), ["Solo Teacher", "Zed Open-Seats"]);
+  assert.ok(usual.options.every((option) => option.selectedSections.find((section) => section.course_id === "ENEE244").instructors[0] !== "Amy Full-Sections"), "without a choice, the full instructor is never shown");
+
+  const kept = await (await POST(request({ ...base, instructorFilters: { ENEE244: ["Amy Full-Sections"] } }))).json();
+  assert.ok(kept.options.length >= 1);
+  for (const option of kept.options) {
+    const section = option.selectedSections.find((item) => item.course_id === "ENEE244");
+    assert.match(section.section_id, /^ENEE244-020[12]$/);
+    assert.deepEqual(option.fullSectionIds, [section.section_id], "their sections are full, and the option says so");
+  }
+  // The list still names everyone, so the choice can be changed.
+  assert.equal(kept.teachers.ENEE244.length, 2);
+  // With the course also named for the waitlist, the kept instructor's full sections are the options themselves.
+  const waitlisted = await (await POST(request({ ...base, waitlistCourseId: "ENEE244", instructorFilters: { ENEE244: ["Amy Full-Sections"] } }))).json();
+  assert.ok(waitlisted.options.length >= 1 && waitlisted.options.every((option) => /^ENEE244-020[12]$/.test(option.fullSectionIds[0])));
+  assert.deepEqual(waitlisted.waitlist, { courseId: "ENEE244", status: "shown" });
+});

@@ -1,4 +1,4 @@
-import { generateOptions, replacementOptions, type PlanCourse, type PlanPreferences, type PlanWarning } from "@/lib/planner";
+import { courseTeachers, generateOptions, replacementOptions, type PlanCourse, type PlanPreferences, type PlanWarning } from "@/lib/planner";
 import { anonymousBusyBlocks, validBusyBlocks, validBuffer } from "@/lib/personal-schedule";
 import { CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
 import { getProfessorGpa, getProfessorSummaries, normalizeProfessorName } from "@/lib/planetterp";
@@ -193,6 +193,8 @@ export async function POST(request: Request) {
     repairs: courses.length === courseIds.length ? result.repairs : [],
     // What naming a waitlist course did, so the page can say so when the options look the same.
     waitlist: result.waitlist,
+    // Who teaches each course this term, so the page can offer "only this instructor".
+    teachers: Object.fromEntries(courses.map((course) => [course.course_id, courseTeachers(course, professorRatings)])),
     professorRatingLookups: Object.keys(professorRatings).length,
   });
 }

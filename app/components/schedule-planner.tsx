@@ -26,7 +26,8 @@ import { sharePath } from "@/lib/shared-schedule";
 import { weekFromSections, writeMyWeek } from "@/lib/my-week";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
-import type { ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, WaitlistOutcome } from "@/lib/planner";
+import type { CourseTeacher, ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, WaitlistOutcome } from "@/lib/planner";
+import { normalizeProfessorName } from "@/lib/professor-name";
 import { gpaTimeoutText, PersonalSchedule, repairText, ScheduleRecovery, SectionSwap } from "@/app/components/schedule-tools";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
@@ -122,6 +123,8 @@ const copy = {
     fit: "Preferred-window fit", warning: "Some meeting times are missing, so those sections cannot be fully checked.",
     loadError: "Schedule options could not be generated. Please try again.", invalidWindow: "Enter both ends of the preferred window, with the start before the end.", back: "← Back to course search",
     weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    teacherPick: "Instructor", teacherAny: "Any", teacherSections: (n: number) => `${n} ${n === 1 ? "section" : "sections"}`, teacherAllFull: "all full", teacherSomeFull: "{n} full", teacherGone: "no sections this term",
+    teacherFullNote: "Every section taught by {names} is full right now, so these schedules use a full section and you would be on its waitlist.",
     pinned: "Required section", excludedSections: "Excluded sections", changeSections: "Change in course search",
     seatReadAt: "Seat data read", seatReadHint: "“Seat data read” is when TerpPlan read the source, not when UMD updated it.",
     tightWalks: "Hard-to-reach classes", times: "a week",
@@ -204,6 +207,8 @@ const copy = {
     fit: "符合时间偏好的比例", warning: "部分班次时间缺失，无法完整验证这些课程是否冲突。",
     loadError: "暂时无法生成排课方案，请重试。", invalidWindow: "请填写完整的偏好时间段，并确保开始时间早于结束时间。", back: "← 返回找课",
     weekdays: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+    teacherPick: "任课老师", teacherAny: "不限", teacherSections: (n: number) => `${n} 个班`, teacherAllFull: "全满", teacherSomeFull: "{n} 个满", teacherGone: "这学期没有班",
+    teacherFullNote: "{names} 的班现在都满了，所以排出来的方案用的是满班，需要候补。",
     pinned: "指定班次", excludedSections: "已排除班次", changeSections: "返回找课修改班次",
     seatReadAt: "余位数据读取于", seatReadHint: "“余位数据读取于”是 TerpPlan 读取数据的时间，不代表 UMD 更新数据的时间。",
     tightWalks: "课间来不及走", times: "处/周",
@@ -549,6 +554,8 @@ export function CalendarExport({ sections, term, termName, language, incomplete,
 
 export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onWaitlistCourseChange, onRestoreCourse }: Props) {
   const t = copy[language];
+  // Who teaches each course in the term on screen, from the last runs (see "only this instructor" below).
+  const [teachers, setTeachers] = useState<{ term: string; byCourse: Record<string, CourseTeacher[]> }>({ term: "", byCourse: {} });
   const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
   // The option picked for each term and plan, kept in saved state so a reload or new options bring it back.
   const [savedChoices, setSavedChoices] = useState(() => readSavedState().chosen ?? {});
@@ -628,6 +635,13 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const savedSectionIds = savedOptionSections(savedChoices[choiceKey], courses.map((course) => course.courseId));
   const savedKey = savedSectionIds.join("|");
   const waitlistCourseId = courses.find((course) => course.allowWaitlist)?.courseId;
+  // "Only this instructor": the names kept for a course are the ones pressed; none pressed means anyone.
+  const sameTeacher = (a: string, b: string) => normalizeProfessorName(a) === normalizeProfessorName(b);
+  const toggleTeacher = (course: PlanCourse, name: string) => {
+    const kept = course.instructors ?? [];
+    const next = kept.some((item) => sameTeacher(item, name)) ? kept.filter((item) => !sameTeacher(item, name)) : [...kept, name];
+    onUpdateCourse(course.courseId, { instructors: next.length ? next : undefined });
+  };
   const scheduleRequest = { courseIds: courses.map((course) => course.courseId), term, preferences, waitlistCourseId,
     savedSectionIds,
     instructorFilters: Object.fromEntries(courses.filter((course) => course.instructors?.length).map((course) => [course.courseId, course.instructors])),
@@ -682,9 +696,11 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         headers: { "content-type": "application/json" },
         body: JSON.stringify(scheduleRequest),
       });
-      const payload = await response.json() as { error?: string; options?: ScheduleOption[]; warnings?: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome };
+      const payload = await response.json() as { error?: string; options?: ScheduleOption[]; warnings?: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome; teachers?: Record<string, CourseTeacher[]> };
       if (seq !== generationSeq.current) return;
       if (!response.ok) throw new Error(payload.error || t.loadError);
+      // Kept across runs (a course that failed to load this time keeps its list), dropped when the term changes.
+      if (payload.teachers) setTeachers((current) => ({ term, byCourse: { ...(current.term === term ? current.byCourse : {}), ...payload.teachers } }));
       setGenerated({ requestKey, choiceKey, savedKey, prefsKey, options: payload.options ?? [], warnings: payload.warnings ?? [], diagnostics: payload.diagnostics ?? [], repairs: payload.repairs ?? [], waitlist: payload.waitlist });
       // How the run ended, for /admin: a full schedule, only options missing a course, or nothing that fits.
       if (payload.options?.length) {
@@ -829,7 +845,30 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       {creditsLabel && <p className={`${creditMeter ? "mt-2" : "mt-6"} text-xs font-medium text-[#48534f]`}>{creditsLabel}</p>}
       {creditWarning && <p role="status" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">⚠ {creditWarning}</p>}
       {takenEditor && <div className="mt-2">{takenEditor}</div>}
-      <div className={`${creditsLabel ? "mt-2" : "mt-6"} space-y-2`}>{courses.map((course) => <article key={course.courseId} className="flex items-center justify-between gap-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3"><div className="min-w-0"><p className="font-semibold">{course.courseId}</p><p className="mt-0.5 text-xs text-[#646c68]">{course.courseTitle}</p><SeasonNote season={courseSeasons[course.courseId]} term={term} language={language} /><FillRiskNote risk={courseRisks[course.courseId]} language={language} />{prereqNeeds[course.courseId]?.length ? <p className="mt-1 text-xs font-medium text-[#745424]">⚠ {t.prereqNeeds.replace("{needs}", prereqNeeds[course.courseId].join("; "))}</p> : null}{course.instructors?.length ? <p className="mt-1 text-xs text-[#536d64]">{t.onlyInstructors}: {course.instructors.join(", ")}</p> : null}{course.pinnedSectionId && <p className="mt-1 text-xs font-medium text-[#315c43]">{t.pinned}: {course.pinnedSectionId}</p>}{course.excludedSectionIds?.length ? <p className="mt-1 text-xs text-[#8f4538]">{t.excludedSections}: {course.excludedSectionIds.join(", ")}</p> : null}{(course.pinnedSectionId || course.excludedSectionIds?.length) && <button onClick={onBack} className="mt-1 text-xs font-medium text-[#536d64] underline underline-offset-2">{t.changeSections}</button>}</div><button onClick={() => onRemove(course.courseId)} className="shrink-0 whitespace-nowrap rounded-lg border border-[#dedbd3] px-3 py-2 text-xs font-medium text-[#5d6561] hover:bg-[#f6f4ef]">{t.remove}</button></article>)}</div>
+      <div className={`${creditsLabel ? "mt-2" : "mt-6"} space-y-2`}>{courses.map((course) => <article key={course.courseId} className="flex items-center justify-between gap-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3"><div className="min-w-0"><p className="font-semibold">{course.courseId}</p><p className="mt-0.5 text-xs text-[#646c68]">{course.courseTitle}</p><SeasonNote season={courseSeasons[course.courseId]} term={term} language={language} /><FillRiskNote risk={courseRisks[course.courseId]} language={language} />{prereqNeeds[course.courseId]?.length ? <p className="mt-1 text-xs font-medium text-[#745424]">⚠ {t.prereqNeeds.replace("{needs}", prereqNeeds[course.courseId].join("; "))}</p> : null}{(() => {
+        const kept = course.instructors ?? [];
+        const listed = teachers.term === term ? teachers.byCourse[course.courseId] : undefined;
+        // Before the first run has answered, with a section pinned (which already decides the instructor), or
+        // with one instructor and no choice made, there is nothing to pick: the kept names are just listed.
+        if (!listed || course.pinnedSectionId || (listed.length < 2 && !kept.length)) return kept.length ? <p className="mt-1 text-xs text-[#536d64]">{t.onlyInstructors}: {kept.join(", ")}</p> : null;
+        // A kept instructor with no section this term still shows, so it can be taken off.
+        const people = [...listed, ...kept.filter((name) => !listed.some((person) => sameTeacher(person.name, name))).map((name) => ({ name, sections: 0, full: 0, rating: null }))];
+        const chosen = people.filter((person) => kept.some((name) => sameTeacher(name, person.name)));
+        const allFull = chosen.length > 0 && chosen.some((person) => person.sections > 0) && chosen.every((person) => person.full >= person.sections);
+        const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-left text-xs ${on ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#dedbd3] bg-white text-[#273c38] hover:border-[#536d64]"}`;
+        return <div className="mt-2">
+          <p id={`teachers-${course.courseId}`} className="text-xs font-medium text-[#48534f]">{t.teacherPick}</p>
+          <div role="group" aria-labelledby={`teachers-${course.courseId}`} className="mt-1.5 flex flex-wrap gap-1.5">
+            <button type="button" aria-pressed={!kept.length} onClick={() => onUpdateCourse(course.courseId, { instructors: undefined })} className={chip(!kept.length)}>{t.teacherAny}</button>
+            {people.map((person) => {
+              const on = chosen.includes(person);
+              const facts = [person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.sections ? t.teacherSections(person.sections) : t.teacherGone, person.sections && person.full >= person.sections ? t.teacherAllFull : person.full ? t.teacherSomeFull.replace("{n}", String(person.full)) : null].filter(Boolean).join(" · ");
+              return <button key={person.name} type="button" aria-pressed={on} onClick={() => toggleTeacher(course, person.name)} className={chip(on)}><span className="font-semibold">{person.name}</span><span className={`ml-1.5 ${on ? "text-[#d5e2dc]" : "text-[#646c68]"}`}>{facts}</span></button>;
+            })}
+          </div>
+          {allFull && <p role="status" className="mt-1.5 text-xs leading-5 text-[#745424]">{t.teacherFullNote.replace("{names}", chosen.map((person) => person.name).join(language === "zh" ? "、" : ", "))}</p>}
+        </div>;
+      })()}{course.pinnedSectionId && <p className="mt-1 text-xs font-medium text-[#315c43]">{t.pinned}: {course.pinnedSectionId}</p>}{course.excludedSectionIds?.length ? <p className="mt-1 text-xs text-[#8f4538]">{t.excludedSections}: {course.excludedSectionIds.join(", ")}</p> : null}{(course.pinnedSectionId || course.excludedSectionIds?.length) && <button onClick={onBack} className="mt-1 text-xs font-medium text-[#536d64] underline underline-offset-2">{t.changeSections}</button>}</div><button onClick={() => onRemove(course.courseId)} className="shrink-0 whitespace-nowrap rounded-lg border border-[#dedbd3] px-3 py-2 text-xs font-medium text-[#5d6561] hover:bg-[#f6f4ef]">{t.remove}</button></article>)}</div>
       <div className="mt-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3">
         <label htmlFor="waitlist-course" className="block text-sm font-semibold text-[#48534f]">{t.waitlistCourse}</label>
         <select id="waitlist-course" value={waitlistCourseId ?? ""} onChange={(event) => onWaitlistCourseChange(event.target.value)} aria-describedby={waitlistCourseId ? "waitlist-course-rule" : undefined} className="mt-2 w-full max-w-sm rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm">

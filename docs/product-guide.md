@@ -27,6 +27,7 @@ It is an independent student tool, not an official UMD service. Final registrati
 ### Build a week that fits
 
 - Search courses and Gen Ed categories; compare meeting times, reported seats, prerequisites, instructor ratings, and course-aware review excerpts from PlanetTerp.
+- Choose who teaches a course: on the schedule step each course lists the instructors teaching it this term, with their rating, how many sections they have and how many are full. Press one or more names to use only their sections; **Any** goes back to everyone.
 - Generate up to three schedule options that avoid known time conflicts. Compare campus days, gaps, first classes, instructor ratings, and estimated walking time.
 - Set preferred hours, avoid days, require or exclude sections, filter instructors, and optionally use only sections with open seats.
 - Name one **course you would waitlist**. Every other course then needs a confirmed open seat, and one extra option, tagged “Waitlist backup”, uses the best full section of that course, even while it still has open ones. A line under the setting says when there is nothing to show (no section is full, or the full ones do not fit).

@@ -278,6 +278,27 @@ function isFull(section: PlanSection) {
   return openSeatCount(section) === 0;
 }
 
+// Who teaches a course this term, for "only this instructor" on the planner: every named instructor with how
+// many of the course's sections they teach, how many of those are full, and their rating when PlanetTerp has
+// one. Counted over all the course's sections, whatever is pinned, excluded or already kept, so the list stays
+// the same while the student chooses from it. Best rated first; the Schedule of Classes spelling is kept.
+export type CourseTeacher = { name: string; sections: number; full: number; rating: number | null };
+
+export function courseTeachers(course: PlanCourse, ratings: Record<string, ProfessorSummary>): CourseTeacher[] {
+  const found = new Map<string, CourseTeacher>();
+  for (const section of course.sections) {
+    for (const name of new Set((section.instructors ?? []).map((item) => item.trim()).filter((item) => item && !isInstructorTba(item)))) {
+      const key = normalizeProfessorName(name);
+      const rating = ratings[key];
+      const teacher = found.get(key) ?? { name, sections: 0, full: 0, rating: rating?.matched && typeof rating.averageRating === "number" ? rating.averageRating : null };
+      teacher.sections += 1;
+      if (isFull(section)) teacher.full += 1;
+      found.set(key, teacher);
+    }
+  }
+  return [...found.values()].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name));
+}
+
 // Sections that share a lecture (0101-0104) differ only in discussion; treat them as one choice for variety.
 function lectureKey(section: ScheduledSection) {
   const lectures = (section.meetings ?? [])
