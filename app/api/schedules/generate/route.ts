@@ -191,6 +191,8 @@ export async function POST(request: Request) {
     diagnostics: result.diagnostics,
     // A repair is confirmed only when every requested course was available to the search.
     repairs: courses.length === courseIds.length ? result.repairs : [],
+    // What naming a waitlist course did, so the page can say so when the options look the same.
+    waitlist: result.waitlist,
     professorRatingLookups: Object.keys(professorRatings).length,
   });
 }

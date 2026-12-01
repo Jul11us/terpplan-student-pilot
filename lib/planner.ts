@@ -113,12 +113,18 @@ export type PlanWarning =
   | { code: "ratingsLimited"; count: number }
   | { code: "someCoursesOmitted" | "noConflictFree" | "searchLimit" | "allOptionsFull" | "tbaTimes" | "gpaLookupTimedOut" };
 
+// What naming a waitlist course did to the options: "shown" when an option uses one of its full sections,
+// "noFull" when none of its sections is full (so the options are the ones it would get anyway), "noFit" when
+// its full sections cannot be combined with the other courses and preferences.
+export type WaitlistOutcome = { courseId: string; status: "shown" | "noFull" | "noFit" };
+
 export type PlannerResult = {
   options: ScheduleOption[];
   warnings: PlanWarning[];
   truncated: boolean;
   diagnostics?: PlanDiagnosis[];
   repairs?: PlanRepair[];
+  waitlist?: WaitlistOutcome;
 };
 
 export type PlanDiagnosis = {
@@ -947,8 +953,29 @@ function restoreSavedOption(courses: PlanCourse[], ratings: Record<string, Profe
   return findSavedOption(restored, wanted, courses.map((course) => course.course_id)).option;
 }
 
+// Schedules with a seat in every section always rank first, so while the waitlist course still has open
+// sections its full ones never reach the three options, and naming the course would change nothing on the
+// page. The best schedule that uses one of its full sections is therefore shown as one more option (the
+// "waitlist backup"), unless the options already use one or it would leave out a course the others keep.
+function waitlistBackup(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, shown: ScheduleOption[]): { option: ScheduleOption | null; outcome?: WaitlistOutcome } {
+  const course = courses.find((item) => item.course_id === preferences.waitlistCourseId);
+  if (!course) return { option: null };
+  const courseId = course.course_id;
+  const usesFull = (option: ScheduleOption) => option.fullSectionIds.some((id) => id.startsWith(courseId + "-"));
+  if (shown.some(usesFull)) return { option: null, outcome: { courseId, status: "shown" } };
+  const full = course.sections.filter(isFull);
+  if (!full.length) return { option: null, outcome: { courseId, status: "noFull" } };
+  const best = searchOptions(courses.map((item) => item === course ? { ...course, sections: full } : item), ratings, preferences).options[0];
+  const complete = Math.max(0, ...shown.map((option) => option.selectedSections.length));
+  const option = best && usesFull(best) && best.selectedSections.length >= complete ? best : null;
+  return { option, outcome: { courseId, status: option ? "shown" : "noFit" } };
+}
+
 export function generateOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, savedSectionIds: string[] = []): PlannerResult {
   const result = searchOptions(courses, ratings, preferences);
+  const backup = waitlistBackup(courses, ratings, preferences, result.options);
+  if (backup.option) result.options.push(backup.option);
+  if (backup.outcome) result.waitlist = backup.outcome;
   const restored = restoreSavedOption(courses, ratings, preferences, savedSectionIds, result.options);
   if (restored) result.options.push(restored);
   if (result.options.some((option) => option.selectedSections.length === courses.length)) return { ...result, diagnostics: [], repairs: [] };

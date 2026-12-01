@@ -63,6 +63,44 @@ test("only the selected course can use a full section in recommendations and alt
   assert.ok(blocked.repairs.every((repair) => repair.kind !== "allowFull"));
 });
 
+test("naming a waitlist course shows one of its full sections even while it has open ones", async (t) => {
+  const courseSection = (id, section, start, end, open_seats) => ({ ...makeSection(id, section, start, end), open_seats });
+  // Five open sections fill the three options on their own; the two full ones would never be shown.
+  const open = ["08:00", "09:00", "10:00", "11:00", "12:00"].map((start, index) => courseSection("ENEE244", `010${index + 1}`, start, start.slice(0, 2) + ":50", 5));
+  const courses = {
+    ENEE244: [...open, courseSection("ENEE244", "0201", "15:00", "15:50", 0), courseSection("ENEE244", "0202", "16:00", "16:50", 0)],
+    MATH140: [courseSection("MATH140", "0101", "13:00", "13:50", 3)],
+  };
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const path = new URL(String(input)).pathname.split("/");
+    return Response.json(path[4] === "sections" ? courses[path[3]] : [{ course_id: path[3], name: path[3], credits: "3" }]);
+  });
+  const base = { term: "202601", courseIds: Object.keys(courses) };
+  const usual = await (await POST(request(base))).json();
+  assert.equal(usual.options.length, 3);
+  assert.ok(usual.options.every((option) => option.fullSectionIds.length === 0));
+  assert.equal(usual.waitlist, undefined);
+
+  const body = await (await POST(request({ ...base, waitlistCourseId: "ENEE244" }))).json();
+  assert.deepEqual(body.options.slice(0, 3).map((option) => option.selectedSections.map((section) => section.section_id)), usual.options.map((option) => option.selectedSections.map((section) => section.section_id)), "the options with a seat stay first");
+  assert.equal(body.options.length, 4);
+  assert.equal(body.options[3].selectedSections.length, 2);
+  assert.equal(body.options[3].fullSectionIds.length, 1);
+  assert.match(body.options[3].fullSectionIds[0], /^ENEE244-020[12]$/);
+  assert.deepEqual(body.waitlist, { courseId: "ENEE244", status: "shown" });
+
+  // Nothing to waitlist: the page is told, since the options are the usual ones.
+  const none = await (await POST(request({ ...base, waitlistCourseId: "MATH140" }))).json();
+  assert.equal(none.options.length, 3);
+  assert.deepEqual(none.waitlist, { courseId: "MATH140", status: "noFull" });
+
+  // Full sections that cannot be combined with the rest are not offered.
+  const clash = await (await POST(request({ ...base, waitlistCourseId: "ENEE244", preferences: { busyBlocks: [{ id: "work", days: ["Mon"], start: "14:30", end: "17:30" }] } }))).json();
+  assert.equal(clash.options.length, 3);
+  assert.ok(clash.options.every((option) => option.fullSectionIds.length === 0));
+  assert.deepEqual(clash.waitlist, { courseId: "ENEE244", status: "noFit" });
+});
+
 test("the API preserves a validated pick outside its recommendations and honors real exclusions", async () => {
   const originalFetch = globalThis.fetch;
   const sections = Array.from({ length: 4 }, (_, i) => makeSection("PSYC100", `0${i + 1}01`, `${10 + i}:00`, `${10 + i}:50`));

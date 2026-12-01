@@ -26,7 +26,7 @@ import { sharePath } from "@/lib/shared-schedule";
 import { weekFromSections, writeMyWeek } from "@/lib/my-week";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
-import type { ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair } from "@/lib/planner";
+import type { ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, WaitlistOutcome } from "@/lib/planner";
 import { gpaTimeoutText, PersonalSchedule, repairText, ScheduleRecovery, SectionSwap } from "@/app/components/schedule-tools";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
@@ -83,6 +83,7 @@ const copy = {
     optionSort: { best: "Best overall", fewestDays: "Fewest days on campus", latestStart: "Latest first class", fewestGaps: "Fewest gaps", highestRating: "Highest instructor rating", leastWalking: "Least walking" },
     openOnly: "Only use sections with open seats", preferGpa: "Prefer instructors who give higher grades (PlanetTerp average GPA in the course)", avgGpa: "Avg GPA", fullIn: "Full", seatsUnknown: "Seats unknown", full: "Full", seat: "seat open", seatsOpen: "seats open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", noWaitlist: "nobody waitlisted yet",
     waitlistCourse: "Course allowed to use a waitlist", waitlistDefault: "Use regular seat preferences", waitlistRule: "Only {course} may use a full section. Every other course must have a confirmed open seat.", waitlistCandidate: "Waitlist backup", checkTestudo: "Check waitlist availability in Testudo",
+    waitlistOutcome: { shown: "The option tagged “Waitlist backup” below uses a full section of {course}.", noFull: "No section of {course} is full right now, so the options are the same as without this.", noFit: "The full sections of {course} do not fit with your other courses or preferences, so no option uses one." },
     windowHint: "Classes outside this window lower the ranking; tick the box to exclude them.",
     oddTime: "{field} is set to {time}, which looks like a typo: UMD classes run between about 7am and 10pm.", clearTime: "Clear it",
     earlyLabel: "Early classes lose points if they start before", earlyOff: "Don't count early classes", earlyDefault: "(default)",
@@ -165,6 +166,7 @@ const copy = {
     optionSort: { best: "综合最佳", fewestDays: "到校天数最少", latestStart: "第一节课最晚", fewestGaps: "课间空档最少", highestRating: "教师评分最高", leastWalking: "课间步行最少" },
     openOnly: "只使用有空位的班次", preferGpa: "优先选给分高的老师（按 PlanetTerp 上该课的平均 GPA）", avgGpa: "平均 GPA", fullIn: "已满", seatsUnknown: "余位未知", full: "已满", seat: "个空位", seatsOpen: "个空位", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", noWaitlist: "还没有人候补",
     waitlistCourse: "允许候补的课程", waitlistDefault: "按常规余位偏好排课", waitlistRule: "仅 {course} 可以排入满班。其他课程必须有确认的空位。", waitlistCandidate: "候补备选 · 已满", checkTestudo: "去 Testudo 确认可否加入候补",
+    waitlistOutcome: { shown: "下面标着“候补备选”的方案用的是 {course} 的满班。", noFull: "{course} 现在没有已满的班，所以方案和不设置时一样。", noFit: "{course} 的满班和其他课或你的偏好排不到一起，所以没有方案用到它。" },
     windowHint: "时间段外的课程会降低排名；勾选后会直接排除。",
     oddTime: "{field}设成了 {time}，看起来像输错了：UMD 的课一般在早上 7 点到晚上 10 点之间。", clearTime: "清除",
     earlyLabel: "几点前开始的课算早课并扣分", earlyOff: "早课不扣分", earlyDefault: "（默认）",
@@ -547,7 +549,7 @@ export function CalendarExport({ sections, term, termName, language, incomplete,
 
 export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onWaitlistCourseChange, onRestoreCourse }: Props) {
   const t = copy[language];
-  const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[] }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
+  const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
   // The option picked for each term and plan, kept in saved state so a reload or new options bring it back.
   const [savedChoices, setSavedChoices] = useState(() => readSavedState().chosen ?? {});
   const [previewPick, setPreviewPick] = useState<OptionPreview | null>(null);
@@ -645,6 +647,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const [scoreHelpFor, setScoreHelpFor] = useState<{ requestKey: string; key: string } | null>(null);
   const scoreHelp = scoreHelpFor?.requestKey === requestKey ? scoreHelpFor.key : null;
   const warnings = generated.requestKey === requestKey && generated.choiceKey === choiceKey ? generated.warnings : [];
+  // Only for the options on screen, and only while they are for the course now chosen.
+  const waitlistOutcome = generated.requestKey === requestKey && generated.choiceKey === choiceKey && generated.waitlist?.courseId === waitlistCourseId ? generated.waitlist?.status : undefined;
 
   const presetFields: PresetFields = { excludedDays, earliestStart, windowStart, windowEnd, strictTime, preferFewerDays, preferNearbyClasses };
   // A preset writes the same fields the form below writes, so the form always shows what is in effect.
@@ -678,10 +682,10 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         headers: { "content-type": "application/json" },
         body: JSON.stringify(scheduleRequest),
       });
-      const payload = await response.json() as { error?: string; options?: ScheduleOption[]; warnings?: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[] };
+      const payload = await response.json() as { error?: string; options?: ScheduleOption[]; warnings?: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome };
       if (seq !== generationSeq.current) return;
       if (!response.ok) throw new Error(payload.error || t.loadError);
-      setGenerated({ requestKey, choiceKey, savedKey, prefsKey, options: payload.options ?? [], warnings: payload.warnings ?? [], diagnostics: payload.diagnostics ?? [], repairs: payload.repairs ?? [] });
+      setGenerated({ requestKey, choiceKey, savedKey, prefsKey, options: payload.options ?? [], warnings: payload.warnings ?? [], diagnostics: payload.diagnostics ?? [], repairs: payload.repairs ?? [], waitlist: payload.waitlist });
       // How the run ended, for /admin: a full schedule, only options missing a course, or nothing that fits.
       if (payload.options?.length) {
         countUse("schedule");
@@ -833,6 +837,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           {courses.map((course) => <option key={course.courseId} value={course.courseId}>{course.courseId} · {course.courseTitle}</option>)}
         </select>
         {waitlistCourseId && <p id="waitlist-course-rule" className="mt-2 text-xs leading-5 text-[#5d6561]">{t.waitlistRule.replace("{course}", waitlistCourseId)}</p>}
+        {/* What the choice did to the options below, said here because often the options look the same. */}
+        <p role="status" className={`text-xs leading-5 ${waitlistOutcome ? "mt-1.5" : ""} ${waitlistOutcome === "shown" ? "font-medium text-[#745424]" : "text-[#5d6561]"}`}>{waitlistCourseId && waitlistOutcome ? t.waitlistOutcome[waitlistOutcome].replace("{course}", waitlistCourseId) : ""}</p>
       </div>
       <div className="mt-5 rounded-xl border border-[#e3e0d8] bg-white p-4 sm:p-5">
         {/* The full form is long enough to push the schedules far down, so it folds; the quick settings stay out. */}
