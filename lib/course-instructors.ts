@@ -33,6 +33,9 @@ export type CourseInstructors = {
   credits: string | null;
   // False when this term's sections could not be read, so "nobody is teaching it" is not claimed.
   sectionsRead: boolean;
+  // The average GPA across everyone who has taught it, and the graded students behind it; null with no grades.
+  averageGpa: number | null;
+  gradedStudents: number;
   people: CourseInstructor[];
 };
 
@@ -76,12 +79,16 @@ export async function getCourseInstructors(courseId: string, term: string): Prom
   const current = compareNames((detail?.found?.sections ?? []).flatMap((section) => section.instructors ?? []), Infinity);
   const past = pastInstructors(graded, current);
   const ratings = await getProfessorSummaries([...current, ...past.map((totals) => totals.label)]);
+  let points = 0, students = 0;
+  for (const totals of graded?.values() ?? []) { points += totals.points; students += totals.students; }
   return {
     courseId,
     term,
     title: listed?.name ?? (typeof course?.name === "string" ? course.name : null),
     credits: listed?.credits ?? null,
     sectionsRead: detail !== null,
+    averageGpa: students ? Math.round((points / students) * 100) / 100 : null,
+    gradedStudents: students,
     people: listCourseInstructors(current, past, graded, ratings),
     complete: detail !== null && graded !== null,
   };

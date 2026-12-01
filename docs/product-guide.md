@@ -15,6 +15,7 @@ It is an independent student tool, not an official UMD service. Final registrati
 | [Degree audit](https://terpplan.com/audit) | Read a uAchieve PDF and find courses for unmet requirements. |
 | [Minor & double-major explorer](https://terpplan.com/minor) | Estimate remaining requirements, prerequisites, and overlap. |
 | [Instructor finder](https://terpplan.com/instructor) | Search by name and compare current sections, seats, ratings, and historical GPA. |
+| [Course pages](https://terpplan.com/course) | Look up any course: credits, prerequisites, what it unlocks, who teaches it, and how fast it fills. |
 | [Instructor comparison](https://terpplan.com/instructor/compare) | Put two to four instructors side by side: ratings, grades given, withdrawal rates, and review themes. |
 | [Hardest courses to get](https://terpplan.com/hard-courses) | See courses that remained nearly full in recent semesters and plan backups. |
 | [My week](https://terpplan.com/week) | Keep a saved daily class list and building map links on your phone. |
@@ -65,6 +66,10 @@ Use your existing plan, meeting times, and scheduling preferences when comparing
 ### Find courses through an instructor
 
 Search an instructor's name to see matching sections for the selected term, reported seats, PlanetTerp ratings, and historical average GPA. Open a course in the planner to compare its sections. The course list draws on that instructor's PlanetTerp history, so a course they are teaching for the first time may be missing.
+
+### Look up a course
+
+Every course in the Fall 2026 and Spring 2027 catalogs has its own page: credits, the terms that list it, Gen Ed categories, prerequisite courses, and how many seats were left in recent semesters. "What it unlocks" reads the prerequisite rules backwards and lists the courses that need this one, separating the ones that require it from the ones where another course can stand in. The instructors teaching it this term and before are shown with their ratings and the average GPA they gave in it. Only prerequisite courses are listed; standing, major restrictions and permission requirements are on Testudo.
 
 ### Compare instructors
 

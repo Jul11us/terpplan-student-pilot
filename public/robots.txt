@@ -12,3 +12,4 @@ Disallow: /*?*demo=
 Disallow: /*?*opening=
 
 Sitemap: https://terpplan.com/sitemap.xml
+Sitemap: https://terpplan.com/sitemap-courses.xml

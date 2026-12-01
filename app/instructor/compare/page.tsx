@@ -11,9 +11,10 @@ import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/app/components/site-header";
 import { BAND_COLORS } from "@/app/components/professor-card";
 import ReviewThemes from "@/app/components/review-themes";
+import { useCourseInstructors } from "@/app/components/use-course-instructors";
+import { useCourseMatches } from "@/app/components/use-course-matches";
 import { useInstructorNames } from "@/app/components/use-instructor-names";
 import { useDocumentLanguage } from "@/lib/document-language";
-import type { CourseInstructors } from "@/lib/course-instructors";
 import { creditsLabel } from "@/lib/plan-credits";
 import { MAX_COMPARE, MIN_REVIEWS, MIN_STUDENTS, PRIOR_REVIEWS, compareCourse, compareHref, compareNames, compareProfessors, type CompareCard, type CompareMetric } from "@/lib/professor-compare";
 import { normalizeProfessorName } from "@/lib/professor-name";
@@ -40,7 +41,7 @@ const copy = {
     leniencyNote: "GPA vs. others: how far this instructor's students averaged above (+) or below (−) the students of other instructors of the same course, across the instructor's largest courses and weighted by their students in each. It does not depend on which courses someone teaches, so instructors of different courses can be compared.",
     teachingNow: "Teaching it in {term}", teachingLoading: "Looking up who teaches {course}…", teachingNone: "No instructor is listed for {term} yet.", sectionsUnread: "The {term} sections could not be read just now.", teachingFailed: "{course} could not be looked up. You can still add instructors by name.",
     taughtBefore: "Taught it before", taughtBeforeHint: "most recent first, with the last term they taught it",
-    addAll: "Add all", addTop: "Add the top {n}", courseGpa: "GPA {g}",
+    addAll: "Add all", addTop: "Add the top {n}", courseGpa: "GPA {g}", coursePage: "Prerequisites, what it unlocks and more",
     thinReviews: `Fewer than ${MIN_REVIEWS} reviews, so this average can swing a lot.`, thinGrades: `Fewer than ${MIN_STUDENTS} graded students, so these numbers can swing a lot.`,
     loading: "Loading…", failed: "Could not be loaded.", retry: "Try again", unmatched: "Not on PlanetTerp under this name.",
     scopeCourse: "Grades: {course} only, all past terms.", scopeAll: "Grades: across all the courses each instructor has taught.",
@@ -69,7 +70,7 @@ const copy = {
     leniencyNote: "给分宽松度：这位老师的学生平均 GPA，比同一门课其他老师的学生高（+）或低（−）多少。取这位老师学生最多的几门课，按每门课的学生人数加权。它不受教哪些课影响，所以教不同课的老师也能比。",
     teachingNow: "{term} 任课老师", teachingLoading: "正在查谁教 {course}…", teachingNone: "{term} 还没有列出任课老师。", sectionsUnread: "暂时读不到 {term} 的班次。", teachingFailed: "暂时查不到 {course}，仍然可以按名字添加老师。",
     taughtBefore: "以前教过这门课", taughtBeforeHint: "按最近一次教的学期排列",
-    addAll: "全部加入", addTop: "加入评分最高的 {n} 位", courseGpa: "GPA {g}",
+    addAll: "全部加入", addTop: "加入评分最高的 {n} 位", courseGpa: "GPA {g}", coursePage: "先修、能解锁的课等课程信息",
     thinReviews: `评价不到 ${MIN_REVIEWS} 条，平均分波动会很大。`, thinGrades: `有成绩的学生不到 ${MIN_STUDENTS} 人，这些数字波动会很大。`,
     loading: "正在加载…", failed: "暂时无法加载。", retry: "重试", unmatched: "PlanetTerp 上没有这个名字的老师。",
     scopeCourse: "给分数据：只算 {course}，过去所有学期。", scopeAll: "给分数据：每位老师教过的所有课程。",
@@ -107,47 +108,6 @@ const format: Record<CompareMetric, (value: number) => string> = {
   aShare: (value) => `${value}%`,
   withdrawRate: (value) => `${value}%`,
 };
-
-// Who teaches a course this term and who taught it before (/api/course-instructors). Null while the answer
-// for the course now chosen is not in; "failed" when it could not be asked at all.
-function useCourseInstructors(course: string): CourseInstructors | "failed" | null {
-  const [answer, setAnswer] = useState<{ course: string; value: CourseInstructors | "failed" } | null>(null);
-  useEffect(() => {
-    if (!course) return;
-    let cancelled = false;
-    fetch(`/api/course-instructors?id=${encodeURIComponent(course)}`)
-      .then(async (response) => { const payload = await response.json() as CourseInstructors; if (!response.ok) throw new Error("course"); return payload; })
-      .catch(() => "failed" as const)
-      .then((value) => { if (!cancelled) setAnswer({ course, value }); });
-    return () => { cancelled = true; };
-  }, [course]);
-  return course && answer?.course === course ? answer.value : null;
-}
-
-type CourseMatch = { course_id: string; name: string; credits?: string };
-
-// Courses matching what is typed in the course box when it is not a course code yet ("organic chem",
-// "cmsc13"), from the catalog search the planner uses. Null until the answer for the current text is in.
-function useCourseMatches(text: string) {
-  const query = text.trim();
-  const wanted = query.length >= 2 && !compareCourse(query);
-  const [answer, setAnswer] = useState<{ query: string; courses: CourseMatch[] } | null>(null);
-  useEffect(() => {
-    if (!wanted) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(query)}`)
-        .then(async (response) => response.ok ? (await response.json()) as { results?: CourseMatch[] } : null)
-        .catch(() => null)
-        .then((data) => { if (!cancelled) setAnswer({ query, courses: (data?.results ?? []).slice(0, MAX_MATCHES) }); });
-    }, 250);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query, wanted]);
-  const found = wanted && answer?.query === query ? answer.courses : null;
-  return { found, searching: wanted && !found };
-}
-
-const MAX_MATCHES = 6;
 
 export default function CompareInstructorsPage() {
   const [language, setLanguage] = useState<Language>("en");
@@ -243,7 +203,7 @@ export default function CompareInstructorsPage() {
           {!teaching ? <p className="text-xs text-[#646c68]">{t.teachingLoading.replace("{course}", course)}</p>
             : teaching === "failed" ? <p className="text-xs leading-5 text-[#646c68]">{t.teachingFailed.replace("{course}", course)}</p>
             : <>
-              <p className="text-sm font-semibold text-[#24312d]">{course}{teaching.title ? <span className="font-normal text-[#48534f]"> · {teaching.title}</span> : null}{teaching.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(teaching.credits, language)}</span> : null}</p>
+              <p className="text-sm font-semibold text-[#24312d]"><a href={`/course/${course}`} title={t.coursePage} className="underline decoration-[#cfcac0] underline-offset-2 hover:text-[#a34a39]">{course}</a>{teaching.title ? <span className="font-normal text-[#48534f]"> · {teaching.title}</span> : null}{teaching.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(teaching.credits, language)}</span> : null}</p>
               {(() => {
                 const now = teaching.people.filter((person) => person.teaching), before = teaching.people.filter((person) => !person.teaching);
                 const term = formatTermName(teaching.term, language);
