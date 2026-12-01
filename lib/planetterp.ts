@@ -116,6 +116,17 @@ function indexedSummary(name: string): ProfessorSummary | null {
   };
 }
 
+// The average rating across every instructor PlanetTerp has a rating for: what an instructor with no
+// reviews would be expected to get, and so what a thin average is pulled toward (lib/professor-compare).
+let priorRating: number | null = null;
+export function ratingPrior(): number {
+  if (priorRating === null) {
+    const rated = (professorRatingData.professors as [string, number | null, string][]).flatMap((entry) => typeof entry[1] === "number" ? [entry[1]] : []);
+    priorRating = rated.length ? Math.round((rated.reduce((sum, value) => sum + value, 0) / rated.length) * 100) / 100 : 3.5;
+  }
+  return priorRating;
+}
+
 export async function getProfessorSummaries(names: string[]) {
   const unique = [...new Map(names.map((name) => [normalizeProfessorName(name), name.trim()])).values()]
     .filter((name) => name && !isInstructorTba(name));
@@ -278,7 +289,9 @@ export function gradeDistribution(rows: unknown[]): GradeDistribution | null {
   };
 }
 
-export function averageGpa(rows: unknown[]): { gpa: number; students: number } | null {
+// Grade points earned and students graded in a set of grade rows, before any rounding, so sums over
+// several sets (an instructor's courses, a course's instructors) stay exact.
+export function gradeTotals(rows: unknown[]): { points: number; students: number } {
   let points = 0, students = 0;
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
@@ -287,12 +300,19 @@ export function averageGpa(rows: unknown[]): { gpa: number; students: number } |
       if (Number.isFinite(n) && n > 0) { points += value * n; students += n; }
     }
   }
+  return { points, students };
+}
+
+export function averageGpa(rows: unknown[]): { gpa: number; students: number } | null {
+  const { points, students } = gradeTotals(rows);
   return students ? { gpa: Math.round((points / students) * 100) / 100, students } : null;
 }
 
 const gradeCache = new BoundedCache<string, { expiresAt: number; value: unknown[] }>(200);
 
-async function fetchGrades(params: Record<string, string>, signal?: AbortSignal) {
+// `keep: false` for a whole course's rows (every instructor, every term: a hundred kilobytes for a large
+// course), which the caller sums up and keeps in that smaller form instead.
+async function fetchGrades(params: Record<string, string>, signal?: AbortSignal, keep = true) {
   signal?.throwIfAborted();
   const key = JSON.stringify(params);
   const cached = gradeCache.get(key);
@@ -310,8 +330,18 @@ async function fetchGrades(params: Record<string, string>, signal?: AbortSignal)
   if (!response.ok) throw new Error("PlanetTerp returned " + response.status + ".");
   const payload: unknown = await response.json();
   const value = Array.isArray(payload) ? payload : [];
-  gradeCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
+  if (keep) gradeCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
   return value;
+}
+
+// Every grade row PlanetTerp has for one instructor (all their courses), and for one course (all its
+// instructors). Both throw when PlanetTerp cannot be reached, so "no grades" and "could not ask" stay apart.
+export function getProfessorGradeRows(name: string) {
+  return fetchGrades({ professor: name.trim() });
+}
+
+export function getCourseGradeRows(courseId: string) {
+  return fetchGrades({ course: courseId }, AbortSignal.timeout(12_000), false);
 }
 
 export async function getProfessorGpa(name: string, courseId: string, signal?: AbortSignal): Promise<GpaSummary | null> {

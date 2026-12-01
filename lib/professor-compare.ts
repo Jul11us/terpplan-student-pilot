@@ -1,7 +1,8 @@
 // Two to four instructors side by side, for the compare page. Everything here is arithmetic on the cards the
-// hover card already shows (lib/planetterp): which number is highest in each row, and when that is not a fair
-// thing to say. A lead is only marked when it is real: the leader has enough data behind it, the gap is
-// larger than rounding noise, and the grade numbers answer the same question for everyone in the row.
+// hover card already shows (lib/planetterp), plus two numbers made to be compared: a rating that allows for
+// how few reviews it may rest on, and how an instructor grades next to others teaching the same courses.
+// A lead is only marked when it is real: the leader has enough data behind it, the gap is larger than
+// rounding noise, and the numbers answer the same question for everyone in the row.
 
 import type { ProfessorCard } from "@/lib/planetterp";
 import { isInstructorTba, normalizeProfessorName } from "@/lib/professor-name";
@@ -13,7 +14,35 @@ export const MAX_COMPARE = 4;
 export const MIN_REVIEWS = 5;
 export const MIN_STUDENTS = 30;
 
-export type CompareMetric = "rating" | "reviews" | "gpa" | "aShare" | "withdrawRate";
+// How an instructor grades next to the other instructors of the same courses (lib/professor-baseline).
+export type Leniency = {
+  // Their average GPA minus the others' in the same courses, each course weighted by their own students:
+  // +0.20 means their students averaged a fifth of a grade point above other instructors' students.
+  delta: number;
+  // Their graded students in the courses compared, how many courses that is, and the share of all their
+  // graded students those courses hold (percent). A course only they have taught has nobody to compare with.
+  students: number;
+  courses: number;
+  coverage: number;
+};
+
+// A card as /api/professor-compare returns it. The extras are missing on a card that failed to load.
+export type CompareCard = ProfessorCard & { adjustedRating?: number | null; ratingPrior?: number | null; leniency?: Leniency | null };
+
+// How many reviews at the campus-wide average every instructor is treated as starting with. With ten, an
+// average from two reviews moves a sixth of the way from the campus average toward what those two said,
+// and one from two hundred is left almost where it is.
+export const PRIOR_REVIEWS = 10;
+
+// A rating that can be compared between instructors with very different numbers of reviews: the average of
+// their reviews and PRIOR_REVIEWS imaginary ones at `prior`, the average across all instructors. Without it
+// a 5.0 from two reviews outranks a 4.5 from two hundred. Null when there are no reviews to adjust.
+export function adjustedRating(average: number | null, reviews: number | null, prior: number): number | null {
+  if (average === null || !reviews || reviews < 1) return null;
+  return Math.round(((average * reviews + prior * PRIOR_REVIEWS) / (reviews + PRIOR_REVIEWS)) * 100) / 100;
+}
+
+export type CompareMetric = "rating" | "adjusted" | "reviews" | "gpa" | "leniency" | "aShare" | "withdrawRate";
 export type CompareCell = { value: number | null; lead: boolean; thin: boolean };
 export type CompareRow = {
   metric: CompareMetric;
@@ -62,28 +91,35 @@ type MetricRule = {
   // null: listed for context only, never a contest (a review count is not a quality).
   better: "high" | "low" | null;
   margin: number;
+  // Depends on which grades the card holds (one course or all), so it is not ranked when those differ.
   grades: boolean;
-  read: (card: ProfessorCard) => { value: number | null; thin: boolean };
+  read: (card: CompareCard) => { value: number | null; thin: boolean };
 };
 
 const thinGrades = (card: ProfessorCard) => (card.grades?.students ?? card.gpa?.students ?? 0) < MIN_STUDENTS;
 
 const RULES: MetricRule[] = [
-  { metric: "rating", better: "high", margin: 0.1, grades: false, read: (card) => ({ value: card.averageRating, thin: (card.reviewCount ?? 0) < MIN_REVIEWS }) },
+  // The plain average is what PlanetTerp shows, so it is listed; the adjusted one is what gets ranked, and
+  // needs no "little data" flag because having little data is exactly what it allows for.
+  { metric: "rating", better: null, margin: 0, grades: false, read: (card) => ({ value: card.averageRating, thin: (card.reviewCount ?? 0) < MIN_REVIEWS }) },
+  { metric: "adjusted", better: "high", margin: 0.1, grades: false, read: (card) => ({ value: card.adjustedRating ?? null, thin: false }) },
   { metric: "reviews", better: null, margin: 0, grades: false, read: (card) => ({ value: card.reviewCount, thin: false }) },
   { metric: "gpa", better: "high", margin: 0.05, grades: true, read: (card) => ({ value: card.gpa?.gpa ?? null, thin: thinGrades(card) }) },
+  // Always across the instructor's own courses, each against its own course's other instructors, so it can
+  // be ranked even when the chosen course's grades cannot.
+  { metric: "leniency", better: "high", margin: 0.05, grades: false, read: (card) => ({ value: card.leniency?.delta ?? null, thin: (card.leniency?.students ?? 0) < MIN_STUDENTS }) },
   { metric: "aShare", better: "high", margin: 2, grades: true, read: (card) => ({ value: card.grades?.bands.find((band) => band.band === "A")?.percent ?? null, thin: thinGrades(card) }) },
   { metric: "withdrawRate", better: "low", margin: 1, grades: true, read: (card) => ({ value: withdrawRate(card.grades), thin: thinGrades(card) }) },
 ];
 
-function scopeOf(cards: Array<ProfessorCard | null>): GradeScope {
+function scopeOf(cards: Array<CompareCard | null>): GradeScope {
   const scopes = new Set(cards.flatMap((card) => card?.grades ? [card.grades.scope] : card?.gpa ? [card.gpa.scope] : []));
   return scopes.size === 0 ? null : scopes.size > 1 ? "mixed" : [...scopes][0];
 }
 
 // One row per metric, one cell per instructor in the order given. A card that is still loading (null), was
 // not matched or failed gives empty cells, so the columns always line up with the names.
-export function compareProfessors(cards: Array<ProfessorCard | null>): ProfessorComparison {
+export function compareProfessors(cards: Array<CompareCard | null>): ProfessorComparison {
   const gradeScope = scopeOf(cards);
   const rows = RULES.map((rule): CompareRow => {
     const cells: CompareCell[] = cards.map((card) => {

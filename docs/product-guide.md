@@ -68,7 +68,11 @@ Search an instructor's name to see matching sections for the selected term, repo
 
 ### Compare instructors
 
-Choosing between sections of the same course? Put two to four instructors side by side to compare PlanetTerp ratings, average GPA, the share of As, withdrawal rates, grade distributions, and the themes reviews keep mentioning. Limit the grades to one course when you want a like-for-like comparison. A value is marked highest only when it rests on enough reviews or students and the gap is more than noise; grades for one course are never ranked against grades across all courses.
+Choosing between sections of the same course? Put two to four instructors side by side to compare PlanetTerp ratings, average GPA, the share of As, withdrawal rates, grade distributions, and the themes reviews keep mentioning. Start from the course: type its code or name to see who teaches it this term, best rated first, and who taught it before, each with their rating and the average GPA they gave in that course. Add them in one step; the grades are then limited to that course for a like-for-like comparison. You can also add an instructor by name.
+
+Two numbers are made for comparing. The adjusted rating combines each instructor's average with a few imaginary reviews at the campus-wide average, so a perfect score from two reviews does not outrank a strong one from two hundred. "GPA vs. others teaching the same courses" sets each of an instructor's courses against the other instructors of that course, so instructors who teach different courses can still be compared on how they grade.
+
+A value is marked highest only when it rests on enough students and the gap is more than noise; grades for one course are never ranked against grades across all courses.
 
 ### Prepare for demand and workload
 

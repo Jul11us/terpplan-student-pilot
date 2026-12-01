@@ -1,8 +1,10 @@
 "use client";
 
 // Two to four instructors side by side: rating, the grades they give, how many students withdraw, and what
-// reviews keep saying. Each instructor is the same card the planner's hover card shows (/api/professor-card);
-// which number leads each row, and when it is not fair to say, is worked out in lib/professor-compare.
+// reviews keep saying. Each instructor is the planner's hover card plus two numbers made for comparing
+// (/api/professor-compare); which number leads each row, and when it is not fair to say, is worked out in
+// lib/professor-compare. It starts from a course: type one and the instructors teaching it this term, and
+// those who taught it before, are offered to pick from; an instructor can also be added by name.
 // The chosen names live in the address (?p=…&p=…&course=…), so a comparison can be linked to and shared.
 
 import { useEffect, useRef, useState } from "react";
@@ -11,26 +13,34 @@ import { BAND_COLORS } from "@/app/components/professor-card";
 import ReviewThemes from "@/app/components/review-themes";
 import { useInstructorNames } from "@/app/components/use-instructor-names";
 import { useDocumentLanguage } from "@/lib/document-language";
-import type { ProfessorCard } from "@/lib/planetterp";
-import { MAX_COMPARE, MIN_REVIEWS, MIN_STUDENTS, compareCourse, compareHref, compareNames, compareProfessors, type CompareMetric } from "@/lib/professor-compare";
+import type { CourseInstructors } from "@/lib/course-instructors";
+import { creditsLabel } from "@/lib/plan-credits";
+import { MAX_COMPARE, MIN_REVIEWS, MIN_STUDENTS, PRIOR_REVIEWS, compareCourse, compareHref, compareNames, compareProfessors, type CompareCard, type CompareMetric } from "@/lib/professor-compare";
 import { normalizeProfessorName } from "@/lib/professor-name";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
+import { formatTermName } from "@/lib/seat-trends";
 
 type Language = "en" | "zh";
 
 const copy = {
   en: {
-    title: "Compare instructors", intro: "Same course, different instructors? Put two to four of them side by side: their PlanetTerp rating, the grades they give, how many students withdraw, and what reviews keep saying.",
-    chosen: "Comparing", remove: "Remove {name}", addLabel: "Add an instructor", addPlaceholder: "Type a name, e.g. Kauffman", searching: "Searching…", none: "No instructor on PlanetTerp matches that name.", more: "More instructors match; type more of the name.",
+    title: "Compare instructors", intro: "Same course, different instructors? Type the course, pick two to four of the people who teach it, and see them side by side: their PlanetTerp rating, the grades they give, how many students withdraw, and what reviews keep saying.",
+    chosen: "Comparing", remove: "Remove {name}", addLabel: "Or add an instructor by name", addPlaceholder: "Type a name, e.g. Kauffman", searching: "Searching…", none: "No instructor on PlanetTerp matches that name.", more: "More instructors match; type more of the name.",
     add: "Add", added: "Added", full: "Four instructors is the most that fit side by side. Remove one to add another.",
-    courseLabel: "Grades in one course only (optional)", coursePlaceholder: "e.g. CMSC131", courseBad: "That is not a course code. Grades from all their courses are shown.", courseClear: "Clear",
-    empty: "Add two instructors to start. You can also open this page from a course's sections in the planner, with that course's instructors already chosen.",
+    courseLabel: "Start with a course", coursePlaceholder: "Course code or name, e.g. CMSC131 or organic chemistry", courseNone: "No course matches that. Try the course code, such as CMSC131.", courseClear: "Clear",
+    empty: "Type a course and tap the instructors to compare, or add them by name. With a course chosen, grades are counted in that course only.",
     one: "Add one more instructor to compare.",
     standsOut: "What stands out", nothing: "Nothing separates them clearly: the numbers are close, or there is too little data to say.",
-    lead: { rating: "Highest rated", gpa: "Highest average GPA", aShare: "Most As", withdrawRate: "Fewest withdrawals" },
+    lead: { adjusted: "Highest rated", gpa: "Highest average GPA", leniency: "Most generous for the same courses", aShare: "Most As", withdrawRate: "Fewest withdrawals" },
     table: "Side by side", metric: "Measure",
-    rows: { rating: "PlanetTerp rating", reviews: "Reviews", gpa: "Average GPA given", aShare: "Share of As", withdrawRate: "Withdrew" },
-    highest: "Highest", lowest: "Lowest", close: "Too close to call", thin: "Little data",
+    rows: { rating: "PlanetTerp rating", adjusted: "Rating, adjusted for review count", reviews: "Reviews", gpa: "Average GPA given", leniency: "GPA vs. others teaching the same courses", aShare: "Share of As", withdrawRate: "Withdrew" },
+    highest: "Highest", lowest: "Lowest", loosest: "Most generous", close: "Too close to call", thin: "Little data",
+    leniencyBasis: "{c} courses · {n} students", leniencyPartial: "{p}% of their students",
+    adjustedNote: `Adjusted rating: each instructor's average is combined with ${PRIOR_REVIEWS} imaginary reviews at the average across all instructors ({prior}). The fewer real reviews, the closer it stays to that average, so a 5.0 from two reviews does not outrank a 4.5 from two hundred. This is the row that decides who is rated highest.`,
+    leniencyNote: "GPA vs. others: how far this instructor's students averaged above (+) or below (−) the students of other instructors of the same course, across the instructor's largest courses and weighted by their students in each. It does not depend on which courses someone teaches, so instructors of different courses can be compared.",
+    teachingNow: "Teaching it in {term}", teachingLoading: "Looking up who teaches {course}…", teachingNone: "No instructor is listed for {term} yet.", sectionsUnread: "The {term} sections could not be read just now.", teachingFailed: "{course} could not be looked up. You can still add instructors by name.",
+    taughtBefore: "Taught it before", taughtBeforeHint: "most recent first, with the last term they taught it",
+    addAll: "Add all", addTop: "Add the top {n}", courseGpa: "GPA {g}",
     thinReviews: `Fewer than ${MIN_REVIEWS} reviews, so this average can swing a lot.`, thinGrades: `Fewer than ${MIN_STUDENTS} graded students, so these numbers can swing a lot.`,
     loading: "Loading…", failed: "Could not be loaded.", retry: "Try again", unmatched: "Not on PlanetTerp under this name.",
     scopeCourse: "Grades: {course} only, all past terms.", scopeAll: "Grades: across all the courses each instructor has taught.",
@@ -43,17 +53,23 @@ const copy = {
     note: "Ratings and comments are student submissions on PlanetTerp; grades are UMD's historical grade data from PlanetTerp. A higher average GPA does not mean better teaching, and past grades are not a promise about this term.",
   },
   zh: {
-    title: "教授对比", intro: "同一门课好几位老师，选谁？把两到四位老师放在一起审一审：PlanetTerp 评分、给分、退课率，还有评价里反复提到的事。",
-    chosen: "正在对比", remove: "移除 {name}", addLabel: "添加老师", addPlaceholder: "输入名字，例如 Kauffman", searching: "正在搜索…", none: "PlanetTerp 上没有找到这个名字的老师。", more: "还有更多老师符合，请输入更完整的名字。",
+    title: "教授对比", intro: "同一门课好几位老师，选谁？输入课程，从教这门课的老师里挑两到四位，放在一起审一审：PlanetTerp 评分、给分、退课率，还有评价里反复提到的事。",
+    chosen: "正在对比", remove: "移除 {name}", addLabel: "或者按名字添加老师", addPlaceholder: "输入名字，例如 Kauffman", searching: "正在搜索…", none: "PlanetTerp 上没有找到这个名字的老师。", more: "还有更多老师符合，请输入更完整的名字。",
     add: "添加", added: "已添加", full: "最多并排对比四位老师。先移除一位，再添加别的。",
-    courseLabel: "只看某一门课的给分（可选）", coursePlaceholder: "例如 CMSC131", courseBad: "这不是课程代码，目前显示的是所有课程的给分。", courseClear: "清除",
-    empty: "先添加两位老师。也可以在排课页某门课的班次那里直接进来，那门课的老师会自动选好。",
+    courseLabel: "先输入课程", coursePlaceholder: "课号或课名，例如 CMSC131 或 organic chemistry", courseNone: "没有找到这门课。试试课号，例如 CMSC131。", courseClear: "清除",
+    empty: "输入课程后点老师的名字加入对比，也可以按名字添加。选了课程，给分就只算这门课。",
     one: "再添加一位老师就可以对比了。",
     standsOut: "审下来的结果", nothing: "这几位分不出明显高下：数字很接近，或者数据太少，不好下结论。",
-    lead: { rating: "评分最高", gpa: "平均给分最高", aShare: "给 A 最多", withdrawRate: "退课最少" },
+    lead: { adjusted: "评分最高", gpa: "平均给分最高", leniency: "比同课老师给分更松", aShare: "给 A 最多", withdrawRate: "退课最少" },
     table: "并排看", metric: "项目",
-    rows: { rating: "PlanetTerp 评分", reviews: "评价数", gpa: "平均给分 GPA", aShare: "A 的比例", withdrawRate: "退课比例" },
-    highest: "最高", lowest: "最低", close: "差距很小", thin: "数据少",
+    rows: { rating: "PlanetTerp 评分", adjusted: "修正后评分", reviews: "评价数", gpa: "平均给分 GPA", leniency: "给分宽松度（比同课其他老师）", aShare: "A 的比例", withdrawRate: "退课比例" },
+    highest: "最高", lowest: "最低", loosest: "最松", close: "差距很小", thin: "数据少",
+    leniencyBasis: "{c} 门课 · {n} 名学生", leniencyPartial: "占其学生的 {p}%",
+    adjustedNote: `修正后评分：把每位老师的平均分，和 ${PRIOR_REVIEWS} 条全校平均水平（{prior}）的评价合在一起算。真实评价越少，就越靠近全校平均，所以两条评价的 5.0 不会排在两百条评价的 4.5 前面。"评分最高"看的是这一行。`,
+    leniencyNote: "给分宽松度：这位老师的学生平均 GPA，比同一门课其他老师的学生高（+）或低（−）多少。取这位老师学生最多的几门课，按每门课的学生人数加权。它不受教哪些课影响，所以教不同课的老师也能比。",
+    teachingNow: "{term} 任课老师", teachingLoading: "正在查谁教 {course}…", teachingNone: "{term} 还没有列出任课老师。", sectionsUnread: "暂时读不到 {term} 的班次。", teachingFailed: "暂时查不到 {course}，仍然可以按名字添加老师。",
+    taughtBefore: "以前教过这门课", taughtBeforeHint: "按最近一次教的学期排列",
+    addAll: "全部加入", addTop: "加入评分最高的 {n} 位", courseGpa: "GPA {g}",
     thinReviews: `评价不到 ${MIN_REVIEWS} 条，平均分波动会很大。`, thinGrades: `有成绩的学生不到 ${MIN_STUDENTS} 人，这些数字波动会很大。`,
     loading: "正在加载…", failed: "暂时无法加载。", retry: "重试", unmatched: "PlanetTerp 上没有这个名字的老师。",
     scopeCourse: "给分数据：只算 {course}，过去所有学期。", scopeAll: "给分数据：每位老师教过的所有课程。",
@@ -70,11 +86,11 @@ const copy = {
 const cardKey = (name: string, courseId: string) => `${normalizeProfessorName(name)}|${courseId}`;
 
 // One instructor's card. A failure comes back as a card too, so its column can say so and offer a retry.
-function fetchCard(name: string, courseId: string): Promise<ProfessorCard> {
+function fetchCard(name: string, courseId: string): Promise<CompareCard> {
   const params = new URLSearchParams({ name });
   if (courseId) params.set("course", courseId);
-  return fetch(`/api/professor-card?${params}`)
-    .then(async (response) => { const payload = await response.json() as ProfessorCard; if (!response.ok) throw new Error("card"); return payload; })
+  return fetch(`/api/professor-compare?${params}`)
+    .then(async (response) => { const payload = await response.json() as CompareCard; if (!response.ok) throw new Error("card"); return payload; })
     .catch(() => ({ name, matched: false, status: "failed", averageRating: null, reviewCount: null, sourceUrl: null, highlights: [], gpa: null, grades: null, courseId: courseId || null }));
 }
 
@@ -83,11 +99,55 @@ const FIRST_COLUMN = "sticky left-0 z-10 bg-white px-3 py-3 text-xs font-medium 
 
 const format: Record<CompareMetric, (value: number) => string> = {
   rating: (value) => `${value.toFixed(2)} / 5`,
+  adjusted: (value) => `${value.toFixed(2)} / 5`,
   reviews: (value) => value.toLocaleString("en-US"),
   gpa: (value) => value.toFixed(2),
+  // Signed, with a real minus sign: the row is a difference, not a GPA.
+  leniency: (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}`,
   aShare: (value) => `${value}%`,
   withdrawRate: (value) => `${value}%`,
 };
+
+// Who teaches a course this term and who taught it before (/api/course-instructors). Null while the answer
+// for the course now chosen is not in; "failed" when it could not be asked at all.
+function useCourseInstructors(course: string): CourseInstructors | "failed" | null {
+  const [answer, setAnswer] = useState<{ course: string; value: CourseInstructors | "failed" } | null>(null);
+  useEffect(() => {
+    if (!course) return;
+    let cancelled = false;
+    fetch(`/api/course-instructors?id=${encodeURIComponent(course)}`)
+      .then(async (response) => { const payload = await response.json() as CourseInstructors; if (!response.ok) throw new Error("course"); return payload; })
+      .catch(() => "failed" as const)
+      .then((value) => { if (!cancelled) setAnswer({ course, value }); });
+    return () => { cancelled = true; };
+  }, [course]);
+  return course && answer?.course === course ? answer.value : null;
+}
+
+type CourseMatch = { course_id: string; name: string; credits?: string };
+
+// Courses matching what is typed in the course box when it is not a course code yet ("organic chem",
+// "cmsc13"), from the catalog search the planner uses. Null until the answer for the current text is in.
+function useCourseMatches(text: string) {
+  const query = text.trim();
+  const wanted = query.length >= 2 && !compareCourse(query);
+  const [answer, setAnswer] = useState<{ query: string; courses: CourseMatch[] } | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(query)}`)
+        .then(async (response) => response.ok ? (await response.json()) as { results?: CourseMatch[] } : null)
+        .catch(() => null)
+        .then((data) => { if (!cancelled) setAnswer({ query, courses: (data?.results ?? []).slice(0, MAX_MATCHES) }); });
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [query, wanted]);
+  const found = wanted && answer?.query === query ? answer.courses : null;
+  return { found, searching: wanted && !found };
+}
+
+const MAX_MATCHES = 6;
 
 export default function CompareInstructorsPage() {
   const [language, setLanguage] = useState<Language>("en");
@@ -96,7 +156,7 @@ export default function CompareInstructorsPage() {
   const [picked, setPicked] = useState<string[] | null>(null);
   const [courseText, setCourseText] = useState("");
   const [text, setText] = useState("");
-  const [cards, setCards] = useState<Record<string, ProfessorCard>>({});
+  const [cards, setCards] = useState<Record<string, CompareCard>>({});
   const requested = useRef(new Set<string>());
   const search = useInstructorNames(text);
   const course = compareCourse(courseText);
@@ -139,7 +199,11 @@ export default function CompareInstructorsPage() {
   const shown = names.map((name) => cards[cardKey(name, course)] ?? null);
   const comparison = compareProfessors(shown);
   const display = (index: number) => shown[index]?.matched ? shown[index]!.name : names[index];
-  const leads = comparison.rows.flatMap((row) => row.metric === "reviews" ? [] : row.cells.flatMap((cell, index) => cell.lead ? [{ metric: row.metric as Exclude<CompareMetric, "reviews">, index }] : []));
+  const leads = comparison.rows.flatMap((row) => row.metric === "reviews" || row.metric === "rating" ? [] : row.cells.flatMap((cell, index) => cell.lead ? [{ metric: row.metric as Exclude<CompareMetric, "reviews" | "rating">, index }] : []));
+  const prior = shown.find((card) => typeof card?.ratingPrior === "number")?.ratingPrior;
+  const teaching = useCourseInstructors(course);
+  const matches = useCourseMatches(courseText);
+  const addAll = (people: string[]) => setPicked(compareNames([...names, ...people]));
   const allIn = shown.every(Boolean);
   const scopeNote = !course ? (comparison.gradeScope ? t.scopeAll : "") : comparison.gradeScope === "course" ? t.scopeCourse : comparison.gradeScope === "all" ? t.scopeNoCourse : comparison.gradeScope === "mixed" ? t.scopeMixed : "";
   const scopeLabel = (scope: "course" | "all") => scope === "course" ? t.inCourse.replace("{course}", course) : t.allCourses;
@@ -159,32 +223,70 @@ export default function CompareInstructorsPage() {
             <button type="button" onClick={() => remove(name)} aria-label={t.remove.replace("{name}", display(index))} className="grid h-6 w-6 place-items-center rounded-full text-[#48534f] hover:bg-white hover:text-[#8c352c]"><span aria-hidden="true">×</span></button>
           </li>)}</ul>
         </div>}
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div>
-            <label htmlFor="compare-add" className="text-xs font-semibold text-[#48534f]">{t.addLabel}</label>
-            {names.length >= MAX_COMPARE
-              ? <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{t.full}</p>
-              : <>
-                <input id="compare-add" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.addPlaceholder} autoComplete="off" className="mt-1.5 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
-                <div aria-live="polite">
-                  {search.searching && <p className="mt-2 text-xs text-[#646c68]">{t.searching}</p>}
-                  {search.found && (search.found.names.length
-                    ? <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{search.found.names.map((name) => <li key={name}>
-                      <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#273c38] hover:text-[#a34a39] disabled:cursor-default disabled:text-[#8b918d]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
-                    </li>)}</ul>
-                    : <p className="mt-2 text-xs text-[#646c68]">{t.none}</p>)}
-                  {search.found?.more && <p className="mt-2 text-xs text-[#646c68]">{t.more}</p>}
-                </div>
-              </>}
-          </div>
-          <div>
-            <label htmlFor="compare-course" className="text-xs font-semibold text-[#48534f]">{t.courseLabel}</label>
-            <div className="mt-1.5 flex gap-2">
-              <input id="compare-course" value={courseText} onChange={(event) => setCourseText(event.target.value)} placeholder={t.coursePlaceholder} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={14} className="w-full min-w-0 rounded-xl border border-[#dedbd3] bg-white px-4 py-2.5 text-sm uppercase text-[#202728] outline-none placeholder:normal-case focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
-              {courseText && <button type="button" onClick={() => setCourseText("")} className="shrink-0 rounded-xl border border-[#dcd9d0] px-3 text-xs font-medium text-[#48534f] hover:bg-white">{t.courseClear}</button>}
-            </div>
-            {courseText.trim() && !course && <p className="mt-2 text-xs leading-5 text-[#745424]">{t.courseBad}</p>}
-          </div>
+
+        {/* The course comes first: most students arrive knowing the course, not the instructors' names. */}
+        <label htmlFor="compare-course" className="block text-xs font-semibold text-[#48534f]">{t.courseLabel}</label>
+        <div className="mt-1.5 flex gap-2">
+          <input id="compare-course" value={courseText} onChange={(event) => setCourseText(event.target.value)} placeholder={t.coursePlaceholder} autoComplete="off" spellCheck={false} maxLength={60} className="w-full min-w-0 rounded-xl border border-[#dedbd3] bg-white px-4 py-3 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
+          {courseText && <button type="button" onClick={() => setCourseText("")} className="shrink-0 rounded-xl border border-[#dcd9d0] px-3 text-xs font-medium text-[#48534f] hover:bg-white">{t.courseClear}</button>}
+        </div>
+        <div aria-live="polite">
+          {matches.searching && <p className="mt-2 text-xs text-[#646c68]">{t.searching}</p>}
+          {matches.found && (matches.found.length
+            ? <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{matches.found.map((item) => <li key={item.course_id}>
+              <button type="button" onClick={() => setCourseText(item.course_id)} className="flex min-h-11 w-full flex-wrap items-baseline gap-x-2 px-4 py-2 text-left text-sm text-[#273c38] hover:text-[#a34a39]"><span className="font-semibold">{item.course_id}</span><span className="min-w-0 flex-1 text-[#48534f]">{item.name}</span>{item.credits ? <span className="text-xs text-[#646c68]">{creditsLabel(item.credits, language)}</span> : null}</button>
+            </li>)}</ul>
+            : <p className="mt-2 text-xs text-[#646c68]">{t.courseNone}</p>)}
+        </div>
+
+        {course && <div className="mt-3" aria-live="polite">
+          {!teaching ? <p className="text-xs text-[#646c68]">{t.teachingLoading.replace("{course}", course)}</p>
+            : teaching === "failed" ? <p className="text-xs leading-5 text-[#646c68]">{t.teachingFailed.replace("{course}", course)}</p>
+            : <>
+              <p className="text-sm font-semibold text-[#24312d]">{course}{teaching.title ? <span className="font-normal text-[#48534f]"> · {teaching.title}</span> : null}{teaching.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(teaching.credits, language)}</span> : null}</p>
+              {(() => {
+                const now = teaching.people.filter((person) => person.teaching), before = teaching.people.filter((person) => !person.teaching);
+                const term = formatTermName(teaching.term, language);
+                // The list is best rated first, so when not everyone fits, the ones added are the top of it.
+                const waiting = now.filter((person) => !has(person.name)).length, room = MAX_COMPARE - names.length;
+                const chips = (people: typeof now) => <ul className="mt-2 flex flex-wrap gap-2">{people.map((person) => {
+                  const chosen = has(person.name);
+                  const facts = [person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.gpa !== null ? t.courseGpa.replace("{g}", person.gpa.toFixed(2)) : null, !person.teaching && person.latest ? formatTermName(person.latest, language) : null].filter(Boolean).join(" · ");
+                  return <li key={person.name}><button type="button" onClick={() => add(person.name)} disabled={chosen || names.length >= MAX_COMPARE} aria-pressed={chosen} className={`rounded-full border px-3 py-1.5 text-left text-xs ${chosen ? "border-[#cddbd1] bg-[#edf3ef] font-medium text-[#273c38]" : "border-[#dedbd3] bg-white text-[#273c38] hover:border-[#a34a39] disabled:cursor-not-allowed disabled:opacity-60"}`}>
+                    <span className="font-medium">{chosen ? "✓ " : "+ "}{person.name}</span>{facts ? <span className="ml-1.5 text-[#646c68]">{facts}</span> : null}
+                  </button></li>;
+                })}</ul>;
+                return <>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xs font-semibold text-[#48534f]">{t.teachingNow.replace("{term}", term)}</h2>
+                    {room > 0 && waiting > 0 && <button type="button" onClick={() => addAll(now.map((person) => person.name))} className="rounded-lg border border-[#536d64] px-2.5 py-1 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{waiting > room ? t.addTop.replace("{n}", String(room)) : t.addAll}</button>}
+                  </div>
+                  {now.length ? chips(now) : <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{(teaching.sectionsRead ? t.teachingNone : t.sectionsUnread).replace("{term}", term)}</p>}
+                  {before.length > 0 && <>
+                    <h2 className="mt-4 text-xs font-semibold text-[#48534f]">{t.taughtBefore}<span className="ml-1.5 font-normal text-[#646c68]">{t.taughtBeforeHint}</span></h2>
+                    {chips(before)}
+                  </>}
+                </>;
+              })()}
+            </>}
+        </div>}
+
+        <div className="mt-4 border-t border-[#ece9e2] pt-4">
+          <label htmlFor="compare-add" className="block text-xs font-semibold text-[#48534f]">{t.addLabel}</label>
+          {names.length >= MAX_COMPARE
+            ? <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{t.full}</p>
+            : <>
+              <input id="compare-add" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.addPlaceholder} autoComplete="off" className="mt-1.5 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30 sm:max-w-md" />
+              <div aria-live="polite">
+                {search.searching && <p className="mt-2 text-xs text-[#646c68]">{t.searching}</p>}
+                {search.found && (search.found.names.length
+                  ? <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white sm:max-w-md">{search.found.names.map((name) => <li key={name}>
+                    <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#273c38] hover:text-[#a34a39] disabled:cursor-default disabled:text-[#8b918d]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
+                  </li>)}</ul>
+                  : <p className="mt-2 text-xs text-[#646c68]">{t.none}</p>)}
+                {search.found?.more && <p className="mt-2 text-xs text-[#646c68]">{t.more}</p>}
+              </div>
+            </>}
         </div>
         {picked && names.length < 2 && <p className="mt-4 rounded-xl bg-[#f2f0eb] p-3 text-sm leading-6 text-[#5d6561]">{names.length ? t.one : t.empty}</p>}
       </section>
@@ -218,17 +320,21 @@ export default function CompareInstructorsPage() {
                 {row.cells.map((cell, index) => {
                   const card = shown[index];
                   const scope = course && row.metric === "gpa" ? card?.gpa?.scope : undefined;
+                  const basis = row.metric === "leniency" && cell.value !== null ? card?.leniency : undefined;
                   return <td key={names[index]} className={`px-3 py-3 sm:px-4 ${cell.lead ? "bg-[#f3f8f4]" : ""}`}>
                     {cell.value === null ? <span className="text-[#8b918d]">—</span> : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#202728]"}`}>{format[row.metric](cell.value)}</span>}
-                    {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-[11px] font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : t.highest}</span>}
+                    {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-[11px] font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : row.metric === "leniency" ? t.loosest : t.highest}</span>}
                     {cell.thin && <span title={row.metric === "rating" ? t.thinReviews : t.thinGrades} className="ml-2 inline-block cursor-help rounded-full border border-[#ead8b5] bg-[#fff8e8] px-2 py-0.5 text-[11px] font-medium text-[#745424]">{t.thin}</span>}
                     {scope && <span className="mt-0.5 block text-[11px] text-[#646c68]">{scopeLabel(scope)}</span>}
+                    {basis && <span className="mt-0.5 block text-[11px] text-[#646c68]">{t.leniencyBasis.replace("{c}", String(basis.courses)).replace("{n}", basis.students.toLocaleString("en-US"))}{basis.coverage < 90 ? ` · ${t.leniencyPartial.replace("{p}", String(basis.coverage))}` : ""}</span>}
                   </td>;
                 })}
               </tr>)}</tbody>
             </table>
           </div>
           {scopeNote && <p className={`mt-2 text-xs leading-5 ${comparison.gradeScope === "mixed" ? "rounded-lg border border-[#ead8b5] bg-[#fff8e8] px-3 py-2 text-[#745424]" : "text-[#646c68]"}`}>{scopeNote.replaceAll("{course}", course)}</p>}
+          {typeof prior === "number" && <p className="mt-2 text-xs leading-5 text-[#646c68]">{t.adjustedNote.replace("{prior}", prior.toFixed(2))}</p>}
+          {shown.some((card) => card?.leniency) && <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{t.leniencyNote}</p>}
         </section>
 
         <section className="mt-6">
