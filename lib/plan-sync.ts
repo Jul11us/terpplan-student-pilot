@@ -1,6 +1,6 @@
 // Plans follow a signed-in student between devices. What travels is one document: the saved plans and
-// preferences (personal commitments with their names included), the courses taken (codes and a credit count,
-// no grades), the registration times typed in the checklist and My week for each term. The newer copy wins; when
+// preferences (personal commitments with their names included), the starred courses, the courses taken (codes and
+// a credit count, no grades), the registration times typed in the checklist and My week for each term. The newer copy wins; when
 // this device and the account both changed since they last matched, the student chooses which one to keep.
 // The sample plan (?demo=1) never syncs.
 
@@ -42,7 +42,10 @@ export function syncStateEmpty(state: SyncState) {
     && !Object.values(state.saved.otherPlans ?? {}).some((courses) => courses.length)
     && !(state.saved.genEd?.codes.length)
     && !roadmapHasCourses(state.saved.roadmap)
-    && !state.taken && !(state.saved.preferences?.busyBlocks?.length) && !hasWeeks(state);
+    && !state.taken && !(state.saved.preferences?.busyBlocks?.length) && !hasWeeks(state)
+    // Stars count too: a device that only has them still uploads them, and the account's copy never
+    // replaces them without the student choosing.
+    && !(state.saved.favorites?.length);
 }
 
 // The same content, whatever order its keys were written in (for "is this already the account's copy?").
@@ -77,11 +80,11 @@ export function decideSync(input: { local: SyncState; server: { state: SyncState
   return "conflict";
 }
 
-// The courses of the plan on screen for a term, for the "which copy do you keep?" question, and the terms with a
-// saved week.
+// The courses of the plan on screen for a term, for the "which copy do you keep?" question, the terms with a
+// saved week and how many courses are starred.
 export function planSummary(state: SyncState) {
   const term = state.saved.term ?? Object.keys(state.saved.plans)[0] ?? "";
-  return { term, courses: (state.saved.plans[term] ?? []).map((course) => course.courseId), commitments: state.saved.preferences?.busyBlocks?.length ?? 0, weeks: Object.keys(state.weeks ?? {}).sort() };
+  return { term, courses: (state.saved.plans[term] ?? []).map((course) => course.courseId), commitments: state.saved.preferences?.busyBlocks?.length ?? 0, weeks: Object.keys(state.weeks ?? {}).sort(), favorites: state.saved.favorites?.length ?? 0 };
 }
 
 // Everything a student's planner keeps in this browser, for "sign out and clear this device".

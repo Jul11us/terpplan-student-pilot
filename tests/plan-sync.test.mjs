@@ -75,8 +75,9 @@ test("deleting removes the account's copy", async () => {
 
 test("the question shows the term's courses and how many commitments each copy has", async () => {
   const { planSummary, PERSONAL_KEYS } = await import("../lib/plan-sync.ts");
-  assert.deepEqual(planSummary(state("MATH141", "CMSC132")), { term: "202701", courses: ["MATH141", "CMSC132"], commitments: 1, weeks: [] });
-  assert.deepEqual(planSummary(parseSyncState({ saved: { plans: {} } })), { term: "", courses: [], commitments: 0, weeks: [] });
+  assert.deepEqual(planSummary(state("MATH141", "CMSC132")), { term: "202701", courses: ["MATH141", "CMSC132"], commitments: 1, weeks: [], favorites: 0 });
+  assert.deepEqual(planSummary(parseSyncState({ saved: { plans: {} } })), { term: "", courses: [], commitments: 0, weeks: [], favorites: 0 });
+  assert.equal(planSummary(parseSyncState({ saved: { plans: {}, favorites: [{ courseId: "CMSC131", title: "OOP I" }, { courseId: "MATH140", title: "Calculus I" }] } })).favorites, 2);
   // "Sign out and clear" removes every key that holds the student's own planner data.
   for (const key of ["terpplan:v1", "terpplan:taken", "terpplan:registration-time", "terpplan:registration-day", "terpplan:my-week", "terpplan:sync-meta"]) assert.ok(PERSONAL_KEYS.includes(key), key);
 });
@@ -101,6 +102,18 @@ test("Gen Ed needs sync before any course is added, and are not silently replace
   const empty = parseSyncState({ saved: { plans: {}, genEd: { codes: [] } } });
   assert.equal(syncStateEmpty(empty), true);
   assert.equal(decideSync({ local: empty, server: null, lastSynced: null, localChanged: true }), "inSync", "a cleared selection stays empty");
+});
+
+test("starred courses sync before any course is planned, and the account's copy never replaces them unasked", () => {
+  const local = parseSyncState({ saved: { plans: {}, favorites: [{ courseId: "ENEE244", title: "Digital Logic Design" }] } });
+  assert.equal(syncStateEmpty(local), false);
+  assert.equal(decideSync({ local, server: null, lastSynced: null, localChanged: true }), "askUpload", "a new device's stars are offered to an empty account");
+  assert.equal(decideSync({ local, server: null, lastSynced: "2026-10-01T10:00:00.000Z", localChanged: true }), "upload", "stars alone are uploaded to the same account");
+  const server = { state: state("CMSC132"), updatedAt: "2026-10-08T12:00:00.000Z" };
+  assert.equal(decideSync({ local, server, lastSynced: null, localChanged: true }), "conflict", "signing in to an account with a plan asks, instead of dropping the stars");
+  const withStars = parseSyncState({ ...plan("CMSC132"), saved: { ...plan("CMSC132").saved, favorites: [{ courseId: "ENEE244", title: "Digital Logic Design" }] } });
+  assert.equal(decideSync({ local: withStars, server, lastSynced: "2026-10-08T12:00:00.000Z", localChanged: true }), "upload", "a new star is a change like any other");
+  assert.equal(syncStateEmpty(parseSyncState({ saved: { plans: {}, favorites: [] } })), true);
 });
 
 const week = (term) => ({ term, termName: term, savedAt: "2026-10-01T10:00:00.000Z", unscheduled: [], classes: [{ courseId: "CMSC216", courseTitle: "Introduction to Computer Systems", sectionId: "CMSC216-0101", kind: null, days: ["Tue", "Thu"], start: 660, end: 735, building: "ESJ", room: "0202" }] });

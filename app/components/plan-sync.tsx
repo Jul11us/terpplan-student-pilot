@@ -28,6 +28,7 @@ const copy = {
     courses: (list: string[]) => list.length ? list.join(", ") : "no courses",
     commitments: (n: number) => n ? ` · ${n} personal ${n === 1 ? "commitment" : "commitments"}` : "",
     weeks: (terms: string) => ` · My week: ${terms}`,
+    favorites: (n: number) => n ? ` · ${n} saved ${n === 1 ? "course" : "courses"}` : "",
   },
   zh: {
     uploadTitle: "这台设备上已经有一份方案。要把它存到你的账号吗？",
@@ -42,6 +43,7 @@ const copy = {
     courses: (list: string[]) => list.length ? list.join("、") : "没有课程",
     commitments: (n: number) => n ? ` · ${n} 个个人日程` : "",
     weeks: (terms: string) => ` · 我的一周：${terms}`,
+    favorites: (n: number) => n ? ` · ${n} 门收藏的课` : "",
   },
 } as const;
 
@@ -152,9 +154,9 @@ export function PlanSync({ active, language, onApplied }: { active: boolean; lan
 
   if (!question) return null;
   const summary = (state: SyncState) => {
-    const { term, courses, commitments, weeks } = planSummary(state);
+    const { term, courses, commitments, weeks, favorites } = planSummary(state);
     const label = /^\d{6}$/.test(term) ? formatTermName(term, language) + (language === "zh" ? "：" : ": ") : "";
-    return label + t.courses(courses) + t.commitments(commitments) + (weeks.length ? t.weeks(weeks.map((item) => formatTermName(item, language)).join(language === "zh" ? "、" : ", ")) : "");
+    return label + t.courses(courses) + t.commitments(commitments) + (weeks.length ? t.weeks(weeks.map((item) => formatTermName(item, language)).join(language === "zh" ? "、" : ", ")) : "") + t.favorites(favorites);
   };
   const when = question.updatedAt ? new Date(question.updatedAt).toLocaleString(language === "zh" ? "zh-CN" : "en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   const keepDevice = () => { void upload(question.account, true).then(answered); };

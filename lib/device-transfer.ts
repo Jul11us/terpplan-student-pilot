@@ -1,4 +1,4 @@
-// "Continue on another device": the plans, schedule preferences and courses taken from this browser, packed
+// "Continue on another device": the plans, schedule preferences, starred courses and courses taken from this browser, packed
 // into the #fragment of a link. A fragment is never sent to the server, so this still stays between the
 // student's own browsers. Personal event names are left out, as promised where they are entered.
 
@@ -56,6 +56,7 @@ function shareable(state: SavedState): SavedState {
     showingB: state.showingB,
     ...(state.chosen && Object.keys(state.chosen).length ? { chosen: state.chosen } : {}),
     ...(state.preferences ? { preferences: { ...state.preferences, ...(busyBlocks ? { busyBlocks } : {}) } } : {}),
+    ...(state.favorites?.length ? { favorites: state.favorites } : {}),
   };
 }
 
@@ -75,7 +76,7 @@ export async function decodeTransfer(code: string): Promise<Transfer | null> {
     const parsed = JSON.parse(new TextDecoder().decode(await pipe(fromBase64Url(code), new DecompressionStream("deflate-raw")))) as { v?: unknown; s?: unknown; t?: unknown };
     if (parsed.v !== VERSION) return null;
     const state = parseSavedState(parsed.s);
-    return { state: { term: state.term, plans: state.plans, otherPlans: state.otherPlans, showingB: state.showingB, chosen: state.chosen, ...(state.preferences ? { preferences: state.preferences } : {}) }, taken: parseTaken(parsed.t) };
+    return { state: { term: state.term, plans: state.plans, otherPlans: state.otherPlans, showingB: state.showingB, chosen: state.chosen, ...(state.preferences ? { preferences: state.preferences } : {}), ...(state.favorites ? { favorites: state.favorites } : {}) }, taken: parseTaken(parsed.t) };
   } catch {
     return null;
   }
@@ -84,8 +85,10 @@ export async function decodeTransfer(code: string): Promise<Transfer | null> {
 // Courses in every plan the link carries (both Plan A and Plan B of each term).
 export const transferCourseCount = (transfer: Transfer) => [...Object.values(transfer.state.plans), ...Object.values(transfer.state.otherPlans ?? {})].reduce((sum, courses) => sum + courses.length, 0);
 
-// Replace the receiving browser's plan data, including empty values, while keeping its language.
+// Replace the receiving browser's plan data, including empty values, while keeping its language. Stars are
+// replaced only when the link carries some: a link without them (made before they travelled, or by a
+// browser with none) leaves this browser's stars alone.
 export function applyTransfer(transfer: Transfer) {
-  writeSavedState({ term: transfer.state.term, plans: transfer.state.plans, otherPlans: transfer.state.otherPlans ?? {}, showingB: transfer.state.showingB ?? {}, chosen: transfer.state.chosen ?? {}, preferences: transfer.state.preferences });
+  writeSavedState({ term: transfer.state.term, plans: transfer.state.plans, otherPlans: transfer.state.otherPlans ?? {}, showingB: transfer.state.showingB ?? {}, chosen: transfer.state.chosen ?? {}, preferences: transfer.state.preferences, ...(transfer.state.favorites?.length ? { favorites: transfer.state.favorites } : {}) });
   writeTaken(transfer.taken ? { completed: transfer.taken.completed, inProgress: transfer.taken.inProgress, credits: transfer.taken.credits, source: transfer.taken.source } : null);
 }

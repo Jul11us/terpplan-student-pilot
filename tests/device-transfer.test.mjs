@@ -27,6 +27,26 @@ test("a transfer link round-trips the plan and courses taken, without event name
   assert.equal(transferCourseCount(back), 2);
 });
 
+test("starred courses travel in the link; a link without any leaves the other browser's stars alone", async () => {
+  const stars = [{ courseId: "ENEE244", title: "Digital Logic Design" }, { courseId: "CMSC131", title: "Object-Oriented Programming I" }];
+  const back = await decodeTransfer(await encodeTransfer({ ...state, favorites: stars }, null));
+  assert.deepEqual(back.state.favorites, stars);
+  assert.equal("favorites" in (await decodeTransfer(await encodeTransfer(state, null))).state, false);
+
+  const previous = globalThis.window;
+  const values = new Map();
+  globalThis.window = { localStorage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }, dispatchEvent: () => {} };
+  try {
+    writeSavedState({ plans: {}, favorites: [{ courseId: "MATH140", title: "Calculus I" }] });
+    applyTransfer(await decodeTransfer(await encodeTransfer(state, null)));
+    assert.deepEqual(readSavedState().favorites, [{ courseId: "MATH140", title: "Calculus I" }], "an older link has no stars to bring");
+    applyTransfer(back);
+    assert.deepEqual(readSavedState().favorites, stars, "the link's stars replace this browser's, like its plan does");
+  } finally {
+    if (previous === undefined) delete globalThis.window; else globalThis.window = previous;
+  }
+});
+
 test("damaged or foreign links are rejected", async () => {
   const code = await encodeTransfer(state, null);
   assert.equal((await decodeTransfer(code)).taken, null);
