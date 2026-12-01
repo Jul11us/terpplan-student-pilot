@@ -19,3 +19,35 @@ test("cross-listings and credit-only-once courses are read from the course text"
   assert.deepEqual(testudoRelatedCourses(block, "AAAS234"), { crossListed: ["ENGL234"], creditOnlyFor: ["ENGL234", "AASP298L"] });
   assert.deepEqual(testudoRelatedCourses("<div class=\"course-title\">No notes</div>", "AAAS100"), { crossListed: [], creditOnlyFor: [] });
 });
+
+test("a department page gives each course's description, not its requirement lines", async () => {
+  const { testudoDepartmentDescriptions } = await import("../lib/umd.ts");
+  const course = (id, texts) => `<div id="${id}" class="course"> <span class="course-title">X</span> <div class="approved-course-texts-container"> ${texts.map((text) => `<div class="row"> <div class="twelve columns"> <div class="approved-course-text">${text}</div> </div> </div>`).join(" ")} </div> <div class="course-texts-container"> </div> <div class="toggle-sections-link-container"></div> </div>`;
+  const requirements = "<div><div><div><strong>Prerequisite:</strong> Permission of the department. </div><div><strong>Restriction:</strong> Must be in Engineering: Electrical program.</div></div></div>";
+  const page = `<html><body>${[
+    course("ENEE140", [requirements, "Introduction to the programming environment: editing, compiling &amp; UNIX."]),
+    course("ENEE244", [requirements, "The design and analysis of combinational systems.", "Arbitrary radix conversion."]),
+    course("ENEE488", [requirements]),
+    course("ENEE499H", []),
+  ].join("")}</body></html>`;
+  assert.deepEqual(testudoDepartmentDescriptions(page), {
+    // A description that itself starts with "Words:" is still a description.
+    ENEE140: "Introduction to the programming environment: editing, compiling & UNIX.",
+    ENEE244: "The design and analysis of combinational systems. Arbitrary radix conversion.",
+  });
+  assert.deepEqual(testudoDepartmentDescriptions("<html></html>"), {});
+});
+
+test("the saved descriptions are one small file per department, keyed by course id", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const folder = new URL("../public/course-descriptions/", import.meta.url);
+  const files = readdirSync(folder);
+  assert.ok(files.length > 100 && files.every((name) => /^[A-Z]{4}\.json$/.test(name)));
+  const cmsc = JSON.parse(readFileSync(new URL("CMSC.json", folder), "utf8"));
+  assert.match(cmsc.CMSC131, /programming/i);
+  for (const name of files) {
+    const text = readFileSync(new URL(name, folder), "utf8");
+    assert.ok(text.length < 200_000, `${name} stays small enough to fetch for one course`);
+    for (const [courseId, description] of Object.entries(JSON.parse(text))) assert.ok(courseId.startsWith(name.slice(0, 4)) && typeof description === "string" && description.length > 0 && description.length <= 1500, `${name} ${courseId}`);
+  }
+});

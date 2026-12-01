@@ -8,5 +8,7 @@
 //   data/<term>-catalog.json   node --import tsx scripts/add-catalog-details.mjs [term]
 //   lib/course-catalog.ts      the two imports at the top name these catalog files
 //   lib/term-calendar.ts       the term's first and last day of classes and its days off
+// Not checked by a test, and worth running again with a new term (course pages show these):
+//   public/course-descriptions/   node --import tsx scripts/build-course-descriptions.mjs
 export const REGISTRATION_TERM = "202701";
 export const CURRENT_TERM = "202608";

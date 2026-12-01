@@ -146,11 +146,28 @@ function parseTestudoRequirements(html: string) {
     const label = htmlText(match[1] ?? "").replace(/:\s*$/, "");
     return { kind: requirementKind(label), label, text: htmlText(match[2] ?? "") };
   }).filter((item) => item.label && item.text);
-  const description = classTexts(region, "approved-course-text", "div")
-    .filter((text) => !REQUIREMENT_LABELS.some(([pattern]) => pattern.test(text)) && !/^[A-Z][A-Za-z -]+:/.test(text))
+  // A requirement block carries its label in <strong>; the description is the block without one. (Telling them
+  // apart by a leading "Words:" dropped real descriptions such as "Introduction to the programming environment: …".)
+  const description = Array.from(region.matchAll(/<div\b(?=[^>]*\bclass=["'](?:[^"']*\s)?approved-course-text(?:\s[^"']*)?["'])[^>]*>([\s\S]*?)<\/div>/gi), (match) => match[1] ?? "")
+    .filter((inner) => !/<strong\b/i.test(inner))
+    .map(htmlText)
+    .filter((text) => text && !REQUIREMENT_LABELS.some(([pattern]) => pattern.test(text)))
     .join(" ");
   for (const note of classTexts(region, "course-text", "div")) requirements.push({ kind: "other", label: "Note", text: note });
   return { requirements, description: description || null };
+}
+
+// Every course's description on one of Testudo's department pages (/soc/<term>/<DEPT> lists the department's
+// courses, each with the same text block a course's own page has), by course id. Courses without one are left
+// out. scripts/build-course-descriptions.mjs turns these into the files a course's page reads.
+export function testudoDepartmentDescriptions(html: string): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const block of html.split(/<div id="(?=[A-Z]{4}\d{3}[A-Z0-9]*" class="course")/).slice(1)) {
+    const courseId = block.slice(0, block.indexOf('"'));
+    const { description } = parseTestudoRequirements(block);
+    if (description) found[courseId] = description;
+  }
+  return found;
 }
 
 // The courses Testudo ties to one course: other listings of the same class ("Cross-listed with: ENGL234",

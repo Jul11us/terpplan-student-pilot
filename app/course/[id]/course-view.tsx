@@ -2,13 +2,15 @@
 
 // A course's own page. Everything above "Who teaches it" comes from the bundled catalogs and is in the
 // page as served (lib/course-page); the instructors and the course's grades are asked for once it is open,
-// because they need PlanetTerp and this term's sections.
+// because they need PlanetTerp and this term's sections. The catalog description is read from a static file
+// once the page is open too: the text of every course would double the bundled catalogs.
 
 import { useEffect, useState } from "react";
 import { CourseFinder } from "@/app/components/course-finder";
 import { CourseSeatWatch } from "@/app/components/course-seat-watch";
 import { GenEdTags } from "@/app/components/gened-tags";
 import { SiteHeader } from "@/app/components/site-header";
+import { useCourseDescription } from "@/app/components/use-course-description";
 import { useCourseInstructors } from "@/app/components/use-course-instructors";
 import type { CourseInstructor } from "@/lib/course-instructors";
 import type { CoursePage, CourseRef, Unlock } from "@/lib/course-page";
@@ -30,8 +32,10 @@ const copy = {
     lookup: "Look up a course", lookupIntro: "Credits, prerequisites, the courses it unlocks, who teaches it, the grades they give and how fast it fills.",
     notFound: "No course called {id} is listed for Fall 2026 or Spring 2027.",
     offered: "Listed for {terms}", plan: "See sections and seats in the planner →", compare: "Compare its instructors →",
+    copyLink: "Copy link", copied: "✓ Link copied", copyFailed: "Could not copy. The link is in the address bar.",
     save: "☆ Save", saved: "★ Saved", saveHint: "Save this course to come back to it", unsaveHint: "Remove this course from your saved courses",
     savedTitle: "Saved courses", savedIntro: "Kept in this browser, and in your account when you are signed in. Up to {n}.", savedNone: "Nothing saved yet. Open a course and press ☆ Save to keep it here.", remove: "Remove {id}",
+    about: "About this course", aboutSource: "From UMD's course catalog.",
     prereq: "Prerequisites", prereqNone: "The catalog lists no prerequisite course.", prereqNote: "Only courses are shown. Class standing, major restrictions and permission requirements are on Testudo.",
     unlocks: "What it unlocks", unlocksIntro: "Courses that list {id} as a prerequisite.", unlocksNone: "No course in the catalog lists {id} as a prerequisite.",
     needed: "You need {id} for these", option: "{id} is one way into these", optionHint: "another course can stand in for it",
@@ -47,8 +51,10 @@ const copy = {
     lookup: "查课程", lookupIntro: "学分、先修要求、修完能解锁的课、谁教、给分情况，以及好不好抢。",
     notFound: "2026 秋季和 2027 春季的课程目录里没有 {id}。",
     offered: "{terms} 开课", plan: "在排课页看班次和余位 →", compare: "对比任课老师 →",
+    copyLink: "复制链接", copied: "✓ 已复制链接", copyFailed: "没能复制，可以直接复制地址栏里的链接。",
     save: "☆ 收藏", saved: "★ 已收藏", saveHint: "收藏这门课，之后再回来看", unsaveHint: "取消收藏这门课",
     savedTitle: "收藏的课", savedIntro: "保存在这个浏览器里；登录后会跟着账号走。最多 {n} 门。", savedNone: "还没有收藏。打开一门课，点“☆ 收藏”就会存到这里。", remove: "移除 {id}",
+    about: "这门课讲什么", aboutSource: "原文来自 UMD 课程目录（英文）。",
     prereq: "先修要求", prereqNone: "课程目录里没有列出先修课程。", prereqNote: "这里只列课程。年级、专业限制和需要许可这类条件请看 Testudo。",
     unlocks: "修完能解锁什么", unlocksIntro: "把 {id} 列为先修的课程。", unlocksNone: "课程目录里没有课程把 {id} 列为先修。",
     needed: "这些课必须先修 {id}", option: "{id} 是进这些课的途径之一", optionHint: "也可以用别的课代替",
@@ -105,6 +111,7 @@ function People({ people, courseId, language }: { people: CourseInstructor[]; co
 export function CourseView({ course, asked, seatTerm = null }: { course: CoursePage | null; asked: string; seatTerm?: string | null }) {
   const [language, setLanguage] = useState<Language>("en");
   const [favorites, setFavorites] = useState<FavoriteCourse[]>([]);
+  const [copied, setCopied] = useState<"" | "done" | "failed">("");
   useDocumentLanguage(language);
   useEffect(() => {
     const start = window.setTimeout(() => { const saved = readSavedState(); setLanguage(readLanguage(saved)); setFavorites(saved.favorites ?? []); }, 0);
@@ -113,7 +120,16 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
   // Starts from what is stored now, not from what this page read when it opened: another tab may have starred since.
   const star = (item: FavoriteCourse) => { const next = toggleFavorite(readSavedState().favorites ?? [], item); setFavorites(next); writeSavedState({ favorites: next }); };
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
+  // The course's own address, without whatever was added to this visit's (a tracking tag, say).
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + window.location.pathname);
+      setCopied("done");
+      window.setTimeout(() => setCopied((current) => current === "done" ? "" : current), 2000);
+    } catch { setCopied("failed"); }
+  };
   const teaching = useCourseInstructors(course?.id ?? "");
+  const description = useCourseDescription(course?.id ?? "");
   const t = copy[language];
 
   if (!course) return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
@@ -160,7 +176,15 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
         <a href={compareHref(toCompare, course.id)} className="rounded-lg border border-[#536d64] px-4 py-2.5 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.compare}</a>
         <button type="button" onClick={() => star({ courseId: course.id, title: course.title })} aria-pressed={starred} title={starred ? t.unsaveHint : t.saveHint}
           className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${starred ? "border-[#e2c98a] bg-[#fff8e8] text-[#745424]" : "border-[#dedbd3] bg-white text-[#48534f] hover:border-[#a34a39]"}`}>{starred ? t.saved : t.save}</button>
+        <button type="button" onClick={() => void copyLink()} className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${copied === "done" ? "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]" : "border-[#dedbd3] bg-white text-[#48534f] hover:border-[#a34a39]"}`}>{copied === "done" ? t.copied : t.copyLink}</button>
       </div>
+      <p aria-live="polite" className="text-xs text-[#8f4538]">{copied === "failed" ? <span className="mt-2 block">{t.copyFailed}</span> : null}</p>
+
+      {description && <section className="mt-7">
+        <h2 className={HEADING}>{t.about}</h2>
+        <p lang="en" className="mt-2 text-sm leading-6 text-[#3e4945]">{description}</p>
+        <p className="mt-1.5 text-[11px] leading-5 text-[#646c68]">{t.aboutSource}</p>
+      </section>}
 
       <section className="mt-7">
         <h2 className={HEADING}>{t.prereq}</h2>
