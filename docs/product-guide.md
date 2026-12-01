@@ -70,11 +70,13 @@ Search an instructor's name to see matching sections for the selected term, repo
 
 ### Look up a course
 
-Every course in the Fall 2026 and Spring 2027 catalogs has its own page: credits, the terms that list it, Gen Ed categories, prerequisite courses, and how many seats were left in recent semesters. "What it unlocks" reads the prerequisite rules backwards and lists the courses that need this one, separating the ones that require it from the ones where another course can stand in. The instructors teaching it this term and before are shown with their ratings and the average GPA they gave in it. Only prerequisite courses are listed; standing, major restrictions and permission requirements are on Testudo.
+Every course in the Fall 2026 and Spring 2027 catalogs has its own page: credits, the terms that list it, Gen Ed categories, UMD's catalog description where there is one, prerequisite courses, and how many seats were left in recent semesters. "What it unlocks" reads the prerequisite rules backwards and lists the courses that need this one, separating the ones that require it from the ones where another course can stand in. The instructors teaching it this term and before are shown with their ratings and the average GPA they gave in it. Only prerequisite courses are listed; standing, major restrictions and permission requirements are on Testudo.
 
 The search in every page's header goes straight to a course or an instructor: type a course code, part of a course name, or an instructor's name (press `/`, or `Ctrl`/`⌘`+`K`; the planner keeps `/` for its own term search). It covers every course with a page, in either term.
 
-**Save** a course on its page to come back to it. Saved courses are listed on the [course lookup page](https://terpplan.com/course) and in the header search before you type, up to 30.
+**Save** a course on its page to come back to it. Saved courses are listed on the [course lookup page](https://terpplan.com/course), in the header search before you type, and on the planner's first step, where **Add** puts one into the term's plan after checking that the term offers it. Up to 30 are kept.
+
+**Copy link** copies the course's address. Pasted into a chat, the link shows a picture with the course's code, title, credits and terms.
 
 A course listed for the term being registered for also shows the seats open right now and a button to be emailed when a seat opens in any of its sections (up to 20 sections; larger courses are watched section by section in the planner). Signed in, that is one click. Signed out, the planner opens with the sign-in form, and the sections are watched as soon as you sign in.
 
@@ -104,13 +106,13 @@ Background checks are triggered **every 2 minutes by Cloudflare Cron**, independ
 
 Save a registration checklist with course and section numbers, backup choices, and boxes to tick as you register. Enter your registration date and time to see a countdown and export a calendar reminder. Keep the registration-day page beside Testudo; after it has loaded online, its saved list can be reopened offline.
 
-Use **My week** for a daily class list with building map links. Save your chosen schedule, open it online once, and add it to your phone's home screen for offline access. Fresh seats, course searches, and online maps still need a connection.
+Use **My week** for a daily class list with building map links, and a count of the week's courses and credits. Save your chosen schedule, open it online once, and add it to your phone's home screen for offline access. Fresh seats, course searches, and online maps still need a connection.
 
 ### Share, export, or continue on another device
 
-- Share a read-only schedule link; meeting times and seats are refreshed when someone opens it. Shared schedules flag courses that could not be placed.
+- Share a read-only schedule link; meeting times and seats are refreshed when someone opens it. Shared schedules flag courses that could not be placed. If one course cannot be read when the link opens, the rest of the schedule is still shown, with a button to try again.
 - Export class meetings to Apple Calendar, Google Calendar, or Outlook as an `.ics` file, or print your timetable. Calendar exports use UMD's academic calendar and Eastern time; final exams and meetings without usable times are excluded.
-- Sign in with email to sync semester plans, the four-year roadmap, Gen Ed selections and remaining counts, preferences, courses taken, and registration times across devices. If both copies changed, choose which to keep.
+- Sign in with email to sync semester plans, the four-year roadmap, Gen Ed selections and remaining counts, preferences, saved courses, courses taken, and registration times across devices. If both copies changed, choose which to keep.
 - Use a device-transfer link to move your plans without signing in. It includes plan preferences, saved courses and courses taken, so share it only with someone you want to see that information.
 
 ### Find a place to study between classes
@@ -180,6 +182,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+Course descriptions are static files under `public/course-descriptions/`, one per department, written by `node --import tsx scripts/build-course-descriptions.mjs` from Testudo's department pages. Run it again when the registration term changes.
 
 The live app is published through GPT Sites. Pushing this repository does not deploy a Site version or the Cron Worker. This repository has no GitHub Actions workflows; local validation commands remain available, and background seat checks run on Cloudflare Cron.
 
