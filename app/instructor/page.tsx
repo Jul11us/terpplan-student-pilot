@@ -15,6 +15,7 @@ import { formatSeatReadTime } from "@/lib/seat-time";
 import { formatTermName } from "@/lib/seat-trends";
 import { creditsLabel } from "@/lib/plan-credits";
 import { SiteHeader } from "@/app/components/site-header";
+import { REGISTRATION_TERM } from "@/lib/terms";
 
 type Language = "en" | "zh";
 type Payload = {
@@ -76,7 +77,7 @@ export default function InstructorPage() {
     const start = window.setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
       setLanguage(readLanguage());
-      setQuery({ name: (params.get("name") ?? "").trim(), term: /^\d{6}$/.test(params.get("term") ?? "") ? params.get("term")! : "202701", course: params.get("course") ?? "" });
+      setQuery({ name: (params.get("name") ?? "").trim(), term: /^\d{6}$/.test(params.get("term") ?? "") ? params.get("term")! : REGISTRATION_TERM, course: params.get("course") ?? "" });
     }, 0);
     return () => window.clearTimeout(start);
   }, []);

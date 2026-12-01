@@ -1,5 +1,5 @@
 // Builds data/hard-courses.json for the "Hardest courses to get" page (/hard-courses): for every course in the
-// bundled Spring 2027 catalog, how many seats were still open at the end of each recent regular term.
+// bundled catalog of the term being registered for (lib/terms.ts), how many seats were still open at the end of each recent regular term.
 // Run: node --import tsx scripts/build-hard-courses.mjs   (about 10 minutes; rerun once a term)
 // Source: Testudo's multi-course sections page, 25 courses per request. Past terms show the seats left once the
 // term ran (Testudo hides their waitlists), and the current term shows them after add/drop.
@@ -7,11 +7,14 @@
 // small; the ranking itself happens on the page (lib/hard-courses.ts).
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseTestudoSections } from "../lib/umd.ts";
+import { previousRegularTerms } from "../lib/offering-backfill.ts";
+import { REGISTRATION_TERM } from "../lib/terms.ts";
 
-const TERMS = ["202508", "202601", "202608"];
+// The three regular terms before the one being registered for, oldest first.
+const TERMS = previousRegularTerms(REGISTRATION_TERM, 3).reverse();
 const MIN_SEATS = 30;
 const NEARLY_FULL = 0.9;
-const catalog = JSON.parse(readFileSync(new URL("../data/202701-catalog.json", import.meta.url), "utf8"));
+const catalog = JSON.parse(readFileSync(new URL(`../data/${REGISTRATION_TERM}-catalog.json`, import.meta.url), "utf8"));
 const courses = catalog.filter((course) => /^[A-Z]{4}\d{3}[A-Z]?$/.test(course.course_id));
 const titles = new Map(courses.map((course) => [course.course_id, course.name]));
 

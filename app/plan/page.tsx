@@ -51,6 +51,7 @@ import { useTypingPlaceholder } from "@/app/components/typing-placeholder";
 import { GenEdTags } from "@/app/components/gened-tags";
 import { countUse } from "@/lib/usage";
 import { SiteHeader } from "@/app/components/site-header";
+import { REGISTRATION_TERM } from "@/lib/terms";
 
 type Course = { course_id: string; name: string; department?: string; credits?: string; ge?: string[][] };
 type Meeting = { days?: string | null; start_time?: string | null; end_time?: string | null; building?: string | null; room?: string | null };
@@ -300,7 +301,7 @@ export default function Home() {
   const [step, setStep] = useState<"find" | "schedule" | "watch">("find");
   const [pendingDemoScroll, setPendingDemoScroll] = useState(false);
   const showDemoSchedules = () => { setStep("schedule"); setPendingDemoScroll(true); };
-  const [term, setTerm] = useState("202701");
+  const [term, setTerm] = useState(REGISTRATION_TERM);
   const [terms, setTerms] = useState<string[]>([]);
   const [termUnavailable, setTermUnavailable] = useState(false);
   const [query, setQuery] = useState("");
@@ -788,7 +789,7 @@ export default function Home() {
   // Search results with the filters applied, and how many of them are on screen ("Show more" adds 40).
   // The count resets for a new search or a filter change.
   // Seat counts are only offered for the term with live seat data, so "Most open seats" falls back there.
-  const resultSort: ResultSort = chosenSort === "seats" && term !== "202701" ? "match" : chosenSort;
+  const resultSort: ResultSort = chosenSort === "seats" && term !== REGISTRATION_TERM ? "match" : chosenSort;
   const resultsKey = JSON.stringify([term, query.trim().toLowerCase(), resultFilters, resultSort]);
   // The schedule from step 02 for this plan and term (with personal commitments), for "Fits my schedule".
   const fitReference = referenceSchedule?.term === term && referenceSchedule.planKey === planKey(planCourses, term) ? referenceSchedule : null;
@@ -1213,15 +1214,15 @@ export default function Home() {
             </div>}
             {instructorOnly && offerNames && instructorState.key === instructorKey && !instructorResults.length && <p className="mt-3 text-sm text-[#646c68]">{t.noInstructors}</p>}
             {!searching && results.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              {term === "202701" && <button type="button" aria-pressed={resultFilters.openSeats} onClick={() => setResultFilters((current) => ({ ...current, openSeats: !current.openSeats }))} className={`rounded-full border px-3 py-1.5 font-semibold ${resultFilters.openSeats ? "border-[#536d64] bg-[#edf3ef] text-[#273c38]" : "border-[#d9d6ce] text-[#48534f] hover:bg-[#f7f5f0]"}`}>{resultFilters.openSeats ? "✓ " : ""}{t.filterOpen}</button>}
-              {term === "202701" && <button type="button" aria-pressed={Boolean(resultFilters.fitsSchedule && fitReference)} disabled={!fitReference} title={fitReference ? undefined : t.filterFitsNeedPlan} onClick={() => setResultFilters((current) => ({ ...current, fitsSchedule: !current.fitsSchedule }))} className={`rounded-full border px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${resultFilters.fitsSchedule && fitReference ? "border-[#536d64] bg-[#edf3ef] text-[#273c38]" : "border-[#d9d6ce] text-[#48534f] hover:bg-[#f7f5f0]"}`}>{resultFilters.fitsSchedule && fitReference ? "✓ " : ""}{t.filterFits}</button>}
+              {term === REGISTRATION_TERM && <button type="button" aria-pressed={resultFilters.openSeats} onClick={() => setResultFilters((current) => ({ ...current, openSeats: !current.openSeats }))} className={`rounded-full border px-3 py-1.5 font-semibold ${resultFilters.openSeats ? "border-[#536d64] bg-[#edf3ef] text-[#273c38]" : "border-[#d9d6ce] text-[#48534f] hover:bg-[#f7f5f0]"}`}>{resultFilters.openSeats ? "✓ " : ""}{t.filterOpen}</button>}
+              {term === REGISTRATION_TERM && <button type="button" aria-pressed={Boolean(resultFilters.fitsSchedule && fitReference)} disabled={!fitReference} title={fitReference ? undefined : t.filterFitsNeedPlan} onClick={() => setResultFilters((current) => ({ ...current, fitsSchedule: !current.fitsSchedule }))} className={`rounded-full border px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${resultFilters.fitsSchedule && fitReference ? "border-[#536d64] bg-[#edf3ef] text-[#273c38]" : "border-[#d9d6ce] text-[#48534f] hover:bg-[#f7f5f0]"}`}>{resultFilters.fitsSchedule && fitReference ? "✓ " : ""}{t.filterFits}</button>}
               <button type="button" aria-pressed={resultFilters.prereqsMet} disabled={!taken} title={taken ? undefined : t.filterPrereqsNeedTaken} onClick={() => setResultFilters((current) => ({ ...current, prereqsMet: !current.prereqsMet }))} className={`rounded-full border px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${resultFilters.prereqsMet && taken ? "border-[#536d64] bg-[#edf3ef] text-[#273c38]" : "border-[#d9d6ce] text-[#48534f] hover:bg-[#f7f5f0]"}`}>{resultFilters.prereqsMet && taken ? "✓ " : ""}{t.filterPrereqs}</button>
               <label className="inline-flex items-center gap-1.5 text-[#48534f]">{t.filterCredits}<select value={resultFilters.credits} onChange={(event) => setResultFilters((current) => ({ ...current, credits: event.target.value as CreditFilter }))} className="rounded-lg border border-[#d9d6ce] bg-white px-2 py-1 text-xs">{(["any", "1", "2", "3", "4+"] as const).map((value) => <option key={value} value={value}>{value === "any" ? t.filterAny : value}</option>)}</select></label>
-              <label className="inline-flex items-center gap-1.5 text-[#48534f]" title={resultSort === "gpa" ? t.sortGpaHint : undefined}>{t.sortLabel}<select value={resultSort} onChange={(event) => setResultSort(event.target.value as ResultSort)} className="rounded-lg border border-[#d9d6ce] bg-white px-2 py-1 text-xs">{([["match", t.sortMatch], ...(term === "202701" ? [["seats", t.sortSeats]] : []), ["gpa", t.sortGpa], ["credits", t.sortCredits]] as [ResultSort, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label className="inline-flex items-center gap-1.5 text-[#48534f]" title={resultSort === "gpa" ? t.sortGpaHint : undefined}>{t.sortLabel}<select value={resultSort} onChange={(event) => setResultSort(event.target.value as ResultSort)} className="rounded-lg border border-[#d9d6ce] bg-white px-2 py-1 text-xs">{([["match", t.sortMatch], ...(term === REGISTRATION_TERM ? [["seats", t.sortSeats]] : []), ["gpa", t.sortGpa], ["credits", t.sortCredits]] as [ResultSort, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               {resultSort !== "match" && sortPending && <p className="basis-full text-[11px] text-[#646c68]">{t.sortLoading}</p>}
               {resultSort === "gpa" && !sortPending && <p className="basis-full text-[11px] text-[#646c68]">{t.sortGpaHint}</p>}
               {!taken && <p className="basis-full text-[11px] text-[#646c68]">{t.filterPrereqsNeedTaken}</p>}
-              {term === "202701" && !fitReference && <p className="basis-full text-[11px] text-[#646c68]">{t.filterFitsNeedPlan}</p>}
+              {term === REGISTRATION_TERM && !fitReference && <p className="basis-full text-[11px] text-[#646c68]">{t.filterFitsNeedPlan}</p>}
             </div>}
             {(() => {
               // Results with the filters applied; the prerequisite filter needs the student's courses.

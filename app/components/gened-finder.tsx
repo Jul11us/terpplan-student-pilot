@@ -11,6 +11,7 @@ import { activePreferences, preferenceMiss, type ActivePreferences, type Section
 import { creditWarning } from "@/lib/plan-credits";
 import type { ProfessorSummary } from "@/lib/planetterp";
 import type { SavedGenEd } from "@/lib/saved-state";
+import { REGISTRATION_TERM } from "@/lib/terms";
 
 type Language = "en" | "zh";
 type GenEdSection = { section_id?: string; open_seats?: string | number | null; instructors?: string[]; meetings?: MeetingTime[] };
@@ -251,7 +252,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
   };
   const activePrefs = useMemo(() => activePreferences(preferences), [preferences]);
   const prefsOn = followPrefs ? activePrefs : null;
-  const canCheckPrereqs = term === "202701" && Boolean(takenCodes?.length);
+  const canCheckPrereqs = term === REGISTRATION_TERM && Boolean(takenCodes?.length);
   const takenSet = useMemo(() => courseSet(takenCodes ?? []), [takenCodes]);
   // Exactly the courses taken (courseSet also adds base numbers, which would mark other topics of a series taken).
   const takenIds = useMemo(() => new Set((takenCodes ?? []).map((code) => code.trim().toUpperCase())), [takenCodes]);
@@ -569,7 +570,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={lowerLevel} onChange={(event) => setLowerLevel(event.target.checked)} />{t.lowerLevel}</label>
         <label className={`inline-flex items-center gap-2 ${canCheckPrereqs ? "" : "opacity-60"}`}><input type="checkbox" disabled={!canCheckPrereqs} checked={prereqsMet && canCheckPrereqs} onChange={(event) => setPrereqsMet(event.target.checked)} />{t.prereqsMet}</label>
       </div>
-      {!canCheckPrereqs && <p className="mt-1.5 text-[11px] leading-5 text-[#646c68]">{term !== "202701" ? t.prereqsMetNoRules : t.prereqsMetNeedTaken}</p>}
+      {!canCheckPrereqs && <p className="mt-1.5 text-[11px] leading-5 text-[#646c68]">{term !== REGISTRATION_TERM ? t.prereqsMetNoRules : t.prereqsMetNeedTaken}</p>}
       <button type="button" aria-pressed={sortByGpa} onClick={() => setSortByGpa((value) => !value)} className={`mt-2 rounded-lg border px-2.5 py-1.5 font-medium ${sortByGpa ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#d9d6ce] bg-white text-[#273c38]"}`}>{sortByGpa ? t.sortDefault : t.sortGpa}</button>
       {sortByGpa && <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{gpaLoading ? t.gpaLoading : gpaError ? t.gpaError : t.gpaNote}</p>}
     </div>

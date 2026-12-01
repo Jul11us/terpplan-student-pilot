@@ -6,13 +6,15 @@
 import type { SavedState } from "@/lib/saved-state";
 import type { TakenCourses } from "@/lib/taken-courses";
 import { browserLanguage } from "@/lib/language";
+import { REGISTRATION_TERM } from "@/lib/terms";
 
 const FLAG = "terpplan:demo";
 // Set when a sample is set up and cleared the first time the planner reads it, so a sample opens on its
 // ranked schedules instead of the empty "find courses" panel.
 const FRESH = "terpplan:demo-fresh";
 const SUFFIX = ":demo";
-export const DEMO_TERM = "202701";
+// The sample is a plan for the term being registered for.
+export const DEMO_TERM = REGISTRATION_TERM;
 
 // Keys whose data is the student's own; each gets a ":demo" twin while the sample is on.
 const DEMO_KEYS = ["terpplan:v1", "terpplan:taken", "terpplan:audit-needs", "terpplan:my-week", "terpplan:registration-time", "terpplan:registration-day", "terpplan:popularity-sharing"];

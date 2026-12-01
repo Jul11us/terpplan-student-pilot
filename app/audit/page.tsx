@@ -15,6 +15,7 @@ import { writeTakenFromAudit } from "@/lib/taken-courses";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { SiteHeader } from "@/app/components/site-header";
 import { countUse } from "@/lib/usage";
+import { REGISTRATION_TERM } from "@/lib/terms";
 
 type Language = "en" | "zh";
 type CandidateResponse = { candidates?: AuditCandidate[]; totalCandidates?: number; error?: string };
@@ -78,7 +79,7 @@ export default function AuditPage() {
   const [language, setLanguage] = useState<Language>("en");
   useDocumentLanguage(language);
   const t = copy[language];
-  const [term, setTerm] = useState("202701");
+  const [term, setTerm] = useState(REGISTRATION_TERM);
   const [terms, setTerms] = useState<string[]>([]);
   const [audit, setAudit] = useState<AuditResult | null>(null);
   const [selectedId, setSelectedId] = useState("");
@@ -105,7 +106,7 @@ export default function AuditPage() {
       const saved = readSavedState();
       setLanguage(readLanguage(saved));
       if (saved.term) setTerm(saved.term);
-      setPlanIds((saved.plans[saved.term ?? "202701"] ?? []).map((course) => course.courseId));
+      setPlanIds((saved.plans[saved.term ?? REGISTRATION_TERM] ?? []).map((course) => course.courseId));
     }, 0);
     fetch("/api/terms").then(async (response) => await response.json() as { terms?: string[] }).then((payload) => {
       if (Array.isArray(payload.terms)) setTerms(payload.terms);

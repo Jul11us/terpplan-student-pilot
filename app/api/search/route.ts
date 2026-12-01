@@ -1,5 +1,6 @@
 import { courseIdIsValid, DEFAULT_TERM, getCourse, type CatalogItem, umdJson } from "@/lib/umd";
-import spring2027Catalog from "@/data/202701-catalog.json";
+import { registrationCatalog } from "@/lib/course-catalog";
+import { REGISTRATION_TERM } from "@/lib/terms";
 import { BoundedCache } from "@/lib/bounded-cache";
 import { matchCourses } from "@/lib/catalog-match";
 
@@ -20,8 +21,8 @@ export async function GET(request: Request) {
   if (query.length > 120) return Response.json({ error: "Search text is too long." }, { status: 400 });
   if (query.length < 2) return Response.json({ results: [] });
 
-  if (term === "202701") {
-    const results = matchCourses(spring2027Catalog as CatalogItem[], query, MAX_RESULTS).map(summary);
+  if (term === REGISTRATION_TERM) {
+    const results = matchCourses(registrationCatalog, query, MAX_RESULTS).map(summary);
     // The bundled catalog is a snapshot. For a full course code it does not list, ask Testudo directly,
     // so a newly added course is found instead of being reported as "not offered".
     const exactId = compactQuery.toUpperCase();

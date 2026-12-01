@@ -1,12 +1,13 @@
 import { parseGenEdGroups } from "@/lib/gened-categories";
+import { CURRENT_TERM, REGISTRATION_TERM } from "@/lib/terms";
 
 const UMDIO = "https://api.umd.io/v1";
 const TESTUDO = "https://app.testudo.umd.edu/soc";
-const TESTUDO_TERM = "202701";
+// The term being registered for (lib/terms.ts) is the default everywhere a request names none.
+const DEFAULT_TERM = REGISTRATION_TERM;
 // The term in progress is read from Testudo too: umd.io keeps sections' rooms from before they were moved
 // (Fall 2026 UMEI005 0201 and 0301 had their rooms swapped there), and My week needs the real rooms.
-const TESTUDO_TERMS = [TESTUDO_TERM, "202608"];
-const DEFAULT_TERM = TESTUDO_TERM;
+const TESTUDO_TERMS = [REGISTRATION_TERM, CURRENT_TERM];
 
 // Terms read from Testudo pages; other (older) terms come from umd.io.
 export function isTestudoTerm(term: string) {
@@ -40,7 +41,7 @@ export type CatalogItem = {
   course_id: string;
   name: string;
   department?: string;
-  // "3", or a range such as "1–3"; only in the bundled Spring 2027 catalog (scripts/add-catalog-details.mjs).
+  // "3", or a range such as "1–3"; only in the bundled term catalogs (scripts/add-catalog-details.mjs).
   credits?: string;
   // Prerequisite rule as a logic tree (see lib/prereq-check.ts); same catalog, same script.
   pr?: unknown;

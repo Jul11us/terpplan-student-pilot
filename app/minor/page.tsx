@@ -8,6 +8,7 @@ import { AUDIT_HANDOFF_KEY, defaultBlocks, evaluateProgram, MINOR_MAJOR_OVERLAP_
 import { readLanguage, readSavedState, writeSavedState } from "@/lib/saved-state";
 import { SiteHeader } from "@/app/components/site-header";
 import { countUse } from "@/lib/usage";
+import { REGISTRATION_TERM } from "@/lib/terms";
 
 type Language = "en" | "zh";
 type ProgramList = { builtAt: string; minors: Array<{ slug: string; name: string }>; majors: Array<{ slug: string; name: string }> };
@@ -182,7 +183,7 @@ export default function ProgramExplorerPage() {
   const [reading, setReading] = useState(false);
   const [auditError, setAuditError] = useState("");
   const [includePlan, setIncludePlan] = useState(true);
-  const [plan, setPlan] = useState<{ term: string; ids: string[]; all: string[] }>({ term: "202701", ids: [], all: [] });
+  const [plan, setPlan] = useState<{ term: string; ids: string[]; all: string[] }>({ term: REGISTRATION_TERM, ids: [], all: [] });
   const [programData, setProgramData] = useState<ProgramData | null>(null);
   const [programError, setProgramError] = useState("");
   const [majorCodes, setMajorCodes] = useState<{ slug: string; codes: Set<string> } | null>(null);
@@ -194,7 +195,7 @@ export default function ProgramExplorerPage() {
     const restore = window.setTimeout(() => {
       const saved = readSavedState();
       setLanguage(readLanguage(saved));
-      const term = saved.term ?? "202701";
+      const term = saved.term ?? REGISTRATION_TERM;
       setPlan({ term, ids: (saved.plans[term] ?? []).map((course) => course.courseId), all: [...new Set(Object.values(saved.plans).flat().map((course) => course.courseId))] });
       const prefs = readPrefs();
       // ?mode=major opens the double-major view directly.

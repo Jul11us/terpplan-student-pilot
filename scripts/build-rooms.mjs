@@ -10,11 +10,12 @@
 // --live-only: keep data/rooms.json's Testudo part and only redo the 25Live part (seconds instead of minutes).
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseTestudoSections } from "../lib/umd.ts";
+import { CURRENT_TERM } from "../lib/terms.ts";
 import { TERM_CALENDARS } from "../lib/term-calendar.ts";
 import { dayIndexes, minutes } from "../lib/rooms.ts";
 
 const LIVE_ONLY = process.argv.includes("--live-only");
-const TERM = process.argv.slice(2).find((arg) => /^\d{6}$/.test(arg)) ?? "202608";
+const TERM = process.argv.slice(2).find((arg) => /^\d{6}$/.test(arg)) ?? CURRENT_TERM;
 const LIVE = "https://25live.collegenet.com/25live/data/umd/run";
 const SOC = "https://app.testudo.umd.edu/soc";
 

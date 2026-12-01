@@ -1,7 +1,9 @@
 // Adds each course's credits and prerequisite rule to a bundled term catalog (data/<term>-catalog.json), so
 // search results can show credits and the planner can check prerequisites without another request per course.
-// Spring 2027 is the planner's term; Fall 2026 fills in the courses the four-year plan needs that run only in fall.
-// Run: node scripts/add-catalog-details.mjs [term]   (202701 by default; a term without a file starts empty)
+// The term being registered for is the planner's term; the term in progress fills in the courses the four-year
+// plan needs that run only in that season.
+// Run: node --import tsx scripts/add-catalog-details.mjs [term]   (the term being registered for by default,
+//      lib/terms.ts; a term without a file starts empty)
 // Source: Testudo's department pages (one page per department lists every course's credits and notes).
 //   credits  "3", or a range such as "1–3" for variable-credit courses
 //   pr       the prerequisite as a logic tree (see scripts/prerequisites.mjs); left out when the text names
@@ -12,8 +14,9 @@
 // page that the catalog does not have yet (a whole department was once missing: HIST, ENVH) are added.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { prerequisiteTree } from "./prerequisites.mjs";
+import { REGISTRATION_TERM } from "../lib/terms.ts";
 
-const TERM = process.argv[2] ?? "202701";
+const TERM = process.argv[2] ?? REGISTRATION_TERM;
 if (!/^\d{4}(01|05|08|12)$/.test(TERM)) throw new Error(`Not a term code: ${TERM}`);
 const FILE = new URL(`../data/${TERM}-catalog.json`, import.meta.url);
 const catalog = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : [];

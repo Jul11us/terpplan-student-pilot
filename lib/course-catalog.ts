@@ -1,15 +1,21 @@
-// Every course listed in Fall 2026 or Spring 2027, from the two bundled term catalogs
-// (scripts/add-catalog-details.mjs), for planning further ahead than one term. A course takes the newer
-// term's title, credits, Gen Ed codes and prerequisite when that term lists it; `terms` says which terms do.
-// A course the Spring catalog keeps without credits is no longer listed there, so it only counts for Fall.
+// Every course listed in the term in progress or the term being registered for (lib/terms.ts), from the two
+// bundled term catalogs (scripts/add-catalog-details.mjs), for planning further ahead than one term. A course
+// takes the newer term's title, credits, Gen Ed codes and prerequisite when that term lists it; `terms` says
+// which terms do. A course the newer catalog keeps without credits is no longer listed there, so it only
+// counts for the other term.
 
-import fall2026 from "@/data/202608-catalog.json";
-import spring2027 from "@/data/202701-catalog.json";
+// These two files are the catalogs of CURRENT_TERM and REGISTRATION_TERM (tests/terms.test.mjs checks the names).
+import currentTermCatalog from "@/data/202608-catalog.json";
+import registrationTermCatalog from "@/data/202701-catalog.json";
+import { CURRENT_TERM, REGISTRATION_TERM } from "@/lib/terms";
 import type { CatalogItem } from "@/lib/umd";
 
 export type CatalogCourse = CatalogItem & { terms: string[] };
 
-const SOURCES: Array<[string, CatalogItem[]]> = [["202701", spring2027 as CatalogItem[]], ["202608", fall2026 as CatalogItem[]]];
+// The catalog of the term being registered for: course search, credits and prerequisite rules.
+export const registrationCatalog = registrationTermCatalog as CatalogItem[];
+
+const SOURCES: Array<[string, CatalogItem[]]> = [[REGISTRATION_TERM, registrationCatalog], [CURRENT_TERM, currentTermCatalog as CatalogItem[]]];
 
 let merged: { byId: Map<string, CatalogCourse>; list: CatalogCourse[] } | null = null;
 
