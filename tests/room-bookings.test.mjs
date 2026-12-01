@@ -27,11 +27,9 @@ test("25Live reservations become each room's booked times per day, merged where 
     reservation(1, "2026-10-14T10:30:00-04:00", "2026-10-14T11:15:00-04:00"),
     reservation(1, "2026-10-14T17:30:00-04:00", "2026-10-14T19:00:00-04:00"),
     reservation(2, "2026-10-15T22:00:00-04:00", "2026-10-16T01:00:00-04:00"),
-    { reservation_start_dt: "bad", reservation_end_dt: "bad", spaces: { space_id: 3 } },
   ]);
   assert.deepEqual(byDay.get("2026-10-14").get(1), [[600, 675], [1050, 1140]]);
   assert.deepEqual(byDay.get("2026-10-15").get(2), [[1320, 1440]], "ends at midnight");
-  assert.equal(byDay.get("2026-10-14").has(3), false);
   assert.equal(nextDate("2026-10-31"), "2026-11-01");
 });
 
@@ -62,10 +60,30 @@ test("each run reads the 40 rooms read longest ago, for today and tomorrow, keep
 test("a failed 25Live read changes nothing, and stale rows are not served", async () => {
   await assert.rejects(syncRoomBookings(now, async () => new Response("busy", { status: 503 }), [1, 2]));
   assert.equal(database.sqlite.prepare("SELECT COUNT(*) AS n FROM room_booking_days").get().n, 0);
-  await syncRoomBookings(now, async () => Response.json({ space_reservations: {} }), [1, 2]);
+  await syncRoomBookings(now, async () => Response.json({ space_reservations: { engine: "accl", pubdate: "2026-10-14T09:00:00-04:00" } }), [1, 2]);
   assert.equal((await bookingsFor("2026-10-14", new Date(now.getTime() + 60_000))).bookings.size, 2);
   const late = await bookingsFor("2026-10-14", new Date(now.getTime() + 7 * 3_600_000));
   assert.equal(late.bookings.size, 0, "older than six hours: the page falls back to class times");
+});
+
+test("a malformed 25Live success response leaves the previous reservations and their timestamp intact", async () => {
+  const original = reservation(1, "2026-10-14T17:30:00-04:00", "2026-10-14T19:00:00-04:00");
+  await syncRoomBookings(now, async () => Response.json({ space_reservations: { space_reservation: original } }), [1]);
+  const refresh = new Date(now.getTime() + 3 * 3_600_000);
+  const invalidResponses = [
+    { error: "Unavailable" },
+    { space_reservations: {} },
+    { space_reservations: { engine: "accl", pubdate: original.reservation_start_dt, reservations: [original] } },
+    { space_reservations: { space_reservation: "Unavailable" } },
+    { space_reservations: { space_reservation: [original, { ...original, reservation_start_dt: "bad" }] } },
+    { space_reservations: { space_reservation: { ...original, spaces: {} } } },
+  ];
+  for (const payload of invalidResponses) {
+    await assert.rejects(syncRoomBookings(refresh, async () => Response.json(payload), [1]), /25Live returned/);
+  }
+  const snapshot = await bookingsFor("2026-10-14", refresh);
+  assert.deepEqual(snapshot.bookings.get(1), [[1050, 1140]]);
+  assert.equal(snapshot.syncedAt, now.toISOString());
 });
 
 test("a room with today's bookings is judged by them; without, by its weekly classes", () => {

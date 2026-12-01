@@ -40,7 +40,7 @@ beforeEach(() => {
     calls.push(String(input));
     // Skip optional trend tracking in API tests, to count seat-check traffic alone.
     now += 21_000;
-    return String(input).includes("api.resend.com") ? Response.json({ id: "fixture" }) : new Response("");
+    return String(input).includes("api.resend.com") ? Response.json({ id: "fixture" }) : new Response("<div>\n</div>");
   };
 });
 afterEach(() => { Date.now = originalNow; globalThis.fetch = originalFetch; database.sqlite.close(); });
@@ -142,12 +142,33 @@ test("API limits the watch window and course batch, leaving older unchecked rows
 });
 
 test("a fast upstream still cannot exceed the per-run course cap", async () => {
-  globalThis.fetch = async (input) => { calls.push(String(input)); return new Response(""); };
+  globalThis.fetch = async (input) => {
+    calls.push(String(input));
+    return String(input).includes("25live") ? Response.json({ space_reservations: { space_reservation: [] } }) : new Response("<div>\n</div>");
+  };
   for (let i = 0; i < 240; i++) watch(i);
   const body = await (await run(request())).json();
   assert.equal(body.checkedCourses, budget.MAX_COURSES_PER_RUN);
   assert.equal(body.deferredToNextRun, budget.MAX_WATCH_ROWS_PER_RUN - budget.MAX_COURSES_PER_RUN);
   assert.equal(database.sqlite.prepare("SELECT COUNT(*) AS n FROM watches WHERE last_checked_at IS NOT NULL").get().n, budget.MAX_COURSES_PER_RUN);
+});
+
+test("an unrelated HTTP 200 from Testudo preserves the last seat result and fails the background run", async () => {
+  watch(1);
+  const lastGood = "2026-10-07T23:55:00.000Z";
+  database.sqlite.prepare("UPDATE watches SET status = 'ok', last_success_at = ?").run(lastGood);
+  globalThis.fetch = async () => {
+    now += 21_000;
+    return new Response("<html><body>Temporarily unavailable</body></html>");
+  };
+
+  const body = await (await run(request())).json();
+  assert.equal(body.failedCourses, 1);
+  const watchRow = database.sqlite.prepare("SELECT status, open_seats, last_success_at FROM watches").get();
+  assert.equal(watchRow.status, "stale");
+  assert.equal(watchRow.open_seats, 1);
+  assert.equal(watchRow.last_success_at, lastGood);
+  assert.equal(database.sqlite.prepare("SELECT ok FROM background_runs").get().ok, 0);
 });
 
 test("pending emails have a global per-run cap; remaining alerts wait, and deadline stops new sends", async () => {

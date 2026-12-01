@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { POST } from "../app/api/schedules/generate/route.ts";
+import ratingIndex from "../data/professor-ratings.json" with { type: "json" };
 
 const request = (body) => new Request("http://localhost/api/schedules/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const makeSection = (course, number, start, end) => ({ section_id: `${course}-${number}`, open_seats: 4, instructors: [], meetings: [{ days: "Mon", start_time: start, end_time: end }] });
@@ -69,4 +70,46 @@ test("the API integrates diagnostics, anonymous constraints, persisted pins and 
     const missingCourse = await (await POST(request({ ...base, courseIds: [...base.courseIds, "MISS100"], preferences: { excludedDays: ["Mon"] } }))).json();
     assert.deepEqual(missingCourse.repairs, [], "no repair claim when an upstream course is missing");
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test("the GPA deadline keeps finished results, cancels both lookup types and stops the queue", { timeout: 7_000 }, async (t) => {
+  const courseId = "ENGL101";
+  const names = ratingIndex.professors.filter(([, rating]) => rating >= 4.3).slice(0, 8).map(([name]) => name);
+  const sections = names.map((name, index) => ({
+    ...makeSection(courseId, `0${index + 1}01`, "10:00", "10:50"),
+    instructors: [name],
+  }));
+  const gradeCalls = [];
+  const cancelled = [];
+  t.mock.method(globalThis, "fetch", async (input, { signal }) => {
+    const url = new URL(String(input));
+    if (url.hostname === "api.umd.io") {
+      return Response.json(url.pathname.endsWith("/sections") ? sections : [{ course_id: courseId, name: courseId, credits: "3" }]);
+    }
+    assert.equal(url.pathname, "/api/v1/grades");
+    const name = url.searchParams.get("professor");
+    const inCourse = url.searchParams.has("course");
+    gradeCalls.push({ name, signal });
+    if (name === names[0]) return Response.json([{ A: 10 }]);
+    if (name === names[1] && inCourse) return Response.json([]);
+
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(Response.json([{ A: 10 }])), 5_000);
+      signal.addEventListener("abort", () => {
+        clearTimeout(timer);
+        cancelled.push({ name, inCourse });
+        reject(signal.reason);
+      }, { once: true });
+    });
+  });
+
+  const response = await POST(request({ term: "202601", courseIds: [courseId], preferences: { preferGpa: true } }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.ok(body.warnings.some(({ code }) => code === "gpaLookupTimedOut"));
+  assert.ok(body.options.some((option) => option.averageGpa === 4), "completed GPA data still ranks the options");
+  assert.equal(new Set(gradeCalls.map(({ signal }) => signal)).size, 1, "course and fallback lookups share one signal");
+  assert.ok(cancelled.some(({ name, inCourse }) => name === names[1] && !inCourse));
+  assert.ok(cancelled.some(({ inCourse }) => inCourse));
+  assert.ok(!gradeCalls.some(({ name }) => name === names.at(-1)), "queued work did not start after the deadline");
 });

@@ -243,7 +243,7 @@ function parseTestudoCourse(html: string, courseId: string) {
   const courseHtml = html.slice(starts[index].index, starts[index + 1]?.index ?? html.length);
 
   const name = firstClassText(courseHtml, "course-title");
-  if (!name) return null;
+  if (!name) throw new Error("Testudo returned a course without a title.");
   const department = firstClassText(courseHtml, "course-prefix-name") || courseId.slice(0, 4);
   const creditsText = firstClassText(courseHtml, "course-min-credits");
   const credits = creditsText && Number.isFinite(Number(creditsText)) ? Number(creditsText) : null;
@@ -258,15 +258,16 @@ function parseTestudoCourse(html: string, courseId: string) {
   };
 }
 
-// A course's sections in any Testudo term (past ones too), for offering history: [] when the term has no such
-// course. A page that is neither a result nor Testudo's "No courses matched" message is an error, so a layout
-// change is not stored as "not offered".
-export async function getTestudoTermSections(courseId: string, term: string): Promise<UmdSection[]> {
+async function fetchTestudoCourse(courseId: string, term: string) {
   const html = await testudoHtml(`/${encodeURIComponent(term)}/${encodeURIComponent(courseId.slice(0, 4))}/${encodeURIComponent(courseId)}`);
   const detail = parseTestudoCourse(html, courseId);
-  if (detail) return detail.sections;
-  if (/No courses matched/i.test(html) || /\bclass=["']course["']/i.test(html)) return [];
+  if (detail || /No courses matched/i.test(html) || /\bclass=["']course["']/i.test(html)) return detail;
   throw new Error("Testudo returned an unexpected page.");
+}
+
+// A course's sections in any Testudo term (past ones too), for offering history.
+export async function getTestudoTermSections(courseId: string, term: string): Promise<UmdSection[]> {
+  return (await fetchTestudoCourse(courseId, term))?.sections ?? [];
 }
 
 type TestudoCourseDetail = NonNullable<ReturnType<typeof parseTestudoCourse>>;
@@ -277,8 +278,7 @@ async function getTestudoCourse(courseId: string, term: string) {
   const cached = testudoCourseCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.detail;
 
-  const html = await testudoHtml(`/${encodeURIComponent(term)}/${encodeURIComponent(courseId.slice(0, 4))}/${encodeURIComponent(courseId)}`);
-  const detail = parseTestudoCourse(html, courseId);
+  const detail = await fetchTestudoCourse(courseId, term);
   if (detail) {
     if (testudoCourseCache.size >= 100) {
       const oldest = testudoCourseCache.keys().next().value;
@@ -343,11 +343,19 @@ export async function getTestudoSectionsBatch(term: string, courseIds: string[])
   for (let start = 0; start < courseIds.length; start += 25) {
     const ids = courseIds.slice(start, start + 25);
     const html = await testudoHtml(`/${encodeURIComponent(term)}/sections?courseIds=${ids.join(",")}`);
-    const parts = new Map(html.split(/<div id="(?=[A-Z]{4}\d{3}[A-Z]?" class="course-sections")/).slice(1)
-      .map((part) => [part.slice(0, part.indexOf('"')), part] as const));
+    const starts = [...html.matchAll(/<div\b(?=[^>]*\sid=["']([A-Z]{4}\d{3}[A-Z0-9]*)["'])(?=[^>]*\sclass=["']course-sections["'])[^>]*>/gi)];
+    const parts = new Map(starts.map((start, index) => [
+      start[1].toUpperCase(), html.slice(start.index + start[0].length, starts[index + 1]?.index),
+    ] as const));
+    // Testudo sends an empty div when none of the requested courses have sections.
+    if (!ids.some((id) => parts.has(id)) && !/^\s*<div>\s*<\/div>\s*$/i.test(html)) {
+      throw new Error("Testudo returned an unexpected sections page.");
+    }
     for (const id of ids) {
       const part = parts.get(id);
-      result.set(id, part ? parseTestudoSections(part, id) : []);
+      const sections = part === undefined ? [] : parseTestudoSections(part, id);
+      if (part !== undefined && !sections.length) throw new Error("Testudo returned an unreadable section list.");
+      result.set(id, sections);
     }
   }
   return result;

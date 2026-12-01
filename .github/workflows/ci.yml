@@ -34,3 +34,9 @@ jobs:
         run: npx tsc --noEmit --incremental false
       - name: Tests
         run: npm test
+      - name: Build
+        run: npm run build
+      - name: Apply D1 migrations to an empty database
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler d1 migrations apply site-creator-d1 --config dist/server/wrangler.json --local --persist-to "$RUNNER_TEMP/terpplan-d1"

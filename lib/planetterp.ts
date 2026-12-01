@@ -298,13 +298,14 @@ export function averageGpa(rows: unknown[]): { gpa: number; students: number } |
 
 const gradeCache = new BoundedCache<string, { expiresAt: number; value: unknown[] }>(200);
 
-async function fetchGrades(params: Record<string, string>) {
+async function fetchGrades(params: Record<string, string>, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const key = JSON.stringify(params);
   const cached = gradeCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const response = await fetch(API_BASE + "/grades?" + new URLSearchParams(params).toString(), {
     headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(7_000),
+    signal: signal ?? AbortSignal.timeout(7_000),
     cache: "no-store",
   });
   // An unknown professor or course is a 4xx with an error message, which means "no grades".
@@ -319,13 +320,13 @@ async function fetchGrades(params: Record<string, string>) {
   return value;
 }
 
-export async function getProfessorGpa(name: string, courseId: string): Promise<GpaSummary | null> {
+export async function getProfessorGpa(name: string, courseId: string, signal?: AbortSignal): Promise<GpaSummary | null> {
   const professor = name.trim();
   if (!professor || isInstructorTba(professor)) return null;
   try {
-    const inCourse = averageGpa(await fetchGrades({ course: courseId, professor }));
+    const inCourse = averageGpa(await fetchGrades({ course: courseId, professor }, signal));
     if (inCourse) return { ...inCourse, scope: "course" };
-    const overall = averageGpa(await fetchGrades({ professor }));
+    const overall = averageGpa(await fetchGrades({ professor }, signal));
     return overall ? { ...overall, scope: "all" } : null;
   } catch {
     return null;

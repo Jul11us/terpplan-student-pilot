@@ -25,24 +25,51 @@ export function nextDate(date: string) {
   return next.toISOString().slice(0, 10);
 }
 
-type Reservation = { reservation_start_dt?: string; reservation_end_dt?: string; spaces?: { space_id?: number } | Array<{ space_id?: number }> };
+const LOCAL_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d/;
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function reservationRows(body: unknown): unknown[] {
+  const envelope = isObject(body) && !Object.hasOwn(body, "error") ? body.space_reservations : undefined;
+  if (!isObject(envelope) || Object.hasOwn(envelope, "error")) {
+    throw new Error("25Live returned an unexpected reservations response.");
+  }
+  const rows = envelope.space_reservation;
+  if (Array.isArray(rows)) return rows;
+  if (isObject(rows)) return [rows];
+  // On a successful empty response 25Live sends only the envelope metadata.
+  if (rows === undefined && typeof envelope.engine === "string"
+    && typeof envelope.pubdate === "string" && LOCAL_TIMESTAMP.test(envelope.pubdate)
+    && Object.keys(envelope).every((key) => key === "engine" || key === "pubdate")) return [];
+  throw new Error("25Live returned an invalid reservations list.");
+}
 
 // 25Live's reservations -> { "2026-10-14": { 3031: [[540, 590], ...] } }, times as written (Eastern), merged
 // where they overlap. A booking running past midnight ends at midnight.
-export function bookingsByDay(rows: Reservation[]) {
+export function bookingsByDay(rows: unknown[]) {
   const result = new Map<string, Map<number, Array<[number, number]>>>();
   const minute = (stamp: string) => Number(stamp.slice(11, 13)) * 60 + Number(stamp.slice(14, 16));
   for (const row of rows) {
-    const start = row.reservation_start_dt ?? "", end = row.reservation_end_dt ?? "";
-    const spaces = Array.isArray(row.spaces) ? row.spaces : row.spaces ? [row.spaces] : [];
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(start) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(end)) continue;
+    if (!isObject(row)) throw new Error("25Live returned an invalid reservation.");
+    const { reservation_start_dt: start, reservation_end_dt: end } = row;
+    if (typeof start !== "string" || typeof end !== "string" || !LOCAL_TIMESTAMP.test(start) || !LOCAL_TIMESTAMP.test(end)) {
+      throw new Error("25Live returned an invalid reservation time.");
+    }
+    const spaces = Array.isArray(row.spaces) ? row.spaces : [row.spaces];
+    if (!spaces.length) throw new Error("25Live returned a reservation without a room.");
     const day = start.slice(0, 10);
     const from = minute(start), to = end.slice(0, 10) === day ? minute(end) : 24 * 60;
-    if (to <= from) continue;
+    if (end.slice(0, 10) < day || to < from) throw new Error("25Live returned an invalid reservation interval.");
     for (const space of spaces) {
-      if (typeof space.space_id !== "number") continue;
+      const id = isObject(space) ? space.space_id : undefined;
+      if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
+        throw new Error("25Live returned an invalid room ID.");
+      }
+      if (to === from) continue;
       const byRoom = result.get(day) ?? new Map<number, Array<[number, number]>>();
-      byRoom.set(space.space_id, [...(byRoom.get(space.space_id) ?? []), [from, to]]);
+      byRoom.set(id, [...(byRoom.get(id) ?? []), [from, to]]);
       result.set(day, byRoom);
     }
   }
@@ -71,9 +98,7 @@ export async function syncRoomBookings(now = new Date(), fetcher: typeof fetch =
     headers: { "User-Agent": "TerpPlan empty-room finder (terpplan.com)" }, signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`25Live returned ${response.status}`);
-  const body = await response.json() as { space_reservations?: { space_reservation?: Reservation | Reservation[] } };
-  const list = body.space_reservations?.space_reservation ?? [];
-  const byDay = bookingsByDay(Array.isArray(list) ? list : [list]);
+  const byDay = bookingsByDay(reservationRows(await response.json()));
   const at = now.toISOString();
   await env.DB.batch([
     ...[today, tomorrow].flatMap((day) => due.map((id) => env.DB!.prepare("INSERT OR REPLACE INTO room_booking_days (space_id, day, slots, synced_at) VALUES (?, ?, ?, ?)")

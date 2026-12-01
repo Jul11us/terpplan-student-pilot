@@ -167,10 +167,14 @@ function meetingSummary(section: ScheduledSection, language: Language) {
   return lines.length ? lines : [language === "zh" ? "时间待定" : "Time TBA"];
 }
 
+export function gpaTimeoutText(language: Language) {
+  return language === "zh" ? "部分 GPA 数据查询超时，本次排序只使用已取得的数据。" : "Some GPA lookups timed out. These results use the GPA data available so far.";
+}
+
 export function SectionSwap({ section, language, request, disabled, forceOpen, onApply }: { section: ScheduledSection; language: Language; request: Record<string, unknown>; disabled: boolean; forceOpen: boolean; onApply: (option: ScheduleOption) => void }) {
   const zh = language === "zh";
   const [open, setOpen] = useState(forceOpen);
-  const [result, setResult] = useState<{ current: ScheduleOption; options: ScheduleOption[]; total: number } | null>(null);
+  const [result, setResult] = useState<{ current: ScheduleOption; options: ScheduleOption[]; total: number; warnings?: { code: string }[] } | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
   const controller = useRef<AbortController | null>(null);
@@ -183,7 +187,7 @@ export function SectionSwap({ section, language, request, disabled, forceOpen, o
       const response = await fetch("/api/schedules/generate", { method: "POST", headers: { "content-type": "application/json" }, signal: abort.signal,
         body: JSON.stringify({ ...request, mode: "alternatives", replaceCourseId: section.course_id }) });
       if (!response.ok) throw new Error("Changed schedule");
-      const payload = await response.json() as { current: ScheduleOption; options: ScheduleOption[]; total: number };
+      const payload: NonNullable<typeof result> = await response.json();
       if (!abort.signal.aborted) setResult(payload);
     } catch { if (!abort.signal.aborted) setError(true); }
     finally { if (!abort.signal.aborted) setLoading(false); }
@@ -193,6 +197,7 @@ export function SectionSwap({ section, language, request, disabled, forceOpen, o
     {open && <div className="mt-3 space-y-3">
       <p className="text-xs leading-5 text-[#646c68]">{zh ? "只替换这门课，其他课程的班号保持原样。备选班次符合当前筛选、个人日程和课间缓冲；替换后会保存为指定班次。" : "Replace this course while keeping every other section. Alternatives respect your filters, commitments and buffer. The replacement becomes your required section."}</p>
       {error && <p role="alert" className="text-xs text-[#8c352c]">{zh ? "无法刷新备选班次，或课表数据已变化。请重新生成课表后再试。" : "Alternatives could not be refreshed or the schedule changed. Regenerate your schedule and try again."}</p>}
+      {result?.warnings?.some(({ code }) => code === "gpaLookupTimedOut") && <p role="status" className="text-xs text-[#745424]">{gpaTimeoutText(language)}</p>}
       {result?.options.length === 0 && <p role="status" className="text-xs text-[#745424]">{zh ? "没有找到兼容的其他班次。可返回找课调整教师或排除班次，或放宽时间限制。" : "No other compatible section was found. Review instructor/section filters or relax time constraints."}</p>}
       {result?.options.map((option) => {
         const candidate = option.selectedSections.find((item) => item.course_id === section.course_id)!;

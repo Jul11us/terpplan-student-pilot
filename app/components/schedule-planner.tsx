@@ -27,7 +27,7 @@ import { weekFromSections, writeMyWeek } from "@/lib/my-week";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
 import type { ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair } from "@/lib/planner";
-import { PersonalSchedule, repairText, ScheduleRecovery, SectionSwap } from "@/app/components/schedule-tools";
+import { gpaTimeoutText, PersonalSchedule, repairText, ScheduleRecovery, SectionSwap } from "@/app/components/schedule-tools";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
 import { PrintSchedule, printHint } from "@/app/components/print-sheet";
@@ -297,6 +297,7 @@ function seatText(value: string | number | null | undefined, t: (typeof copy)[La
 }
 
 function warningText(warning: PlanWarning, language: Language) {
+  if (warning.code === "gpaLookupTimedOut") return gpaTimeoutText(language);
   const course = warning.courseId ?? "";
   const count = warning.count ?? 0;
   if (language === "zh") {

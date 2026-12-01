@@ -10,6 +10,7 @@ registerHooks({ resolve(specifier, context, next) {
 } });
 const { getDb } = await import("../db/index.ts");
 const { checkWatchGroups, groupByCourse } = await import("../lib/seat-check.ts");
+const { getCourseSectionsSnapshot, getTestudoSectionsBatch } = await import("../lib/umd.ts");
 
 let database;
 beforeEach(() => { database = testDatabase(); globalThis.__batchEnv.DB = database; });
@@ -57,4 +58,24 @@ test("a course missing from the batch page is marked failed like a course with n
   const results = await checkWatchGroups(getDb(), groups(), Infinity, async (term, ids) => new Map([[ids[0], [section(ids[0], "0101", 0)]]]));
   assert.deepEqual(results.map((result) => result.ok), [true, true]);
   assert.deepEqual(rows().map((row) => [row[0], row[2]]), [["ENGL101-0101", "ok"], ["ENGL102-0101", "failed"]]);
+});
+
+test("only recognized Testudo fragments count as a successful empty batch", async (t) => {
+  let html = "<div>\n\t</div>";
+  t.mock.method(globalThis, "fetch", async () => new Response(html));
+  const ids = ["CMSC131", "CMSC999ZZ"];
+  assert.deepEqual([...await getTestudoSectionsBatch("202701", ids)], ids.map((id) => [id, []]));
+
+  html = '<div><div class="course-sections" id="CMSC131"><div class="section"><input name="sectionId" value="0101"></div></div></div>';
+  const batch = await getTestudoSectionsBatch("202701", ids);
+  assert.equal(batch.get("CMSC131")[0].section_id, "CMSC131-0101");
+  assert.deepEqual(batch.get("CMSC999ZZ"), []);
+
+  html = '<div id="CMSC131" class="course-sections"><p>Unexpected format</p></div>';
+  await assert.rejects(getTestudoSectionsBatch("202701", ids), /unreadable section list/);
+
+  html = '<div id="CMSC131" class="course"><p>Unexpected format</p></div>';
+  await assert.rejects(getCourseSectionsSnapshot("CMSC131", "202701"), /course without a title/);
+  html = "<p>No courses matched your search filters above.</p>";
+  assert.deepEqual(await getCourseSectionsSnapshot("CMSC131", "202701"), { sections: [], seatCheckedAt: null });
 });

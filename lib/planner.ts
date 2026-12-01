@@ -110,7 +110,7 @@ export type PlanWarning =
   | { code: "pinnedSectionPreferenceConflict"; courseId: string; sectionId: string }
   | { code: "sectionsSkipped"; courseId: string; count: number }
   | { code: "ratingsLimited"; count: number }
-  | { code: "someCoursesOmitted" | "noConflictFree" | "searchLimit" | "allOptionsFull" | "tbaTimes" };
+  | { code: "someCoursesOmitted" | "noConflictFree" | "searchLimit" | "allOptionsFull" | "tbaTimes" | "gpaLookupTimedOut" };
 
 export type PlannerResult = {
   options: ScheduleOption[];

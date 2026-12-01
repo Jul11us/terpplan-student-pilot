@@ -2,11 +2,12 @@ import { generateOptions, replacementOptions, type PlanCourse, type PlanPreferen
 import { anonymousBusyBlocks, validBusyBlocks, validBuffer } from "@/lib/personal-schedule";
 import { CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
 import { getProfessorGpa, getProfessorSummaries, normalizeProfessorName } from "@/lib/planetterp";
+import { courseIdIsValid, DEFAULT_TERM, getCourse, sectionId as normalizedSectionId } from "@/lib/umd";
+import { readJsonObject, sameOriginMutation } from "@/lib/request-security";
 
 // GPA lookups (one or two PlanetTerp requests each) for the "prefer higher GPA" preference.
 const MAX_GPA_LOOKUPS = 40;
-import { courseIdIsValid, DEFAULT_TERM, getCourse, sectionId as normalizedSectionId } from "@/lib/umd";
-import { readJsonObject, sameOriginMutation } from "@/lib/request-security";
+const GPA_LOOKUP_BUDGET_MS = 2_500;
 
 function creditsValue(value: unknown) {
   const parsed = Number(value);
@@ -155,21 +156,23 @@ export async function POST(request: Request) {
     const pairs = courses.flatMap((course) => [...new Set(course.sections.flatMap((section) => section.instructors ?? []))]
       .flatMap((name) => { const rating = professorRatings[normalizeProfessorName(name)]; return rating?.matched ? [{ course, key: normalizeProfessorName(name), name: rating.name }] : []; }))
       .slice(0, MAX_GPA_LOOKUPS);
+    const budget = AbortSignal.timeout(GPA_LOOKUP_BUDGET_MS);
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(6, pairs.length) }, async () => {
-      while (next < pairs.length) {
+      while (!budget.aborted && next < pairs.length) {
         const pair = pairs[next++];
-        const gpa = await getProfessorGpa(pair.name, pair.course.course_id);
-        if (gpa) pair.course.instructorGpa = { ...pair.course.instructorGpa, [pair.key]: gpa.gpa };
+        const gpa = await getProfessorGpa(pair.name, pair.course.course_id, budget);
+        if (gpa && !budget.aborted) pair.course.instructorGpa = { ...pair.course.instructorGpa, [pair.key]: gpa.gpa };
       }
     }));
+    if (budget.aborted) warnings.push({ code: "gpaLookupTimedOut" });
   }
   const limitedRatings = Object.values(professorRatings).filter((rating) => rating.status === "limited").length;
   if (limitedRatings) warnings.push({ code: "ratingsLimited", count: limitedRatings });
   if (body.mode === "alternatives") {
     if (courses.length !== courseIds.length) return Response.json({ error: "Some courses could not be refreshed. Generate the schedule again.", code: "scheduleChanged" }, { status: 409 });
     try {
-      return Response.json({ term, ...replacementOptions(courses, professorRatings, preferences, body.selectedSectionIds as string[], body.replaceCourseId as string) });
+      return Response.json({ term, ...replacementOptions(courses, professorRatings, preferences, body.selectedSectionIds as string[], body.replaceCourseId as string), warnings });
     } catch {
       return Response.json({ error: "The selected schedule changed or a section is no longer available. Generate it again.", code: "scheduleChanged" }, { status: 409 });
     }
