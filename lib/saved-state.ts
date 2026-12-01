@@ -10,6 +10,7 @@ import { storageKey } from "@/lib/demo";
 import { browserLanguage } from "@/lib/language";
 import { markLocalChange } from "@/lib/sync-meta";
 import { parseRoadmap, type SavedRoadmap } from "@/lib/roadmap";
+import { parseFavorites, type FavoriteCourse } from "@/lib/favorites";
 
 export const STORAGE_KEY = "terpplan:v1";
 
@@ -66,6 +67,8 @@ export type SavedState = {
   genEd?: SavedGenEd;
   // The four-year plan (lib/roadmap.ts).
   roadmap?: SavedRoadmap;
+  // Courses starred on their own pages (lib/favorites.ts), newest first. Not tied to a term.
+  favorites?: FavoriteCourse[];
 };
 
 const strings = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -157,6 +160,7 @@ export function parseSavedState(value: unknown): SavedState {
     : {};
   const savedGenEd = genEd(parsed.genEd);
   const roadmap = parseRoadmap(parsed.roadmap);
+  const favorites = parseFavorites(parsed.favorites);
   return {
     language: parsed.language === "zh" || parsed.language === "en" ? parsed.language : undefined,
     term: typeof parsed.term === "string" && /^\d{6}$/.test(parsed.term) ? parsed.term : undefined,
@@ -167,6 +171,7 @@ export function parseSavedState(value: unknown): SavedState {
     preferences: preferences(parsed.preferences),
     ...(savedGenEd ? { genEd: savedGenEd } : {}),
     ...(roadmap ? { roadmap } : {}),
+    ...(favorites.length ? { favorites } : {}),
   };
 }
 

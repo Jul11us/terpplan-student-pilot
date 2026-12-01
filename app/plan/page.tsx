@@ -23,6 +23,7 @@ import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
 import type { SeatSummary } from "@/lib/seat-summary";
 import { filterResults, filtersActive, NO_FILTERS, sortResults, type CreditFilter, type ResultFilters, type ResultSort } from "@/lib/result-filters";
 import SchedulePlanner from "@/app/components/schedule-planner";
+import { MAX_WATCH_SECTIONS, parseWatchHandoff, watchableSections } from "@/lib/course-watch";
 import SeatEmailToggle from "@/app/components/seat-email-toggle";
 import { WatchPreview } from "@/app/components/watch-preview";
 import { ALERT_GAP_MINUTES, SEAT_CHECK_MINUTES } from "@/lib/seat-cadence";
@@ -373,6 +374,8 @@ export default function Home() {
   const [transferCopied, setTransferCopied] = useState(false);
   // A course named in the link (/?course=CMSC131, from the instructor page), opened once the page is restored.
   const linkedCourseRef = useRef("");
+  // That link also asked to watch every section of the course (from the course's own page, signed out).
+  const linkedWatchRef = useRef(false);
   const termRef = useRef("");
   const applyingOtherTabRef = useRef(false);
   const [watches, setWatches] = useState<Watch[]>([]);
@@ -493,9 +496,20 @@ export default function Home() {
         setStep("schedule");
         window.history.replaceState(null, "", window.location.pathname + window.location.hash);
       }
+      // "Manage seat alerts" on a course's page opens the watch list.
+      if (new URLSearchParams(window.location.search).get("step") === "watch") {
+        setStep("watch");
+        window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+      }
       const linked = (new URLSearchParams(window.location.search).get("course") ?? "").trim().toUpperCase();
       if (/^[A-Z]{4}\d{3}[A-Z0-9]*$/.test(linked)) {
         linkedCourseRef.current = linked;
+        const handoff = parseWatchHandoff(window.location.search);
+        if (handoff) {
+          linkedWatchRef.current = true;
+          // The course's page read the seats of that term, so the course is opened in it.
+          if (handoff.term && handoff.term !== saved.term) { switchTerm(handoff.term); saved.term = handoff.term; }
+        }
         window.history.replaceState(null, "", window.location.pathname + window.location.hash);
       }
       setRestored(true);
@@ -590,7 +604,25 @@ export default function Home() {
   };
 
 
-  const openCourse = async (course: Course) => {
+  // Watches sections of one course in one request. Signed out, they are remembered and watched right after
+  // the student signs in. `toList` moves on to the watch list (step 03), where the sign-in form is.
+  const watchSections = async (courseId: string, ids: string[], watchTerm = term, toList = false) => {
+    setError("");
+    try {
+      const response = await fetch("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ courseId, term: watchTerm, sectionIds: ids }) });
+      const payload = await response.json() as ApiError;
+      if (response.status === 401) {
+        setAuthenticated(false); setAuthProvider(null);
+        setPendingWatches((current) => [...current, ...ids.filter((id) => !current.some((item) => item.sectionId === id && item.term === watchTerm)).map((id) => ({ term: watchTerm, courseId, sectionId: id }))]);
+        if (toList) setStep("watch");
+        return;
+      }
+      if (!response.ok) throw new Error(payload.code === "watchLimit" ? t.watchLimit : payload.error || t.error);
+      setMessage("watched"); if (toList) setStep("watch"); countUse("alert"); await loadWatches();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t.error); }
+  };
+
+  const openCourse = async (course: Course, watchAll = false) => {
     const courseRequestKey = term + "|" + course.course_id;
     activeCourseRef.current = courseRequestKey;
     setSelected(course); setSections([]); setCourseSeatCheckedAt(null); setCourseCredits(null); setCourseInfo(null); setLoadingDetail(true); setError(""); setMessage(""); setProfessorRatings({});
@@ -617,6 +649,11 @@ export default function Home() {
       setMinCredits((current) => ({ ...current, [courseRequestKey]: minimumCredits(payload.course?.requirements) }));
       setCourseInfo({ requirements: Array.isArray(payload.course?.requirements) ? payload.course.requirements : [], description: payload.course?.description ?? null, genEd: Array.isArray(payload.course?.genEdGroups) ? payload.course.genEdGroups : [] });
       setSections([...(payload.sections ?? [])].sort((a: Section, b: Section) => sectionId(a, course.course_id).localeCompare(sectionId(b, course.course_id), "en", { numeric: true })));
+      if (watchAll) {
+        // Asked for on the course's page: watch every section, or (signed out) remember them and show the sign-in.
+        const ids = watchableSections(course.course_id, (payload.sections ?? []).map((section: Section) => ({ id: sectionId(section, course.course_id) })));
+        if (ids.length && ids.length <= MAX_WATCH_SECTIONS) void watchSections(course.course_id, ids, term, true);
+      }
       const names = [...new Set((payload.sections ?? []).flatMap((section: Section) => section.instructors ?? []))];
       // Reopening a course that is already in the plan restores the instructors picked for it.
       const kept = planCoursesRef.current.find((item) => item.courseId === course.course_id)?.instructors;
@@ -654,7 +691,7 @@ export default function Home() {
 
   // A course code clicked inside a prerequisite or restriction: search it in this term and open it if offered.
   // If it is not offered, the current course stays open and the search list shows the "not offered this term" note.
-  const jumpToCourse = async (courseId: string) => {
+  const jumpToCourse = async (courseId: string, watchAll = false) => {
     setFindMode("search");
     setQuery(courseId);
     window.setTimeout(() => document.getElementById("course-search")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
@@ -662,7 +699,7 @@ export default function Home() {
       const response = await fetch(`/api/search?q=${encodeURIComponent(courseId)}&term=${encodeURIComponent(term)}`);
       const payload = await response.json() as SearchPayload;
       const match = (payload.results ?? []).find((item) => item.course_id === courseId);
-      if (match) void openCourse(match);
+      if (match) void openCourse(match, watchAll);
     } catch {
       // The search effect still runs for the new query and shows its own error.
     }
@@ -671,7 +708,9 @@ export default function Home() {
     if (!restored || !linkedCourseRef.current) return;
     const courseId = linkedCourseRef.current;
     linkedCourseRef.current = "";
-    void jumpToCourse(courseId);
+    const watchAll = linkedWatchRef.current;
+    linkedWatchRef.current = false;
+    void jumpToCourse(courseId, watchAll);
     // Runs once, when the page is restored; jumpToCourse is recreated every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restored]);
@@ -929,44 +968,13 @@ export default function Home() {
     if (courses.length) countUse("course");
   };
 
-  const addWatch = async (course: Course, section: Section) => {
-    setError("");
-    try {
-      const response = await fetch("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ courseId: course.course_id, term, sectionId: sectionId(section, course.course_id) }) });
-      const payload = await response.json() as ApiError;
-      if (response.status === 401) { setAuthenticated(false); setAuthProvider(null); setStep("watch"); return; }
-      if (!response.ok) throw new Error(payload.code === "watchLimit" ? t.watchLimit : payload.error || t.error);
-      setMessage("watched"); setStep("watch"); countUse("alert"); await loadWatches();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t.error); }
-  };
+  const addWatch = (course: Course, section: Section) => watchSections(course.course_id, [sectionId(section, course.course_id)], term, true);
 
   // "Any section opens": every listed section of the course (after the instructor choice) in one request.
-  const addWatchAll = async (course: Course, list: Section[]) => {
-    setError("");
-    try {
-      const response = await fetch("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ courseId: course.course_id, term, sectionIds: list.map((section) => sectionId(section, course.course_id)) }) });
-      const payload = await response.json() as ApiError;
-      if (response.status === 401) { setAuthenticated(false); setAuthProvider(null); setStep("watch"); return; }
-      if (!response.ok) throw new Error(payload.code === "watchLimit" ? t.watchLimit : payload.error || t.error);
-      setMessage("watched"); setStep("watch"); countUse("alert"); await loadWatches();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t.error); }
-  };
+  const addWatchAll = (course: Course, list: Section[]) => watchSections(course.course_id, list.map((section) => sectionId(section, course.course_id)), term, true);
 
   // A section from "Which sections to watch". Signed out, it waits until the student signs in below.
-  const watchChosen = async (courseId: string, id: string, watchTerm = term) => {
-    setError("");
-    try {
-      const response = await fetch("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ courseId, term: watchTerm, sectionId: id }) });
-      const payload = await response.json() as ApiError;
-      if (response.status === 401) {
-        setAuthenticated(false); setAuthProvider(null);
-        setPendingWatches((current) => current.some((item) => item.sectionId === id && item.term === watchTerm) ? current : [...current, { term: watchTerm, courseId, sectionId: id }]);
-        return;
-      }
-      if (!response.ok) throw new Error(payload.code === "watchLimit" ? t.watchLimit : payload.error || t.error);
-      setMessage("watched"); countUse("alert"); await loadWatches();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t.error); }
-  };
+  const watchChosen = (courseId: string, id: string, watchTerm = term) => watchSections(courseId, [id], watchTerm);
 
   const makeTransferLink = async () => {
     setTransferCopied(false);
@@ -1040,7 +1048,17 @@ export default function Home() {
       setAuthenticated(true); setAuthProvider("email"); setEmailCode(""); countUse("signin");
       const waiting = pendingWatches;
       setPendingWatches([]);
-      for (const item of waiting) await watchChosen(item.courseId, item.sectionId, item.term);
+      // One request per course and term, as many sections as a request takes at a time.
+      const groups = new Map<string, { term: string; courseId: string; ids: string[] }>();
+      for (const item of waiting) {
+        const key = item.term + "|" + item.courseId;
+        const group = groups.get(key) ?? { term: item.term, courseId: item.courseId, ids: [] };
+        group.ids.push(item.sectionId);
+        groups.set(key, group);
+      }
+      for (const group of groups.values()) {
+        for (let start = 0; start < group.ids.length; start += MAX_WATCH_SECTIONS) await watchSections(group.courseId, group.ids.slice(start, start + MAX_WATCH_SECTIONS), group.term);
+      }
       await loadWatches();
     } catch (cause) { setError(cause instanceof Error ? cause.message : t.wrongCode); }
     finally { setAuthBusy(false); }
@@ -1334,7 +1352,7 @@ export default function Home() {
             watchedIds={new Set(watches.filter((watch) => watch.term === term).map((watch) => watch.sectionId))}
             pendingIds={pendingWatches.filter((item) => item.term === term).map((item) => item.sectionId)}
             onWatch={(courseId, id) => void watchChosen(courseId, id)} />}
-          {authenticated === false && <div className="mt-6 rounded-xl border border-[#e3dfd6] bg-white p-5"><p className="text-sm font-medium">{t.signIn}</p><label className="mt-4 grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.email}<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" /></label>{codeSent && <label className="mt-3 grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.emailCode}<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm tracking-[.2em] text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" /></label>}<label className="mt-3 flex items-start gap-2.5 rounded-lg bg-[#f6f4ef] px-3 py-2.5 text-xs leading-5 text-[#48534f]"><input type="checkbox" checked={alertsOptIn} onChange={(event) => setAlertsOptIn(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#273c38]" /><span><span className="font-semibold text-[#273c38]">{t.alertsOptIn}</span><span className="block text-[11px] text-[#646c68]">{t.alertsOptInNote}</span></span></label><p className="mt-2 text-xs leading-5 text-[#646c68]">{t.emailPrivacy}</p><div className="mt-4 flex flex-wrap gap-2">{!codeSent ? <button onClick={() => void requestEmailCode()} disabled={authBusy || !email.trim()} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{authBusy ? t.loading : t.sendCode}</button> : <><button onClick={() => void verifyEmailCode()} disabled={authBusy || emailCode.length !== 6} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{authBusy ? t.loading : t.verifyCode}</button><button onClick={() => void requestEmailCode()} disabled={authBusy || resendWait > 0} className="rounded-lg border border-[#dedbd3] px-4 py-2.5 text-sm font-medium text-[#5d6561] disabled:opacity-50">{resendWait > 0 ? t.resendIn.replace("{s}", String(resendWait)) : t.resendCode}</button></>}</div>{codeSent && <p className="mt-2 text-xs leading-5 text-[#745424]">{t.codeSpam}</p>}</div>}
+          {authenticated === false && <div className="mt-6 rounded-xl border border-[#e3dfd6] bg-white p-5"><p className="text-sm font-medium">{t.signIn}</p>{pendingWatches.length > 0 && <p role="status" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">{language === "en" ? "Right after you sign in, TerpPlan starts watching: " : "登录后会自动开始关注："}{[...new Set(pendingWatches.map((item) => item.courseId))].map((courseId) => { const count = pendingWatches.filter((item) => item.courseId === courseId).length; return language === "en" ? `${courseId} (${count} section${count === 1 ? "" : "s"})` : `${courseId}（${count} 个班）`; }).join(language === "en" ? ", " : "、")}</p>}<label className="mt-4 grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.email}<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" /></label>{codeSent && <label className="mt-3 grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.emailCode}<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm tracking-[.2em] text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" /></label>}<label className="mt-3 flex items-start gap-2.5 rounded-lg bg-[#f6f4ef] px-3 py-2.5 text-xs leading-5 text-[#48534f]"><input type="checkbox" checked={alertsOptIn} onChange={(event) => setAlertsOptIn(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#273c38]" /><span><span className="font-semibold text-[#273c38]">{t.alertsOptIn}</span><span className="block text-[11px] text-[#646c68]">{t.alertsOptInNote}</span></span></label><p className="mt-2 text-xs leading-5 text-[#646c68]">{t.emailPrivacy}</p><div className="mt-4 flex flex-wrap gap-2">{!codeSent ? <button onClick={() => void requestEmailCode()} disabled={authBusy || !email.trim()} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{authBusy ? t.loading : t.sendCode}</button> : <><button onClick={() => void verifyEmailCode()} disabled={authBusy || emailCode.length !== 6} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{authBusy ? t.loading : t.verifyCode}</button><button onClick={() => void requestEmailCode()} disabled={authBusy || resendWait > 0} className="rounded-lg border border-[#dedbd3] px-4 py-2.5 text-sm font-medium text-[#5d6561] disabled:opacity-50">{resendWait > 0 ? t.resendIn.replace("{s}", String(resendWait)) : t.resendCode}</button></>}</div>{codeSent && <p className="mt-2 text-xs leading-5 text-[#745424]">{t.codeSpam}</p>}</div>}
           {authenticated === true && authProvider === "email" && <div className="mt-6 flex items-center justify-between rounded-xl border border-[#e3dfd6] bg-white px-4 py-3"><span className="text-xs text-[#5d6561]">{t.emailSignedIn}<span className="mt-0.5 block text-[11px] text-[#646c68]">{t.syncNote} <button type="button" onClick={() => void deleteSynced()} className="font-medium text-[#8b5148] underline underline-offset-2">{t.syncDelete}</button></span></span><span className="flex shrink-0 flex-col items-end gap-1"><button onClick={() => void signOutEmail()} className="text-xs font-medium text-[#8b5148] hover:underline">{t.signOut}</button><button type="button" onClick={() => void signOutAndClear()} className="text-[11px] text-[#646c68] hover:underline">{t.signOutClear}</button></span></div>}
           {authenticated === true && authProvider === "email" && <SeatEmailToggle language={language} defaultEmail={email} watchCount={watches.length} />}
           {authenticated !== false && !watches.length && <p className="mt-6 rounded-xl bg-[#f2f0eb] p-5 text-sm text-[#646c68]">{t.emptyWatches}</p>}{alerts.length > 0 && <div role="status" className="mt-5 rounded-xl border border-[#bdd4c1] bg-[#edf6ef] p-4 text-sm font-semibold text-[#315c43]">{language === "en" ? "Seats opened: " : "发现空位："}{alerts.join(", ")}</div>}

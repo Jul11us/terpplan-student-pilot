@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SiteSearch } from "@/app/components/site-search";
 import { openFeedback } from "@/lib/feedback";
 
 type Language = "en" | "zh";
@@ -21,7 +22,7 @@ const LINKS: Array<{ page: SitePage; href: string; label: Record<Language, strin
 
 const LINK_CLASS = "inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-1.5 hover:bg-[#eeece6] hover:text-[#a34a39] sm:px-2";
 
-// The same header on every page: the logo (home), every tool, feedback and the language switch. A page can
+// The same header on every page: the logo (home), every tool, feedback, search and the language switch. A page can
 // add its own buttons before the language switch (the planner's About, the home page's Start).
 export function SiteHeader({ language, onLanguage, current, wide = false, actions }: {
   language: Language;
@@ -42,6 +43,7 @@ export function SiteHeader({ language, onLanguage, current, wide = false, action
         <button type="button" onClick={() => openFeedback({ kind: "idea" })} className={LINK_CLASS}>{language === "en" ? "Feedback" : "反馈"}</button>
       </nav>
       <div className="flex items-center gap-2">
+        <SiteSearch language={language} slash={current !== "plan"} />
         {actions}
         <button type="button" onClick={onLanguage} className="min-h-8 whitespace-nowrap rounded-lg border border-[#dcd9d0] px-3 text-xs font-medium hover:bg-white">{language === "en" ? "中文" : "English"}</button>
       </div>

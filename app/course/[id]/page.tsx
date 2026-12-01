@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { coursePage } from "@/lib/course-page";
+import { DEFAULT_TERM } from "@/lib/umd";
 import { CourseView } from "./course-view";
 
 type Params = { params: Promise<{ id: string }> };
@@ -22,5 +23,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function CoursePage({ params }: Params) {
   const id = decodeURIComponent((await params).id);
-  return <CourseView course={coursePage(id)} asked={id.slice(0, 20)} />;
+  const course = coursePage(id);
+  // Live seats and the seat watch are for the term being registered for, when it lists the course.
+  return <CourseView course={course} asked={id.slice(0, 20)} seatTerm={course?.terms.includes(DEFAULT_TERM) ? DEFAULT_TERM : null} />;
 }

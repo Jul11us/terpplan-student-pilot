@@ -71,6 +71,12 @@ Search an instructor's name to see matching sections for the selected term, repo
 
 Every course in the Fall 2026 and Spring 2027 catalogs has its own page: credits, the terms that list it, Gen Ed categories, prerequisite courses, and how many seats were left in recent semesters. "What it unlocks" reads the prerequisite rules backwards and lists the courses that need this one, separating the ones that require it from the ones where another course can stand in. The instructors teaching it this term and before are shown with their ratings and the average GPA they gave in it. Only prerequisite courses are listed; standing, major restrictions and permission requirements are on Testudo.
 
+The search in every page's header goes straight to a course or an instructor: type a course code, part of a course name, or an instructor's name (press `/`, or `Ctrl`/`⌘`+`K`; the planner keeps `/` for its own term search). It covers every course with a page, in either term.
+
+**Save** a course on its page to come back to it. Saved courses are listed on the [course lookup page](https://terpplan.com/course) and in the header search before you type, up to 30.
+
+A course listed for the term being registered for also shows the seats open right now and a button to be emailed when a seat opens in any of its sections (up to 20 sections; larger courses are watched section by section in the planner). Signed in, that is one click. Signed out, the planner opens with the sign-in form, and the sections are watched as soon as you sign in.
+
 ### Compare instructors
 
 Choosing between sections of the same course? Put two to four instructors side by side to compare PlanetTerp ratings, average GPA, the share of As, withdrawal rates, grade distributions, and the themes reviews keep mentioning. Start from the course: type its code or name to see who teaches it this term, best rated first, and who taught it before, each with their rating and the average GPA they gave in that course. Add them in one step; the grades are then limited to that course for a like-for-like comparison. You can also add an instructor by name.
@@ -119,11 +125,11 @@ In Now mode, general-purpose classrooms also use today's UMD 25Live bookings, in
 | Degree-audit PDF and full extracted text | Read in your browser; neither is uploaded or retained. Selected course codes or Gen Ed categories may be sent for course lookups. |
 | Roadmap audit summary | The roadmap saves a limited summary of unfinished requirement names, needs, course codes, and Gen Ed categories in this browser. It does not sync to your account and can be cleared from the audit-check section. |
 | Minor / double-major progress | Calculated in your browser from the catalog snapshot. Optional planner account sync is separate. |
-| Plans and preferences | Saved in this browser. Email sign-in enables account sync, including the roadmap, Gen Ed choices, personal commitments **and their names**, course codes taken, and registration times. Synced data is stored under a hashed account ID; you can delete the account copy while signed in. |
+| Plans and preferences | Saved in this browser. Email sign-in enables account sync, including the roadmap, Gen Ed choices, saved courses, personal commitments **and their names**, course codes taken, and registration times. Synced data is stored under a hashed account ID; you can delete the account copy while signed in. |
 | Scheduling requests | Send course codes, section/instructor filters, preferences, and unnamed commitment identifiers and time intervals to the server. Personal event names are excluded from these requests. |
 | Email address | Used for sign-in codes; saved for seat emails only when you turn them on. Alerts can be disabled in the planner or through an alert email. |
 | Schedule sharing and calendar export | Personal commitments, email, and seat watches are excluded. Anyone with a shared schedule link can view it. |
-| Device-transfer links | Include semester plans, preferences, and courses taken, with personal event names removed. The four-year roadmap, Gen Ed selections, and audit summary are not included. Anyone with the link can read the included information. |
+| Device-transfer links | Include semester plans, preferences, and courses taken, with personal event names removed. The four-year roadmap, Gen Ed selections, saved courses, and audit summary are not included. Anyone with the link can read the included information. |
 
 The sample plan does not sync to your account. Clearing this browser and deleting a synced account copy are separate actions; another signed-in device can upload its copy again.
 
@@ -142,6 +148,7 @@ Course and seat information comes from UMD/Testudo and UMD.io; instructor rating
 - **四年规划与专业要求**：按秋、春、冬、夏安排 4–6 年课程，记录 AP／转学分，检查学分、Gen Ed 和先修顺序，参考近期秋／春开课规律。支持 CS 普通方向及四个专业方向、其他专业的 catalog 表格和审计未完成要求核对；候选课可直接加入学期；排课器支持的当前／未来学期可继续转入排课，保留已有课程和班号，最多 10 门。也可打印英文规划。成绩、GPA、许可等条件仍需与审计和 advisor 确认。
 - **Gen Ed 组合**：按各类别剩余门数和 Diversity 已修情况寻找紧凑的课程组合，可结合已有方案、班次时间与排课偏好，比较替代课后批量加入。考虑类别重叠与交叉列名；结果依据所选学期、可用班次和筛选条件，在限定搜索范围内生成。
 - **找教师**：按姓名查看所选学期的班次、余位、PlanetTerp 评分与历史平均 GPA，再到排课器比较。课程依据教师的 PlanetTerp 历史，新教授的课程可能没有收录。
+- **全站搜索、课程页与收藏**：页头的搜索框输入课号、课名或老师名字，直接打开对应页面。课程页列出学分、先修要求、修完能解锁的课、任课老师和往年余位；可以收藏课程（最多 30 门），本学期开的课还能一键关注全部班次的空位（最多 20 个班）。
 - **选课难度与学期负担**：参考近期仍接近满员的课程、开课历史、学分和每日上课时长；历史 GPA 只用于粗略负担提示，不代表你的成绩或学习时长。
 - **余位与邮件提醒**：登录后关注单个班次或一组班次，选择是否开启邮件。后台由 Cloudflare Cron 每 2 分钟触发一次，每轮最多检查 200 行关注 / 100 个课程组；积压、源数据和邮件延迟都可能使实际提醒更晚。每位学生的邮件通常至少间隔 10 分钟，期间仍有余位的班次合并发送。收到开位链接后，可在排课器里核对是否适合当前课表。
 - **选课当天与离线查看**：保存课程号、班号、备选和勾选清单，设置选课倒计时与日历提醒。“My week”和已加载的选课清单可离线打开；新余位与在线地图仍需联网。

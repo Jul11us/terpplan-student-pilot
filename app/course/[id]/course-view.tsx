@@ -6,16 +6,18 @@
 
 import { useEffect, useState } from "react";
 import { CourseFinder } from "@/app/components/course-finder";
+import { CourseSeatWatch } from "@/app/components/course-seat-watch";
 import { GenEdTags } from "@/app/components/gened-tags";
 import { SiteHeader } from "@/app/components/site-header";
 import { useCourseInstructors } from "@/app/components/use-course-instructors";
 import type { CourseInstructor } from "@/lib/course-instructors";
 import type { CoursePage, CourseRef, Unlock } from "@/lib/course-page";
 import { useDocumentLanguage } from "@/lib/document-language";
+import { MAX_FAVORITES, isFavorite, toggleFavorite, type FavoriteCourse } from "@/lib/favorites";
 import { creditsLabel } from "@/lib/plan-credits";
 import { describeRequirement, type PrereqLabels } from "@/lib/prereq-check";
 import { MAX_COMPARE, compareHref } from "@/lib/professor-compare";
-import { readLanguage, writeSavedState } from "@/lib/saved-state";
+import { readLanguage, readSavedState, writeSavedState } from "@/lib/saved-state";
 import { formatTermName } from "@/lib/seat-trends";
 
 type Language = "en" | "zh";
@@ -28,6 +30,8 @@ const copy = {
     lookup: "Look up a course", lookupIntro: "Credits, prerequisites, the courses it unlocks, who teaches it, the grades they give and how fast it fills.",
     notFound: "No course called {id} is listed for Fall 2026 or Spring 2027.",
     offered: "Listed for {terms}", plan: "See sections and seats in the planner →", compare: "Compare its instructors →",
+    save: "☆ Save", saved: "★ Saved", saveHint: "Save this course to come back to it", unsaveHint: "Remove this course from your saved courses",
+    savedTitle: "Saved courses", savedIntro: "Kept in this browser, and in your account when you are signed in. Up to {n}.", savedNone: "Nothing saved yet. Open a course and press ☆ Save to keep it here.", remove: "Remove {id}",
     prereq: "Prerequisites", prereqNone: "The catalog lists no prerequisite course.", prereqNote: "Only courses are shown. Class standing, major restrictions and permission requirements are on Testudo.",
     unlocks: "What it unlocks", unlocksIntro: "Courses that list {id} as a prerequisite.", unlocksNone: "No course in the catalog lists {id} as a prerequisite.",
     needed: "You need {id} for these", option: "{id} is one way into these", optionHint: "another course can stand in for it",
@@ -43,6 +47,8 @@ const copy = {
     lookup: "查课程", lookupIntro: "学分、先修要求、修完能解锁的课、谁教、给分情况，以及好不好抢。",
     notFound: "2026 秋季和 2027 春季的课程目录里没有 {id}。",
     offered: "{terms} 开课", plan: "在排课页看班次和余位 →", compare: "对比任课老师 →",
+    save: "☆ 收藏", saved: "★ 已收藏", saveHint: "收藏这门课，之后再回来看", unsaveHint: "取消收藏这门课",
+    savedTitle: "收藏的课", savedIntro: "保存在这个浏览器里；登录后会跟着账号走。最多 {n} 门。", savedNone: "还没有收藏。打开一门课，点“☆ 收藏”就会存到这里。", remove: "移除 {id}",
     prereq: "先修要求", prereqNone: "课程目录里没有列出先修课程。", prereqNote: "这里只列课程。年级、专业限制和需要许可这类条件请看 Testudo。",
     unlocks: "修完能解锁什么", unlocksIntro: "把 {id} 列为先修的课程。", unlocksNone: "课程目录里没有课程把 {id} 列为先修。",
     needed: "这些课必须先修 {id}", option: "{id} 是进这些课的途径之一", optionHint: "也可以用别的课代替",
@@ -96,13 +102,16 @@ function People({ people, courseId, language }: { people: CourseInstructor[]; co
   </li>)}</ul>;
 }
 
-export function CourseView({ course, asked }: { course: CoursePage | null; asked: string }) {
+export function CourseView({ course, asked, seatTerm = null }: { course: CoursePage | null; asked: string; seatTerm?: string | null }) {
   const [language, setLanguage] = useState<Language>("en");
+  const [favorites, setFavorites] = useState<FavoriteCourse[]>([]);
   useDocumentLanguage(language);
   useEffect(() => {
-    const start = window.setTimeout(() => setLanguage(readLanguage()), 0);
+    const start = window.setTimeout(() => { const saved = readSavedState(); setLanguage(readLanguage(saved)); setFavorites(saved.favorites ?? []); }, 0);
     return () => window.clearTimeout(start);
   }, []);
+  // Starts from what is stored now, not from what this page read when it opened: another tab may have starred since.
+  const star = (item: FavoriteCourse) => { const next = toggleFavorite(readSavedState().favorites ?? [], item); setFavorites(next); writeSavedState({ favorites: next }); };
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
   const teaching = useCourseInstructors(course?.id ?? "");
   const t = copy[language];
@@ -114,6 +123,16 @@ export function CourseView({ course, asked }: { course: CoursePage | null; asked
       <p className="mt-2 text-sm leading-6 text-[#5d6561]">{t.lookupIntro}</p>
       {asked && <p role="alert" className="mt-4 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">{t.notFound.replace("{id}", asked.toUpperCase())}</p>}
       <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5"><CourseFinder language={language} /></section>
+      <section className="mt-7">
+        <h2 className={HEADING}>{t.savedTitle}</h2>
+        {favorites.length
+          ? <><p className="mt-1.5 text-xs text-[#646c68]">{t.savedIntro.replace("{n}", String(MAX_FAVORITES))}</p>
+            <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{favorites.map((item) => <li key={item.courseId} className="flex items-center gap-2 pr-2">
+              <a href={`/course/${item.courseId}`} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 px-4 py-2 text-sm text-[#273c38] hover:text-[#a34a39]"><span className="font-semibold">{item.courseId}</span><span className="min-w-0 flex-1 text-[#48534f]">{item.title}</span></a>
+              <button type="button" onClick={() => star(item)} aria-label={t.remove.replace("{id}", item.courseId)} title={t.remove.replace("{id}", item.courseId)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm text-[#646c68] hover:bg-[#f1efe9] hover:text-[#8f4538]">✕</button>
+            </li>)}</ul></>
+          : <p className="mt-2 text-sm text-[#48534f]">{t.savedNone}</p>}
+      </section>
     </div>
   </main>;
 
@@ -124,6 +143,7 @@ export function CourseView({ course, asked }: { course: CoursePage | null; asked
   const term = teaching && teaching !== "failed" ? formatTermName(teaching.term, language) : "";
   // The comparison opens on this term's instructors when there are any, otherwise on the most recent ones.
   const toCompare = (now.length ? now : before).slice(0, MAX_COMPARE).map((person) => person.name);
+  const starred = isFavorite(favorites, course.id);
 
   return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
     <SiteHeader language={language} onLanguage={switchLanguage} />
@@ -138,6 +158,8 @@ export function CourseView({ course, asked }: { course: CoursePage | null; asked
       <div className="mt-4 flex flex-wrap gap-2">
         <a href={`/plan?course=${course.id}`} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1d2d2a]">{t.plan}</a>
         <a href={compareHref(toCompare, course.id)} className="rounded-lg border border-[#536d64] px-4 py-2.5 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.compare}</a>
+        <button type="button" onClick={() => star({ courseId: course.id, title: course.title })} aria-pressed={starred} title={starred ? t.unsaveHint : t.saveHint}
+          className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${starred ? "border-[#e2c98a] bg-[#fff8e8] text-[#745424]" : "border-[#dedbd3] bg-white text-[#48534f] hover:border-[#a34a39]"}`}>{starred ? t.saved : t.save}</button>
       </div>
 
       <section className="mt-7">
@@ -160,14 +182,15 @@ export function CourseView({ course, asked }: { course: CoursePage | null; asked
           : <p className="mt-2 text-sm text-[#48534f]">{named(t.unlocksNone)}</p>}
       </section>
 
-      {course.seats.length > 0 && <section className="mt-7">
+      {(course.seats.length > 0 || seatTerm) && <section className="mt-7">
         <h2 className={HEADING}>{t.seats}</h2>
-        <p className="mt-1.5 text-xs text-[#646c68]">{t.seatsIntro}</p>
+        {seatTerm && <CourseSeatWatch courseId={course.id} term={seatTerm} language={language} />}
+        {course.seats.length > 0 && <><p className="mt-3 text-xs text-[#646c68]">{t.seatsIntro}</p>
         <ul className="mt-2 flex flex-wrap gap-2">{course.seats.map((reading) => <li key={reading.term} className={`rounded-xl border px-3 py-2 text-xs ${reading.full ? "border-[#e6cfc8] bg-[#f9efec] text-[#8f4538]" : "border-[#e7e4dc] bg-white text-[#48534f]"}`}>
           <span className="block font-semibold">{formatTermName(reading.term, language)}{reading.full ? ` · ${t.full}` : ""}</span>
           <span className="tabular-nums">{t.left.replace("{open}", String(reading.open)).replace("{seats}", String(reading.seats))}</span>
         </li>)}</ul>
-        <a href="/hard-courses" className="mt-2 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{t.hardest}</a>
+        <a href="/hard-courses" className="mt-2 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{t.hardest}</a></>}
       </section>}
 
       <section className="mt-7" aria-live="polite">
