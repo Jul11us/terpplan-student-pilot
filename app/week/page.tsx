@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
 import Link from "next/link";
 import { buildingFor, mapsUrl } from "@/lib/campus-walk";
-import { applyWeekChanges, classesOn, compareWeek, dayOf, pickWeekTerm, readMyWeeks, weekFromSections, weekSections, WEEK_DAYS, writeMyWeek, type MyWeeks, type UnscheduledKind, type WeekChange, type WeekClass } from "@/lib/my-week";
+import { applyWeekChanges, classesOn, compareWeek, dayOf, pickWeekTerm, readMyWeeks, weekCredits, weekFromSections, weekSections, WEEK_DAYS, writeMyWeek, type MyWeeks, type UnscheduledKind, type WeekChange, type WeekClass } from "@/lib/my-week";
 import { roomLabel } from "@/lib/room";
 import type { MeetingTime } from "@/lib/meeting-time";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
@@ -25,6 +25,8 @@ const copy = {
     title: "My week", plan: "Plan courses", today: "Today", week: "This week", noClasses: "No classes",
     now: "In class now", next: "Next class", inMinutes: "in {n} min", doneToday: "No more classes today.", freeToday: "No classes today.",
     map: "Map", saved: "{term} · saved {date}", terms: "Saved terms",
+    load: (courses: number, credits: number) => `${courses} ${courses === 1 ? "course" : "courses"} · ${credits} ${credits === 1 ? "credit" : "credits"}`, loadCourses: (courses: number) => `${courses} ${courses === 1 ? "course" : "courses"}`,
+    loadPartial: "not counting {ids}", credits: (n: number) => `${n} cr`, courses: "Courses this term",
     notStarted: "{term} starts on {date}. These are the classes you saved for it.", notStartedUndated: "{term} has not started yet. These are the classes you saved for it.", ended: "{term} has ended.",
     empty: "No week saved yet. Import your schedule from Testudo, or build one in TerpPlan and tap “Use as my week” under the timetable.", emptyImport: "Import from Testudo", emptyButton: "Build a schedule",
     unscheduled: "Outside the timetable:", asyncTime: "Online · no fixed time", tbaTime: "Time to be announced", unknownTime: "Online or time to be announced",
@@ -40,6 +42,8 @@ const copy = {
     title: "我的一周", plan: "规划课程", today: "今天", week: "本周课表", noClasses: "没有课",
     now: "正在上课", next: "下一节课", inMinutes: "{n} 分钟后", doneToday: "今天的课都上完了。", freeToday: "今天没有课。",
     map: "地图", saved: "{term} · 保存于 {date}", terms: "已保存的学期",
+    load: (courses: number, credits: number) => `${courses} 门课 · ${credits} 学分`, loadCourses: (courses: number) => `${courses} 门课`,
+    loadPartial: "未计入 {ids}", credits: (n: number) => `${n} 学分`, courses: "这学期的课",
     notStarted: "{term}{date}开课，下面是你为这学期保存的课。", notStartedUndated: "{term}还没开始，下面是你为这学期保存的课。", ended: "{term}已经结束。",
     empty: "还没有保存课表。可以从 Testudo 导入你的课表，或者在 TerpPlan 排好课后点课表下面的“设为我的一周”。", emptyImport: "从 Testudo 导入", emptyButton: "去排课",
     unscheduled: "未排入时间格的课程：", asyncTime: "线上 · 无固定时间", tbaTime: "时间待公布", unknownTime: "线上课程或时间待定",
@@ -111,6 +115,8 @@ export default function MyWeekPage() {
   const [now, setNow] = useState(() => new Date());
   const [changes, setChanges] = useState<WeekChange[]>([]);
   const [justUpdated, setJustUpdated] = useState(false);
+  // Credits read while checking the sections, for a week saved without them (by term and course).
+  const [lookedUp, setLookedUp] = useState<Record<string, number>>({});
   // A device that has synced with an account before keeps My week in step with it here too.
   const [syncing, setSyncing] = useState(false);
   const week = weeks === undefined ? undefined : weeks[selected] ?? null;
@@ -135,8 +141,10 @@ export default function MyWeekPage() {
       try {
         const response = await fetch(`/api/course?id=${encodeURIComponent(courseId)}&term=${encodeURIComponent(week.term)}`);
         if (!response.ok) return [];
-        const payload = await response.json() as { course?: { name?: string }; sections?: Array<{ section_id?: string; number?: string; meetings?: (MeetingTime & { classtype?: string | null })[] }> };
+        const payload = await response.json() as { course?: { name?: string; credits?: unknown }; sections?: Array<{ section_id?: string; number?: string; meetings?: (MeetingTime & { classtype?: string | null })[] }> };
         if (!Array.isArray(payload.sections)) return [];
+        const credits = Number(payload.course?.credits);
+        if (!cancelled && Number.isFinite(credits) && credits > 0) setLookedUp((current) => current[`${week.term}:${courseId}`] === credits ? current : { ...current, [`${week.term}:${courseId}`]: credits });
         const listed = payload.sections;
         return sections.filter((item) => item.courseId === courseId).map(({ sectionId, courseTitle }) => {
           const match = listed.find((section) => (section.section_id ?? `${courseId}-${section.number}`) === sectionId);
@@ -179,6 +187,7 @@ export default function MyWeekPage() {
   const shownDays = WEEK_DAYS.filter((day) => (day !== "Sat" && day !== "Sun") || (week && classesOn(week, day).length));
   const savedDate = week?.savedAt ? new Date(week.savedAt).toLocaleDateString(language === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric" }) : "";
   const savedTerms = Object.keys(weeks ?? {}).sort();
+  const load = week ? weekCredits(week, Object.fromEntries(Object.entries(lookedUp).filter(([key]) => key.startsWith(week.term + ":")).map(([key, credits]) => [key.slice(week.term.length + 1), credits]))) : null;
 
   return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
     <SiteHeader language={language} onLanguage={switchLanguage} current="week" />
@@ -188,6 +197,11 @@ export default function MyWeekPage() {
       {savedTerms.length > 1 && <div role="group" aria-label={t.terms} className="mt-3 flex flex-wrap gap-2">{savedTerms.map((term) => <button key={term} type="button" aria-pressed={term === selected} onClick={() => chooseTerm(term)}
         className={`min-h-8 rounded-full border px-3 text-xs font-semibold ${term === selected ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#d9d6ce] bg-white text-[#48534f] hover:bg-[#f7f5f0]"}`}>{termName(term)}</button>)}</div>}
       {week && <p className="mt-2 text-xs text-[#5d6561]">{t.saved.replace("{term}", termName(week.term)).replace("{date}", savedDate)}</p>}
+      {/* What the week adds up to. A course whose credits are not known (saved before they were kept, and offline) is named, not counted as 0. */}
+      {load && load.courses.length > 0 && <section aria-label={t.courses} className="mt-3">
+        <p className="text-sm font-semibold text-[#24312d]">{load.total > 0 ? t.load(load.courses.length, load.total) : t.loadCourses(load.courses.length)}{load.total > 0 && load.unknown.length > 0 && <span className="ml-1.5 text-xs font-normal text-[#646c68]">({t.loadPartial.replace("{ids}", load.unknown.join(language === "zh" ? "、" : ", "))})</span>}</p>
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">{load.courses.map((course) => <li key={course.courseId}><a href={`/course/${course.courseId}`} className="inline-flex items-baseline gap-1.5 rounded-lg border border-[#e3e0d8] bg-white px-2 py-1 text-xs hover:border-[#a34a39]"><span className="font-semibold text-[#273c38]">{course.courseId}</span>{course.credits !== null && <span className="text-[#646c68]">{t.credits(course.credits)}</span>}</a></li>)}</ul>
+      </section>}
       {week === null && <div className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5"><p className="text-sm leading-6 text-[#48534f]">{t.empty}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/plan#import" className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white">{t.emptyImport}</Link><Link href="/plan" className="rounded-lg border border-[#536d64] bg-white px-3 py-2 text-xs font-semibold text-[#273c38]">{t.emptyButton}</Link></div></div>}
       {week && changes.length > 0 && <section role="status" className="mt-5 rounded-2xl border border-[#ead8b5] bg-[#fff8e8] p-4 text-[#745424]">
         <h2 className="text-sm font-semibold">⚠ {t.changesTitle}</h2>

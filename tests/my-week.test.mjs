@@ -181,3 +181,24 @@ test("repeated updates and duplicate section input do not duplicate timed rows o
   assert.deepEqual(twice, once);
   assert.deepEqual(twice.unscheduled, ["PSYC100-0401"]);
 });
+
+test("a week keeps each course's credits and adds them up, naming a course it has none for", async () => {
+  const { weekCredits } = await import("../lib/my-week.ts");
+  const meeting = { days: "MWF", start_time: "10:00am", end_time: "10:50am", classtype: "Lecture", building: "IRB", room: "0324" };
+  const week = weekFromSections([
+    { course_id: "CMSC131", course_title: "OOP I", section_id: "CMSC131-0101", credits: 4, meetings: [meeting] },
+    { course_id: "MATH140", course_title: "Calculus I", section_id: "MATH140-0211", credits: 4, meetings: [{ ...meeting, start_time: "11:00am", end_time: "11:50am" }] },
+    { course_id: "ENGL101", course_title: "Academic Writing", section_id: "ENGL101-0301", credits: null, meetings: [{ ...meeting, days: "TuTh", start_time: "2:00pm", end_time: "3:15pm" }] },
+  ], "202701", "Spring 2027");
+  assert.deepEqual(weekCredits(week), { courses: [{ courseId: "CMSC131", credits: 4 }, { courseId: "ENGL101", credits: null }, { courseId: "MATH140", credits: 4 }], total: 8, unknown: ["ENGL101"] });
+  // Looked up while online, for a week saved without them.
+  assert.deepEqual(weekCredits(week, { ENGL101: 3, CMSC131: 99 }).total, 11, "a saved value is kept over a looked-up one");
+  assert.deepEqual(weekCredits(week, { ENGL101: 3 }).unknown, []);
+  // Credits survive storage and an update of the week; anything that is not a sensible number is dropped.
+  const stored = parseMyWeek(JSON.parse(JSON.stringify(week)));
+  assert.equal(weekCredits(stored).total, 8);
+  assert.equal(weekCredits(applyWeekChanges(stored, [])).total, 8);
+  const odd = parseMyWeek({ ...JSON.parse(JSON.stringify(week)), sections: week.sections.map((section) => ({ ...section, credits: section.courseId === "CMSC131" ? "4" : -2 })) });
+  assert.deepEqual(weekCredits(odd).unknown, ["CMSC131", "ENGL101", "MATH140"]);
+  assert.equal("credits" in weekSections(odd)[0], false);
+});

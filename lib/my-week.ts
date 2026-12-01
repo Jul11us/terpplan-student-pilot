@@ -28,6 +28,8 @@ export type WeekSection = {
   sectionId: string;
   // Older saved weeks combined asynchronous work and TBA into one list, so their exact state is unknown.
   unscheduled: UnscheduledKind[];
+  // The course's credits when they were known at saving (weeks saved before this, or imported, have none).
+  credits?: number;
 };
 
 export type MyWeek = {
@@ -41,14 +43,16 @@ export type MyWeek = {
   sections?: WeekSection[];
 };
 
-type SectionLike = { course_id: string; course_title: string; section_id: string; meetings?: (MeetingTime & { classtype?: string | null })[] | null };
+type SectionLike = { course_id: string; course_title: string; section_id: string; credits?: number | null; meetings?: (MeetingTime & { classtype?: string | null })[] | null };
+
+const validCredits = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 30;
 
 export function weekFromSections(sections: SectionLike[], term: string, termName: string, now = new Date()): MyWeek {
   const classes: WeekClass[] = [];
   const unscheduled = new Set<string>();
   const details = new Map<string, WeekSection>();
   for (const section of sections) {
-    const detail: WeekSection = details.get(section.section_id) ?? { courseId: section.course_id, courseTitle: section.course_title, sectionId: section.section_id, unscheduled: [] };
+    const detail: WeekSection = details.get(section.section_id) ?? { courseId: section.course_id, courseTitle: section.course_title, sectionId: section.section_id, unscheduled: [], ...(validCredits(section.credits) ? { credits: section.credits } : {}) };
     const mark = (kind: UnscheduledKind) => {
       unscheduled.add(section.section_id);
       if (!detail.unscheduled.includes(kind)) detail.unscheduled.push(kind);
@@ -86,7 +90,7 @@ export function parseMyWeek(value: unknown): MyWeek | null {
     const section = item as Record<string, unknown>;
     if (typeof section.sectionId !== "string" || typeof section.courseId !== "string" || !knownIds.has(section.sectionId)) return [];
     const kinds = Array.isArray(section.unscheduled) ? section.unscheduled.filter((kind): kind is UnscheduledKind => kind === "async" || kind === "tba" || kind === "unknown") : [];
-    return [{ sectionId: section.sectionId, courseId: section.courseId, courseTitle: text(section.courseTitle) ?? section.courseId, unscheduled: [...new Set(kinds)] }];
+    return [{ sectionId: section.sectionId, courseId: section.courseId, courseTitle: text(section.courseTitle) ?? section.courseId, unscheduled: [...new Set(kinds)], ...(validCredits(section.credits) ? { credits: section.credits } : {}) }];
   }) : undefined;
   return {
     term: record.term,
@@ -108,8 +112,22 @@ export function weekSections(week: MyWeek): WeekSection[] {
     const detail = details.get(sectionId);
     const courseId = row?.courseId ?? detail?.courseId ?? sectionId.slice(0, sectionId.lastIndexOf("-"));
     return { sectionId, courseId, courseTitle: row?.courseTitle || detail?.courseTitle || courseId,
-      unscheduled: week.unscheduled.includes(sectionId) ? detail?.unscheduled.length ? detail.unscheduled : ["unknown" as const] : [] };
+      unscheduled: week.unscheduled.includes(sectionId) ? detail?.unscheduled.length ? detail.unscheduled : ["unknown" as const] : [],
+      ...(detail?.credits ? { credits: detail.credits } : {}) };
   });
+}
+
+// The week's courses with their credits, and the total. A course is counted once however many of its sections
+// are saved. `known` fills in courses whose credits were not saved with the week (looked up when online);
+// one still unknown is listed with null and left out of the total.
+export function weekCredits(week: MyWeek, known: Record<string, number> = {}) {
+  const courses = new Map<string, number | null>();
+  for (const section of weekSections(week)) {
+    const credits = section.credits ?? (validCredits(known[section.courseId]) ? known[section.courseId] : null);
+    if (courses.get(section.courseId) == null) courses.set(section.courseId, credits);
+  }
+  const list = [...courses].map(([courseId, credits]) => ({ courseId, credits })).sort((a, b) => a.courseId.localeCompare(b.courseId));
+  return { courses: list, total: list.reduce((sum, course) => sum + (course.credits ?? 0), 0), unknown: list.filter((course) => course.credits === null).map((course) => course.courseId) };
 }
 
 // One week per term ({ weeks: { "202608": ..., "202701": ... } }), so saving next term's schedule keeps this term's.
