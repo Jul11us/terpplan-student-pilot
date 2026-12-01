@@ -29,6 +29,7 @@ It is an independent student tool, not an official UMD service. Final registrati
 - Search courses and Gen Ed categories; compare meeting times, reported seats, prerequisites, instructor ratings, and course-aware review excerpts from PlanetTerp.
 - Generate up to three schedule options that avoid known time conflicts. Compare campus days, gaps, first classes, instructor ratings, and estimated walking time.
 - Set preferred hours, avoid days, require or exclude sections, filter instructors, and optionally use only sections with open seats.
+- Name one **course you would waitlist**. Every other course then needs a confirmed open seat, and one extra option, tagged “Waitlist backup”, uses the best full section of that course, even while it still has open ones. A line under the setting says when there is nothing to show (no section is full, or the full ones do not fit).
 - Add weekly commitments such as work, lunch, or club meetings, and choose a minimum gap between classes. Lectures, discussions, and labs are checked together.
 - Keep **Plan A and Plan B for each term**, with separate course lists and shared preferences.
 
@@ -110,7 +111,7 @@ Use **My week** for a daily class list with building map links. Save your chosen
 - Share a read-only schedule link; meeting times and seats are refreshed when someone opens it. Shared schedules flag courses that could not be placed.
 - Export class meetings to Apple Calendar, Google Calendar, or Outlook as an `.ics` file, or print your timetable. Calendar exports use UMD's academic calendar and Eastern time; final exams and meetings without usable times are excluded.
 - Sign in with email to sync semester plans, the four-year roadmap, Gen Ed selections and remaining counts, preferences, courses taken, and registration times across devices. If both copies changed, choose which to keep.
-- Use a device-transfer link to move your plans without signing in. It includes plan preferences and courses taken, so share it only with someone you want to see that information.
+- Use a device-transfer link to move your plans without signing in. It includes plan preferences, saved courses and courses taken, so share it only with someone you want to see that information.
 
 ### Find a place to study between classes
 
@@ -129,7 +130,7 @@ In Now mode, general-purpose classrooms also use today's UMD 25Live bookings, in
 | Scheduling requests | Send course codes, section/instructor filters, preferences, and unnamed commitment identifiers and time intervals to the server. Personal event names are excluded from these requests. |
 | Email address | Used for sign-in codes; saved for seat emails only when you turn them on. Alerts can be disabled in the planner or through an alert email. |
 | Schedule sharing and calendar export | Personal commitments, email, and seat watches are excluded. Anyone with a shared schedule link can view it. |
-| Device-transfer links | Include semester plans, preferences, and courses taken, with personal event names removed. The four-year roadmap, Gen Ed selections, saved courses, and audit summary are not included. Anyone with the link can read the included information. |
+| Device-transfer links | Include semester plans, preferences, saved courses, and courses taken, with personal event names removed. The four-year roadmap, Gen Ed selections, and audit summary are not included. Anyone with the link can read the included information. |
 
 The sample plan does not sync to your account. Clearing this browser and deleting a synced account copy are separate actions; another signed-in device can upload its copy again.
 
