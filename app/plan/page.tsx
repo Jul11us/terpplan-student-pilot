@@ -30,7 +30,9 @@ import { ALERT_GAP_MINUTES, SEAT_CHECK_MINUTES } from "@/lib/seat-cadence";
 import SectionProfessors from "@/app/components/section-professors";
 import type { ProfessorSummary } from "@/lib/planetterp";
 import { roomLabel } from "@/lib/room";
-import { choiceKey, readLanguage, readSavedState, STORAGE_KEY, swapPlans, writeSavedState, type SavedGenEd, type SavedPlanCourse } from "@/lib/saved-state";
+import { choiceKey, FAVORITES_KEY, readLanguage, readSavedState, STORAGE_KEY, swapPlans, writeSavedState, type SavedGenEd, type SavedPlanCourse } from "@/lib/saved-state";
+import type { FavoriteCourse } from "@/lib/favorites";
+import { SavedCourses } from "@/app/components/saved-courses";
 import { enterDemo, isDemo, leaveDemo, startDemoFromUrl, storageKey, takeFreshDemo } from "@/lib/demo";
 import { PERSONAL_KEYS } from "@/lib/plan-sync";
 import { fittingSections, openingPath, parseOpening, scheduleWithout, type Opening } from "@/lib/seat-swap";
@@ -379,6 +381,9 @@ export default function Home() {
   const linkedWatchRef = useRef(false);
   const termRef = useRef("");
   const applyingOtherTabRef = useRef(false);
+  // The courses starred on their own pages, and the one being added to the plan from that list.
+  const [favorites, setFavorites] = useState<FavoriteCourse[]>([]);
+  const [addingFavorite, setAddingFavorite] = useState("");
   const [watches, setWatches] = useState<Watch[]>([]);
   const [alerts, setAlerts] = useState<string[]>([]);
   // Store the message key, not the text, so it re-renders in the new language after a switch.
@@ -460,6 +465,7 @@ export default function Home() {
       savedPlansRef.current = saved.plans;
       setDemo(isDemo());
       setLanguage(readLanguage(saved));
+      setFavorites(saved.favorites ?? []);
       // A sample that was just set up opens on its ranked schedules, not on the empty "find courses" panel.
       if (takeFreshDemo()) { setStep("schedule"); setPendingDemoScroll(true); }
       if (saved.term) switchTerm(saved.term);
@@ -576,6 +582,13 @@ export default function Home() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [syncPlanSlot]);
+
+  // A course starred or unstarred in another tab shows here without a reload.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => { if (event.key === null || event.key === storageKey(FAVORITES_KEY)) setFavorites(readSavedState().favorites ?? []); };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   useEffect(() => startCourseSearch(courseQuery, term, setSearchState, t.error), [courseQuery, term, t.error]);
   // Instructors whose names match, once the course search has answered (a department code such as "math" gets
@@ -895,6 +908,29 @@ export default function Home() {
     setAddedCourse(course.course_id); setMessage("added"); countUse("course");
   };
 
+  // "Add" on a starred course: the star only holds its code, so the term's listing is asked first. A course
+  // that is not offered this term is not added.
+  const addFavorite = async (courseId: string) => {
+    if (planCourses.some((item) => item.courseId === courseId)) return;
+    if (planCourses.length >= 10) { setError(t.planLimit); return; }
+    const asked = term;
+    setAddingFavorite(courseId); setError("");
+    try {
+      const response = await fetch(`/api/search?q=${encodeURIComponent(courseId)}&term=${encodeURIComponent(asked)}`);
+      if (!response.ok) throw new Error("search");
+      const payload = await response.json() as SearchPayload;
+      // The term was switched while this was on its way: the answer is for the other term.
+      if (termRef.current !== asked) return;
+      const match = (payload.results ?? []).find((item) => item.course_id === courseId);
+      if (match) quickAdd(match);
+      else setError(t.notOffered.replace("{course}", courseId).replace("{term}", termLabel(asked, language)));
+    } catch {
+      setError(t.error);
+    } finally {
+      setAddingFavorite("");
+    }
+  };
+
   const addToSchedule = (course: Course) => {
     if (planCourses.some((item) => item.courseId === course.course_id)) {
       setStep("schedule");
@@ -1180,6 +1216,8 @@ export default function Home() {
             {transferLink && <div className="mt-2"><p className="text-[#48534f]">{transferCopied ? "✓ " + t.transferCopied : t.transferReady}</p><input readOnly value={transferLink} onFocus={(event) => event.target.select()} aria-label={t.transferButton} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-xs text-[#273c38]" /><p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.transferPrivacy}</p></div>}
           </div>
         </section>}
+
+        {step === "find" && restored && !demo && favorites.length > 0 && <div className="order-1 lg:order-none"><SavedCourses favorites={favorites} language={language} planCourseIds={planCourses.map((course) => course.courseId)} adding={addingFavorite} onOpen={(courseId) => void jumpToCourse(courseId)} onAdd={(courseId) => void addFavorite(courseId)} /></div>}
 
         {step === "find" && restored && <div className="order-1 lg:order-none"><PopularCourses term={term} lang={language} courseIds={planCourses.map((course) => course.courseId)} onCourseClick={(courseId) => void jumpToCourse(courseId)} /></div>}
 
