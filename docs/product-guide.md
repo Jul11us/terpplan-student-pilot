@@ -27,7 +27,7 @@ It is an independent student tool, not an official UMD service. Final registrati
 ### Build a week that fits
 
 - Search courses and Gen Ed categories; compare meeting times, reported seats, prerequisites, instructor ratings, and course-aware review excerpts from PlanetTerp.
-- Choose who teaches a course: on the schedule step each course lists the instructors teaching it this term, with their rating, how many sections they have and how many are full. Press one or more names to use only their sections; **Any** goes back to everyone.
+- Choose who teaches a course: on the schedule step each course lists the instructors teaching it this term, with their rating, how many sections they have and how many are full. Each name also shows the average GPA that instructor gave in the course, when PlanetTerp has grades for it. Press one or more names to use only their sections; **Any** goes back to everyone. When every section of the instructors you kept is full, one button asks for an email as soon as any of those sections opens.
 - Generate up to three schedule options that avoid known time conflicts. Compare campus days, gaps, first classes, instructor ratings, and estimated walking time.
 - Set preferred hours, avoid days, require or exclude sections, filter instructors, and optionally use only sections with open seats.
 - Name one **course you would waitlist**. Every other course then needs a confirmed open seat, and one extra option, tagged “Waitlist backup”, uses the best full section of that course, even while it still has open ones. A line under the setting says when there is nothing to show (no section is full, or the full ones do not fit).
@@ -183,6 +183,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+Answers that take seconds to work out and are the same for everyone (an instructor's compare card and grading comparison, who teaches a course, the term list, Gen Ed lists) are kept in the D1 table `kept_answers` until they expire (`lib/kept-answers.ts`); Cloudflare's edge cache does not return what is put in it on this host.
 
 Course descriptions are static files under `public/course-descriptions/`, one per department, written by `node --import tsx scripts/build-course-descriptions.mjs` from Testudo's department pages. Run it again when the registration term changes.
 
