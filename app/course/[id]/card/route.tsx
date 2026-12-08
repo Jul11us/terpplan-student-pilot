@@ -5,8 +5,10 @@ import { formatTermName } from "@/lib/seat-trends";
 // terms that list it and what the page answers. Everything on it comes from the bundled catalogs. If the
 // picture cannot be drawn, the link falls back to the site's own picture rather than showing none.
 //
-// Drawing takes about a tenth of a second of CPU (layout, then rasterising to PNG), so a drawn picture is kept
-// at the edge and each course is drawn about once a day per location, not once per paste.
+// Drawing takes about a tenth of a second of CPU (layout, then rasterising to PNG). The edge cache below would
+// spare repeats, but on the host the site is published on it never returns what was put in it (see
+// lib/kept-answers), and a picture is too large for that store. So for now each request draws its picture;
+// chat apps keep their own copy of a link's picture, and the response says it may be kept for a day.
 
 const SIZE = { width: 1200, height: 630 };
 const FALLBACK = "/og-image.png";

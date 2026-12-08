@@ -256,3 +256,16 @@ export const roomBookingDays = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.spaceId, table.day] })],
 );
+
+// Answers that are slow to work out and the same for every visitor, as JSON text until they expire
+// (lib/kept-answers.ts): an instructor's compare card and grading comparison, who teaches a course, the term
+// list. Nothing about a visitor. Expired rows are deleted when a new one is written.
+export const keptAnswers = sqliteTable(
+  "kept_answers",
+  {
+    key: text("key").primaryKey(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [index("kept_answers_expires_idx").on(table.expiresAt)],
+);
