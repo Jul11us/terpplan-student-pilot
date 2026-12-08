@@ -2,8 +2,8 @@
 
 // A course's own page. Everything above "Who teaches it" comes from the bundled catalogs and is in the
 // page as served (lib/course-page); the instructors and the course's grades are asked for once it is open,
-// because they need PlanetTerp and this term's sections. The catalog description is read from a static file
-// once the page is open too: the text of every course would double the bundled catalogs.
+// because they need PlanetTerp and this term's sections. The catalog description comes with the page when
+// the server could read it in time (lib/course-description), and is read by the browser otherwise.
 
 import { useEffect, useState } from "react";
 import { CourseFinder } from "@/app/components/course-finder";
@@ -108,7 +108,7 @@ function People({ people, courseId, language }: { people: CourseInstructor[]; co
   </li>)}</ul>;
 }
 
-export function CourseView({ course, asked, seatTerm = null }: { course: CoursePage | null; asked: string; seatTerm?: string | null }) {
+export function CourseView({ course, asked, seatTerm = null, description: served = null }: { course: CoursePage | null; asked: string; seatTerm?: string | null; description?: string | null }) {
   const [language, setLanguage] = useState<Language>("en");
   const [favorites, setFavorites] = useState<FavoriteCourse[]>([]);
   const [copied, setCopied] = useState<"" | "done" | "failed">("");
@@ -129,7 +129,9 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
     } catch { setCopied("failed"); }
   };
   const teaching = useCourseInstructors(course?.id ?? "");
-  const description = useCourseDescription(course?.id ?? "");
+  // Asked for here only when the page came without it.
+  const fetched = useCourseDescription(served ? "" : course?.id ?? "");
+  const description = served ?? fetched;
   const t = copy[language];
 
   if (!course) return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
