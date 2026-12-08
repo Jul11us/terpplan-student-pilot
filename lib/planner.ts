@@ -282,7 +282,8 @@ function isFull(section: PlanSection) {
 // many of the course's sections they teach, how many of those are full, and their rating when PlanetTerp has
 // one. Counted over all the course's sections, whatever is pinned, excluded or already kept, so the list stays
 // the same while the student chooses from it. Best rated first; the Schedule of Classes spelling is kept.
-export type CourseTeacher = { name: string; sections: number; full: number; rating: number | null };
+// `fullIds`: their full sections, for "email me when one of these opens".
+export type CourseTeacher = { name: string; sections: number; full: number; rating: number | null; fullIds: string[] };
 
 export function courseTeachers(course: PlanCourse, ratings: Record<string, ProfessorSummary>): CourseTeacher[] {
   const found = new Map<string, CourseTeacher>();
@@ -290,9 +291,9 @@ export function courseTeachers(course: PlanCourse, ratings: Record<string, Profe
     for (const name of new Set((section.instructors ?? []).map((item) => item.trim()).filter((item) => item && !isInstructorTba(item)))) {
       const key = normalizeProfessorName(name);
       const rating = ratings[key];
-      const teacher = found.get(key) ?? { name, sections: 0, full: 0, rating: rating?.matched && typeof rating.averageRating === "number" ? rating.averageRating : null };
+      const teacher = found.get(key) ?? { name, sections: 0, full: 0, rating: rating?.matched && typeof rating.averageRating === "number" ? rating.averageRating : null, fullIds: [] };
       teacher.sections += 1;
-      if (isFull(section)) teacher.full += 1;
+      if (isFull(section)) { teacher.full += 1; teacher.fullIds.push(sectionId(section, course.course_id)); }
       found.set(key, teacher);
     }
   }

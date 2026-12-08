@@ -221,6 +221,8 @@ test("the planner is told who teaches each course, and keeping one instructor us
   // Each named instructor once, however the name is spaced or capitalized; the unnamed section is not a choice.
   assert.deepEqual(usual.teachers.ENEE244.map(({ name, sections, full }) => ({ name, sections, full })), [{ name: "Amy Full-Sections", sections: 2, full: 2 }, { name: "Zed Open-Seats", sections: 3, full: 0 }]);
   assert.deepEqual(usual.teachers.MATH140.map((person) => person.name), ["Solo Teacher", "Zed Open-Seats"]);
+  // Their full sections are named, for "email me when one of these opens".
+  assert.deepEqual(usual.teachers.ENEE244.map((person) => person.fullIds), [["ENEE244-0201", "ENEE244-0202"], []]);
   assert.ok(usual.options.every((option) => option.selectedSections.find((section) => section.course_id === "ENEE244").instructors[0] !== "Amy Full-Sections"), "without a choice, the full instructor is never shown");
 
   const kept = await (await POST(request({ ...base, instructorFilters: { ENEE244: ["Amy Full-Sections"] } }))).json();

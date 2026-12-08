@@ -125,6 +125,8 @@ const copy = {
     weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     teacherPick: "Instructor", teacherAny: "Any", teacherSections: (n: number) => `${n} ${n === 1 ? "section" : "sections"}`, teacherAllFull: "all full", teacherSomeFull: "{n} full", teacherGone: "no sections this term",
     teacherFullNote: "Every section taught by {names} is full right now, so these schedules use a full section and you would be on its waitlist.",
+    teacherGpa: "GPA {g}", teacherGpaHint: "Average GPA this instructor gave in {course} (PlanetTerp)", teacherWatch: "Email me when one of these {n} sections opens", teacherWatching: "✓ Watching these {n} sections for an open seat",
+    waitlistTeacherHint: "Want a particular instructor instead? Press their name under “Instructor” on {course} above.",
     pinned: "Required section", excludedSections: "Excluded sections", changeSections: "Change in course search",
     seatReadAt: "Seat data read", seatReadHint: "“Seat data read” is when TerpPlan read the source, not when UMD updated it.",
     tightWalks: "Hard-to-reach classes", times: "a week",
@@ -209,6 +211,8 @@ const copy = {
     weekdays: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
     teacherPick: "任课老师", teacherAny: "不限", teacherSections: (n: number) => `${n} 个班`, teacherAllFull: "全满", teacherSomeFull: "{n} 个满", teacherGone: "这学期没有班",
     teacherFullNote: "{names} 的班现在都满了，所以排出来的方案用的是满班，需要候补。",
+    teacherGpa: "GPA {g}", teacherGpaHint: "这位老师在 {course} 的平均给分（PlanetTerp）", teacherWatch: "这 {n} 个班有空位时发邮件提醒我", teacherWatching: "✓ 已关注这 {n} 个班，有空位会发邮件",
+    waitlistTeacherHint: "想上某位老师的课？在上面 {course} 的“任课老师”里点他的名字。",
     pinned: "指定班次", excludedSections: "已排除班次", changeSections: "返回找课修改班次",
     seatReadAt: "余位数据读取于", seatReadHint: "“余位数据读取于”是 TerpPlan 读取数据的时间，不代表 UMD 更新数据的时间。",
     tightWalks: "课间来不及走", times: "处/周",
@@ -243,6 +247,10 @@ type Props = {
   onBack: () => void;
   onUpdateCourse: (courseId: string, patch: Partial<PlanCourse>) => void;
   onWaitlistCourseChange: (courseId: string) => void;
+  // Seat alerts from the instructor choice: the sections of this term already watched, and how to watch more
+  // (the page owns the watch list and the sign-in).
+  watchedIds?: Set<string>;
+  onWatchSections?: (courseId: string, sectionIds: string[]) => void;
   // Puts a course back at its place in the plan (undoing "remove this course" from a fix).
   onRestoreCourse?: (course: PlanCourse, index: number) => void;
   // Reports the option being viewed so the Gen Ed finder can check conflicts against it.
@@ -552,10 +560,27 @@ export function CalendarExport({ sections, term, termName, language, incomplete,
   </div>;
 }
 
-export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onWaitlistCourseChange, onRestoreCourse }: Props) {
+export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onWaitlistCourseChange, onRestoreCourse, watchedIds, onWatchSections }: Props) {
   const t = copy[language];
   // Who teaches each course in the term on screen, from the last runs (see "only this instructor" below).
   const [teachers, setTeachers] = useState<{ term: string; byCourse: Record<string, CourseTeacher[]> }>({ term: "", byCourse: {} });
+  // The average GPA each instructor gave in the course, by term and course then by name, filled in after the
+  // chips are on screen (/api/course-instructors, one request per course with a choice of instructors).
+  const [teacherGpas, setTeacherGpas] = useState<Record<string, Record<string, number>>>({});
+  const gpaAsked = useRef(new Set<string>());
+  useEffect(() => {
+    if (teachers.term !== term) return;
+    for (const [courseId, people] of Object.entries(teachers.byCourse)) {
+      const key = `${term}|${courseId}`;
+      if (people.length < 2 || gpaAsked.current.has(key)) continue;
+      gpaAsked.current.add(key);
+      fetch(`/api/course-instructors?id=${encodeURIComponent(courseId)}&term=${encodeURIComponent(term)}`)
+        .then((response) => response.ok ? response.json() as Promise<{ people?: Array<{ name: string; gpa: number | null }> }> : null)
+        .then((body) => { if (body?.people) setTeacherGpas((current) => ({ ...current, [key]: Object.fromEntries(body.people!.flatMap((person) => typeof person.gpa === "number" ? [[normalizeProfessorName(person.name), person.gpa] as const] : [])) })); })
+        // Not shown this time; asked again on the next visit.
+        .catch(() => undefined);
+    }
+  }, [teachers, term]);
   const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
   // The option picked for each term and plan, kept in saved state so a reload or new options bring it back.
   const [savedChoices, setSavedChoices] = useState(() => readSavedState().chosen ?? {});
@@ -637,6 +662,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const waitlistCourseId = courses.find((course) => course.allowWaitlist)?.courseId;
   // "Only this instructor": the names kept for a course are the ones pressed; none pressed means anyone.
   const sameTeacher = (a: string, b: string) => normalizeProfessorName(a) === normalizeProfessorName(b);
+  const fullIdsOf = (people: CourseTeacher[], kept: string[]) => people.filter((person) => kept.some((name) => sameTeacher(name, person.name))).flatMap((person) => person.fullIds ?? []).filter((id) => !/-FC[A-Z0-9]*$/.test(id));
   const toggleTeacher = (course: PlanCourse, name: string) => {
     const kept = course.instructors ?? [];
     const next = kept.some((item) => sameTeacher(item, name)) ? kept.filter((item) => !sameTeacher(item, name)) : [...kept, name];
@@ -852,7 +878,11 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         // with one instructor and no choice made, there is nothing to pick: the kept names are just listed.
         if (!listed || course.pinnedSectionId || (listed.length < 2 && !kept.length)) return kept.length ? <p className="mt-1 text-xs text-[#536d64]">{t.onlyInstructors}: {kept.join(", ")}</p> : null;
         // A kept instructor with no section this term still shows, so it can be taken off.
-        const people = [...listed, ...kept.filter((name) => !listed.some((person) => sameTeacher(person.name, name))).map((name) => ({ name, sections: 0, full: 0, rating: null }))];
+        const people = [...listed, ...kept.filter((name) => !listed.some((person) => sameTeacher(person.name, name))).map((name) => ({ name, sections: 0, full: 0, rating: null, fullIds: [] as string[] }))];
+        const gpas = teacherGpas[`${term}|${course.courseId}`] ?? {};
+        // The full sections of the instructors kept, for the seat alert (one request takes at most 20).
+        const toWatch = [...new Set(fullIdsOf(people, kept))].slice(0, 20);
+        const watching = toWatch.length > 0 && toWatch.every((id) => watchedIds?.has(id));
         const chosen = people.filter((person) => kept.some((name) => sameTeacher(name, person.name)));
         const allFull = chosen.length > 0 && chosen.some((person) => person.sections > 0) && chosen.every((person) => person.full >= person.sections);
         const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-left text-xs ${on ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#dedbd3] bg-white text-[#273c38] hover:border-[#536d64]"}`;
@@ -862,11 +892,13 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             <button type="button" aria-pressed={!kept.length} onClick={() => onUpdateCourse(course.courseId, { instructors: undefined })} className={chip(!kept.length)}>{t.teacherAny}</button>
             {people.map((person) => {
               const on = chosen.includes(person);
-              const facts = [person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.sections ? t.teacherSections(person.sections) : t.teacherGone, person.sections && person.full >= person.sections ? t.teacherAllFull : person.full ? t.teacherSomeFull.replace("{n}", String(person.full)) : null].filter(Boolean).join(" · ");
-              return <button key={person.name} type="button" aria-pressed={on} onClick={() => toggleTeacher(course, person.name)} className={chip(on)}><span className="font-semibold">{person.name}</span><span className={`ml-1.5 ${on ? "text-[#d5e2dc]" : "text-[#646c68]"}`}>{facts}</span></button>;
+              const gpa = gpas[normalizeProfessorName(person.name)];
+              const facts = [person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, typeof gpa === "number" ? t.teacherGpa.replace("{g}", gpa.toFixed(2)) : null, person.sections ? t.teacherSections(person.sections) : t.teacherGone, person.sections && person.full >= person.sections ? t.teacherAllFull : person.full ? t.teacherSomeFull.replace("{n}", String(person.full)) : null].filter(Boolean).join(" · ");
+              return <button key={person.name} type="button" aria-pressed={on} onClick={() => toggleTeacher(course, person.name)} title={typeof gpa === "number" ? t.teacherGpaHint.replace("{course}", course.courseId) : undefined} className={chip(on)}><span className="font-semibold">{person.name}</span><span className={`ml-1.5 ${on ? "text-[#d5e2dc]" : "text-[#646c68]"}`}>{facts}</span></button>;
             })}
           </div>
           {allFull && <p role="status" className="mt-1.5 text-xs leading-5 text-[#745424]">{t.teacherFullNote.replace("{names}", chosen.map((person) => person.name).join(language === "zh" ? "、" : ", "))}</p>}
+          {allFull && onWatchSections && toWatch.length > 0 && <button type="button" onClick={() => onWatchSections(course.courseId, toWatch)} disabled={watching} className={`mt-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:cursor-default ${watching ? "bg-[#eaf4ec] text-[#367047]" : "bg-[#273c38] text-white hover:bg-[#1d2d2a]"}`}>{(watching ? t.teacherWatching : t.teacherWatch).replace("{n}", String(toWatch.length))}</button>}
         </div>;
       })()}{course.pinnedSectionId && <p className="mt-1 text-xs font-medium text-[#315c43]">{t.pinned}: {course.pinnedSectionId}</p>}{course.excludedSectionIds?.length ? <p className="mt-1 text-xs text-[#8f4538]">{t.excludedSections}: {course.excludedSectionIds.join(", ")}</p> : null}{(course.pinnedSectionId || course.excludedSectionIds?.length) && <button onClick={onBack} className="mt-1 text-xs font-medium text-[#536d64] underline underline-offset-2">{t.changeSections}</button>}</div><button onClick={() => onRemove(course.courseId)} className="shrink-0 whitespace-nowrap rounded-lg border border-[#dedbd3] px-3 py-2 text-xs font-medium text-[#5d6561] hover:bg-[#f6f4ef]">{t.remove}</button></article>)}</div>
       <div className="mt-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3">
@@ -876,6 +908,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           {courses.map((course) => <option key={course.courseId} value={course.courseId}>{course.courseId} · {course.courseTitle}</option>)}
         </select>
         {waitlistCourseId && <p id="waitlist-course-rule" className="mt-2 text-xs leading-5 text-[#5d6561]">{t.waitlistRule.replace("{course}", waitlistCourseId)}</p>}
+        {/* Naming a waitlist course does not choose who teaches it; say where that is done, while it is still open. */}
+        {waitlistCourseId && teachers.term === term && (teachers.byCourse[waitlistCourseId]?.length ?? 0) > 1 && courses.some((course) => course.courseId === waitlistCourseId && !course.instructors?.length && !course.pinnedSectionId) && <p className="mt-1 text-xs leading-5 text-[#5d6561]">{t.waitlistTeacherHint.replace("{course}", waitlistCourseId)}</p>}
         {/* What the choice did to the options below, said here because often the options look the same. */}
         <p role="status" className={`text-xs leading-5 ${waitlistOutcome ? "mt-1.5" : ""} ${waitlistOutcome === "shown" ? "font-medium text-[#745424]" : "text-[#5d6561]"}`}>{waitlistCourseId && waitlistOutcome ? t.waitlistOutcome[waitlistOutcome].replace("{course}", waitlistCourseId) : ""}</p>
       </div>
