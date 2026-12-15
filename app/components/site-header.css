@@ -1,0 +1,100 @@
+.tp-header {
+  background: #fffefa;
+  border-bottom: 1px solid #e6e5df;
+  color: #233631;
+  font: 500 .9375rem/1.4 "Segoe UI", Arial, sans-serif;
+}
+.tp-bar, .tp-brand, .tp-header nav, .tp-actions, .tp-language, .tp-trigger, .tp-page-actions {
+  display: flex;
+  align-items: center;
+}
+.tp-bar {
+  margin: auto;
+  max-width: 76rem;
+  padding: .95rem 2rem;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+.tp-wide { max-width: 82.5rem }
+.tp-brand {
+  gap: .6rem;
+  color: #20342e;
+  font: bold 1.65rem/1 Georgia, serif;
+  letter-spacing: -.05em;
+}
+.tp-brand span {
+  display: grid;
+  place-items: center;
+  border-radius: .68rem;
+  width: 2.35rem;
+  height: 2.35rem;
+  background: #b83331;
+  font: bold 1.7rem Georgia, serif;
+  color: white;
+}
+.tp-header nav { margin-left: 1.25rem; gap: clamp(.125rem, .65vw, .75rem) }
+.tp-header button, .tp-home button { cursor: pointer }
+.tp-header nav a, .tp-header nav button, .tp-language {
+  padding: .625rem .75rem;
+  border-radius: .6rem;
+  white-space: nowrap;
+}
+.tp-header nav :is(a, button):hover, .tp-language:hover, .tp-trigger[aria-expanded=true] { background: #f3f1ec }
+.tp-header nav a[aria-current] { color: #972e29; background: #faece7; font-weight: 600 }
+.tp-trigger, .tp-language { gap: .4rem }
+.tp-trigger[aria-expanded=true] svg:first-of-type { transform: rotate(180deg) }
+.tp-trigger svg:last-of-type, .tp-mobile-only { display: none }
+.tp-menu { position: relative }
+#tp-tools {
+  position: absolute;
+  top: calc(100% + .6rem);
+  right: 0;
+  z-index: 60;
+  background: white;
+  border: 1px solid #e6e5df;
+  box-shadow: 0 12px 32px #26363520;
+  border-radius: 1rem;
+  padding: .5rem;
+  min-width: 14rem;
+  display: grid;
+  max-height: min(32rem, 75dvh);
+  overflow: auto;
+}
+#tp-tools button { text-align: left; color: #a53730 }
+.tp-actions { gap: .6rem; margin-left: auto }
+.tp-actions > button { font-size: .875rem; min-height: 2.45rem }
+.tp-actions > button:first-child { border-color: #dadcd5; gap: .5rem; background: white }
+.tp-actions > button:first-child:hover { border-color: #83948d }
+.tp-actions > button:first-child svg { width: 1rem; height: 1rem }
+.tp-actions kbd { padding: 0 .35rem; font-size: .75rem }
+.tp-language { padding-inline: .4rem }
+.tp-page-actions { gap: .4rem }
+@media (max-width: 76rem) {
+  .tp-bar { gap: .75rem }
+  .tp-header nav { margin-left: 0; gap: 0 }
+  .tp-header nav > a, .tp-header .tp-trigger { padding-inline: .6rem }
+  .tp-actions > button:first-child :is(kbd, span) { display: none }
+}
+@media (max-width: 68rem) {
+  .tp-header nav { order: 3 }
+  .tp-header nav > a, .tp-trigger > span:first-child, .tp-trigger svg:first-of-type { display: none }
+  .tp-trigger svg:last-of-type, .tp-mobile-only { display: block }
+  .tp-actions > button:first-child span { display: inline }
+  #tp-tools { min-width: min(17rem, 88vw) }
+}
+@media (max-width: 40rem) {
+  .tp-bar { padding: .75rem 1rem; gap: .375rem }
+  .tp-brand { font-size: 1.375rem; gap: .4rem }
+  .tp-brand span { width: 2rem; height: 2rem; font-size: 1.4rem }
+  .tp-actions { gap: .25rem }
+  .tp-actions > button:first-child span, .tp-language svg { display: none }
+  .tp-page-actions { order: 4; width: 100%; justify-content: flex-end }
+  .tp-home .tp-page-actions { display: none }
+  .tp-header nav a, #tp-tools button { padding: .75rem }
+}
+@media (max-width: 22rem) {
+  .tp-bar { padding-inline: .65rem; gap: .15rem }
+  .tp-brand { font-size: 1.25rem }
+  .tp-actions { gap: 0 }
+  .tp-language, .tp-header .tp-trigger { padding-inline: .35rem }
+}

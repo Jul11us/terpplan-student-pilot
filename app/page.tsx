@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "./home.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
 import { readLanguage, readSavedState, writeSavedState } from "@/lib/saved-state";
@@ -18,6 +19,8 @@ type Language = "en" | "zh";
 
 // Small line icons for the steps and the tool cards.
 const ICONS: Record<string, ReactNode> = {
+  cap: <><path d="M1 6 8 2.5 15 6 8 9.5Z M4 8v3.5q4 3 8 0V8 M15 6v5"/></>,
+  play: <><circle cx="8" cy="8" r="6.5"/><path d="m6.5 5 4.5 3-4.5 3Z" fill="currentColor" stroke="none"/></>,
   search: <><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></>,
   calendar: <><rect x="2.5" y="3.5" width="11" height="10" rx="2" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" /></>,
   bell: <><path d="M4 11V7a4 4 0 0 1 8 0v4l1.2 1.5H2.8z" /><path d="M6.5 14a1.5 1.5 0 0 0 3 0" /></>,
@@ -53,9 +56,9 @@ function RoomsCard({ t }: { t: { roomsTitle: string; roomsBody: string; roomsLiv
     <span className={iconTile}><Icon name="pin" /></span>
     <span ref={element} className="min-w-0">
       <span className="block font-semibold text-[#202728]">{t.roomsTitle}</span>
-      <span className="mt-1 block text-sm leading-6 text-[#5d6561]">{t.roomsBody}</span>
+      <span className="mt-1 block leading-6 text-[#5d6561]">{t.roomsBody}</span>
       {now?.show && now.rooms > 0 && <span className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-[#273c38]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#3f9b6e]" />{t.roomsLive(now.rooms, now.buildings)}</span>}
-      <span className="mt-2 block text-sm font-semibold text-[#a34a39] group-hover:underline">{t.roomsButton} →</span>
+      <span className="mt-2 block text-sm font-semibold text-[#a34a39] group-hover:underline">{t.roomsButton}</span>
     </span>
   </Link>;
 }
@@ -74,18 +77,18 @@ if (typeof window !== "undefined") {
 
 const copy = {
   en: {
-    eyebrow: "University of Maryland · Free, student-built",
-    title: "Plan a semester you can actually get into.",
-    lead: "Get conflict-free schedules built around your job, and an email the moment a full section opens.",
-    start: "Start planning", continue: "Continue your plan", sample: "Try a sample schedule",
-    startNote: "No account needed to plan. 中文界面可用。",
+    eyebrow: "University of Maryland",
+    title: "Your semester,", emphasis: "your way.",
+    lead: "Find UMD courses, build a conflict-free schedule around your life, and get email alerts when seats open.",
+    start: "Start planning", continue: "Continue planning", sample: "Try a sample",
+    startNote: "Free to use", account: "No account needed",
     stepsTitle: "How it works",
     steps: [
-      ["search", "Find courses", "Search by code, name or Gen Ed. See seats, credits and each instructor's average GPA."],
-      ["calendar", "Build your schedule", "Ranked, conflict-free options around work and 8 a.m.s; swap sections right in the timetable."],
-      ["bell", "Get your seats", "An email when a full section opens, and your section numbers in one place on registration day."],
+      ["search", "Find your courses", "Search by course or instructor. Compare open seats, reviews and average GPAs."],
+      ["calendar", "Build your schedule", "Set aside time for work or clubs and compare schedules that fit."],
+      ["bell", "Track open seats", "Watch a full section and get an email when a spot opens up."],
     ],
-    roadmapEyebrow: "Four-year plan", roadmapTitle: "Plan all four years, not just next semester",
+    roadmapEyebrow: "Four-year plan", roadmapTitle: "Map your path to graduation",
     roadmapLead: "Lay out every term from now to graduation. Credits, prerequisites, Gen Eds and your major are checked as you go.",
     roadmapPoints: [
       "Your major, line by line: Computer Science by the department's own rules, and 100+ other majors from the catalog.",
@@ -93,9 +96,9 @@ const copy = {
       "Print it as the department's graduation plan form, ready for your advisor.",
     ],
     roadmapCta: "Open the 4-year plan",
-    reviewsTitle: "What students say about these classes",
-    reviewsLead: "Real PlanetTerp reviews of popular intro courses, good and bad, a different mix each visit. In the planner, click an instructor to see theirs.",
-    whyTitle: "What other tools don't tell you",
+    reviewsTitle: "What students say about these classes", nextReviews: "More reviews",
+    reviewsLead: "Reviews from PlanetTerp. Select a course to read more about it.",
+    whyTitle: "More planning tools",
     why: [
       ["audit", "Can you take it?", "Prerequisites and credit rules checked against your degree audit, read in your browser.", "/audit", "Check your audit"],
       ["door", "Can you get in?", "Courses still full after registration in recent terms, so you line up backups early.", "/hard-courses", "See the hardest courses"],
@@ -124,18 +127,18 @@ const copy = {
     ] as Array<[string, string]>,
   },
   zh: {
-    eyebrow: "马里兰大学 · 学生开发 · 免费",
-    title: "排一份能上、\n也抢得到的课表",
-    lead: "自动避开打工时间排课，满了的班一有空位就发邮件提醒你。",
-    start: "开始排课", continue: "继续排课", sample: "先试试示例课表",
-    startNote: "不用注册就能排课。English available.",
-    stepsTitle: "三步排好下学期",
+    eyebrow: "马里兰大学 · UMD",
+    title: "下学期的课表，", emphasis: "按你的节奏排",
+    lead: "查课程、比老师，排出一份避开打工和社团时间的课表。满员的班次有空位时，还能收到邮件提醒。",
+    start: "开始排课", continue: "继续排课", sample: "试用示例课表",
+    startNote: "免费使用", account: "无需注册",
+    stepsTitle: "如何使用",
     steps: [
-      ["search", "找课", "按课号、课名或 Gen Ed 搜，直接看余位、学分和老师往年的平均 GPA。"],
-      ["calendar", "排课", "自动给出不冲突的方案，避开打工和早八，在课表上直接换班。"],
-      ["bell", "抢位", "满了的班一有空位就发邮件，选课当天课号、班号和备选都在一页。"],
+      ["search", "查找课程", "按课号、课名或老师搜索，对比余位、评价和往年平均 GPA。"],
+      ["calendar", "安排课表", "留出打工和社团活动的时间，对比几份没有时间冲突的方案。"],
+      ["bell", "订阅余位提醒", "关注已满员的班次，有空位时就能收到邮件提醒。"],
     ],
-    roadmapEyebrow: "四年规划", roadmapTitle: "不只下学期，\n四年也帮你排好",
+    roadmapEyebrow: "四年规划", roadmapTitle: "从下学期排到毕业",
     roadmapLead: "把到毕业的每个学期都排出来，学分、先修、Gen Ed 和专业要求边排边检查。",
     roadmapPoints: [
       "专业要求逐项检查：计算机科学按系里的规则，另外 100 多个专业按 catalog。",
@@ -143,9 +146,9 @@ const copy = {
       "一键打印成系里的毕业规划表（Graduation Plan），直接交给 advisor。",
     ],
     roadmapCta: "打开四年规划",
-    reviewsTitle: "同学怎么评价这些课",
-    reviewsLead: "PlanetTerp 上热门入门课的真实评价，好评差评都有，每次随机。排课时点老师名字，就能看到他教这门课的评价。",
-    whyTitle: "别的工具不会告诉你的",
+    reviewsTitle: "同学怎么评价这些课", nextReviews: "下一组评价",
+    reviewsLead: "评价来自 PlanetTerp，点击课程即可查看更多评价。",
+    whyTitle: "更多选课工具",
     why: [
       ["audit", "能不能上？", "对照学位审计检查先修课和学分要求，PDF 只在你的浏览器里读取。", "/audit", "查看学位审计"],
       ["door", "抢不抢得到？", "最近几个学期注册后仍满员的课，提前准备备选和余位提醒。", "/hard-courses", "看最难抢的课"],
@@ -175,24 +178,23 @@ const copy = {
   },
 } as const;
 
-// Real student reviews of popular intro courses (data/home-reviews.json, from PlanetTerp), praise and criticism:
-// the kind of reviews the planner shows next to each instructor. Cards name the course, not the instructor. Each
-// visit shows a different mix; a card opens the course on PlanetTerp. On a wide screen they drift past in one row
-// (hovering pauses); on a phone they are a row to swipe through, one whole card at a time.
+// One scrollable set for every screen size. Shuffle after hydration to keep server and client markup consistent.
 type HomeReview = { course: string; rating: number; excerpt: string };
 const REVIEWS = (homeReviews as { reviews: HomeReview[] }).reviews;
 
-function ReviewCard({ review, copy = false, className = "w-80" }: { review: HomeReview; copy?: boolean; className?: string }) {
-  return <a href={`https://planetterp.com/course/${review.course}`} target="_blank" rel="noreferrer" tabIndex={copy ? -1 : undefined} className={`flex shrink-0 flex-col justify-between rounded-2xl border border-[#e3e0d8] bg-white p-4 text-left hover:border-[#536d64] ${className}`}>
-    <p className="text-sm leading-6 text-[#2c3533]">“{review.excerpt}”</p>
-    <p className="mt-3 flex items-center justify-between gap-2 text-[11px] text-[#646c68]">
+function ReviewCard({ review }: { review: HomeReview }) {
+  return <a href={`https://planetterp.com/course/${review.course}`} target="_blank" rel="noreferrer"
+    className="flex flex-col justify-between rounded-2xl border border-[#e3e0d8] bg-white p-5 hover:border-[#536d64]">
+    <p lang="en" className="leading-6 text-[#2c3533]">“{review.excerpt}”</p>
+    <p className="mt-3 flex items-center justify-between gap-2 text-xs text-[#646c68]">
       <span className="font-semibold text-[#273c38]">{review.course}</span>
       <span className="shrink-0 tracking-wider" aria-label={`${review.rating} / 5`}><span className="text-[#a3772b]">{"★".repeat(review.rating)}</span><span className="text-[#d9d6ce]">{"★".repeat(5 - review.rating)}</span></span>
     </p>
   </a>;
 }
 
-function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string } }) {
+function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string; nextReviews: string } }) {
+  const row = useRef<HTMLDivElement>(null);
   const [order, setOrder] = useState(REVIEWS);
   useEffect(() => {
     // A new mix each visit, shuffled after the first render so the server and client HTML match.
@@ -201,24 +203,20 @@ function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string } 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrder(shuffled);
   }, []);
-  const row = order.slice(0, 30);
-  return <section aria-labelledby="reviews-title" className="py-12">
-    <div className="mx-auto max-w-6xl px-5 sm:px-8">
-      <h2 id="reviews-title" className="font-serif text-3xl">{t.reviewsTitle}</h2>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5d6561]">{t.reviewsLead}</p>
-    </div>
-    {/* Phone: swipe, stopping on whole cards, with the next one showing at the edge. */}
-    <div className="scrollbar-none mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 sm:hidden">
-      {row.slice(0, 12).map((review, item) => <ReviewCard key={item} review={review} className="w-[82%] snap-start" />)}
-    </div>
-    <div className="mt-6 hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] sm:block">
-      <div className="marquee overflow-hidden">
-        {/* Two copies of the row: moving by half the width loops without a jump. The copy is hidden from screen readers. */}
-        <div className="marquee-track flex w-max" style={{ ["--marquee-duration" as string]: "200s" }}>
-          <div className="flex gap-4 pr-4">{row.map((review, item) => <ReviewCard key={item} review={review} />)}</div>
-          <div aria-hidden="true" className="flex gap-4 pr-4">{row.map((review, item) => <ReviewCard key={item} review={review} copy />)}</div>
-        </div>
+  const moreReviews = () => {
+    setOrder(current => [...current.slice(6), ...current.slice(0, 6)]);
+    row.current?.scrollTo({ left: 0 });
+  };
+  return <section aria-labelledby="reviews-title" className="mx-auto max-w-[76rem] px-5 py-12 sm:px-8">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 id="reviews-title" className="font-serif text-3xl">{t.reviewsTitle}</h2>
+        <p className="mt-2 leading-6 text-[#5d6561]">{t.reviewsLead}</p>
       </div>
+      <button type="button" onClick={moreReviews} className="home-button home-demo">{t.nextReviews}</button>
+    </div>
+    <div ref={row} className="review-row" aria-live="polite">
+      {order.slice(0, 6).map(review => <ReviewCard key={review.course + review.excerpt} review={review} />)}
     </div>
   </section>;
 }
@@ -243,56 +241,54 @@ export default function Home() {
   }, []);
 
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
-  const primary = "inline-flex items-center justify-center rounded-xl bg-[#a34a39] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#8f3f30]";
-  const secondary = "inline-flex items-center justify-center rounded-xl border border-[#d9d6ce] bg-white px-5 py-3 text-sm font-semibold text-[#273c38] hover:border-[#536d64] hover:bg-[#edf3ef]";
+  const primary = "home-button home-primary";
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
-    <SiteHeader language={language} onLanguage={switchLanguage} actions={<>{registration && <Link href="/register" className="hidden whitespace-nowrap rounded-lg border border-[#cddbd1] bg-[#edf3ef] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#e2ece6] sm:inline-flex">📋 {t.registrationDay}</Link>}<Link href="/plan" className="whitespace-nowrap rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c]">{hasPlan ? t.continue : t.start} →</Link></>} />
+  return <main className="tp-home min-h-screen text-[#20342e]" lang={language}>
+    <SiteHeader language={language} onLanguage={switchLanguage} actions={
+      <Link href="/plan" className="home-button home-header-link">{hasPlan ? t.continue : t.start}</Link>
+    } />
 
-    <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-10 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.15fr_1fr]">
-      <div>
-        {registration && <Link href="/register" className="mb-6 flex max-w-xl flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 hover:border-[#536d64]">
-          <span className="min-w-0"><span className="block text-sm font-semibold text-[#273c38]">📋 {t.registrationDay}</span>{registration.date && registration.time ? <RegistrationCountdown date={registration.date} time={registration.time} language={language} /> : null}</span>
-          <span className="text-xs font-semibold text-[#a34a39]">{t.registrationOpen} →</span>
-        </Link>}
-        <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.eyebrow}</p>
-        <h1 className="mt-4 max-w-2xl whitespace-pre-line text-balance font-serif text-4xl leading-[1.1] tracking-[-.02em] sm:text-6xl">{t.title}</h1>
-        <p className="mt-5 max-w-xl text-base leading-7 text-[#48534f]">{t.lead}</p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/plan" className={primary}>{hasPlan ? t.continue : t.start} →</Link>
-          {/* A full page load, so the sample is set up before the planner reads this browser's plan. */}
-          <a href="/plan?demo=1" className={secondary}>{t.sample}</a>
+    <section className="home-hero" aria-labelledby="home-title">
+      <div className="hero-grid">
+        <div className="hero-copy">
+          {registration && <Link href="/register" className="mb-5 block rounded-xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 hover:border-[#536d64]">
+            <span className="block text-sm font-semibold">{t.registrationDay}</span>
+            {registration.date && registration.time && <RegistrationCountdown date={registration.date} time={registration.time} language={language} />}
+            <span className="text-sm font-semibold text-[#a34a39]">{t.registrationOpen}</span>
+          </Link>}
+          <p className="hero-school"><Icon name="cap" className="size-5" />{t.eyebrow}</p>
+          <h1 id="home-title">{t.title} <em>{t.emphasis}</em></h1>
+          <p className="hero-lead">{t.lead}</p>
+          <div className="hero-links">
+            <Link href="/plan" className={primary}><Icon name="calendar" className="size-5" />{hasPlan ? t.continue : t.start}</Link>
+            {/* A full page load lets the sample initialize before reading the local plan. */}
+            <a href="/plan?demo=1" className="home-button home-demo"><Icon name="play" className="size-5" />{t.sample}</a>
+          </div>
+          <p className="hero-note"><Icon name="check" />{t.startNote}<span aria-hidden="true">·</span>{t.account}</p>
         </div>
-        <p className="mt-3 text-xs text-[#646c68]">{t.startNote}</p>
+        <TimetableSketch language={language} />
       </div>
-      <TimetableSketch language={language} />
     </section>
 
-    {/* How the semester planner works, in one row under the sample it shows. */}
-    <section aria-labelledby="steps-title" className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
-      <div className="border-t border-[#e0ddd5] pt-8">
-        <h2 id="steps-title" className="text-sm font-semibold uppercase tracking-[.13em] text-[#5d6561]">{t.stepsTitle}</h2>
-        <ol className="mt-4 grid gap-5 md:grid-cols-3 md:gap-6">{t.steps.map(([icon, title, body], index) => <li key={title} className="flex gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#a34a39] shadow-[0_1px_2px_rgba(32,39,40,.06)] ring-1 ring-[#e7e3db]"><Icon name={icon} /></span>
-          <div className="min-w-0">
-            <h3 className="font-semibold"><span className="mr-1.5 font-serif text-[#a34a39]">0{index + 1}</span>{title}</h3>
-            <p className="mt-1 text-sm leading-6 text-[#5d6561]">{body}</p>
-          </div>
-        </li>)}</ol>
-      </div>
+    <section aria-labelledby="steps-title" className="home-steps">
+      <h2 id="steps-title" className="sr-only">{t.stepsTitle}</h2>
+      <ol>{t.steps.map(([icon, title, body]) => <li key={icon}>
+        <span className="step-icon"><Icon name={icon} className="size-6" /></span>
+        <div><h3>{title}</h3><p>{body}</p></div>
+      </li>)}</ol>
     </section>
 
     {/* The four-year plan: every term to graduation, checked against the major and the degree audit. */}
     <section aria-labelledby="roadmap-title" className="border-y border-[#e0ddd5] bg-[#fbfaf8]">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_1.05fr]">
+      <div className="mx-auto grid max-w-[76rem] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_1.05fr]">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.roadmapEyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.roadmapEyebrow}</p>
           <h2 id="roadmap-title" className="mt-3 max-w-xl whitespace-pre-line text-balance font-serif text-3xl leading-tight sm:text-4xl">{t.roadmapTitle}</h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-[#48534f]">{t.roadmapLead}</p>
-          <ul className="mt-5 max-w-xl space-y-3">{t.roadmapPoints.map((point) => <li key={point} className="flex gap-3 text-sm leading-6 text-[#2c3533]">
+          <ul className="mt-5 max-w-xl space-y-3">{t.roadmapPoints.map((point) => <li key={point} className="flex gap-3 leading-6 text-[#2c3533]">
             <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#edf3ef] text-[#315c43]"><Icon name="check" className="h-3 w-3" /></span>{point}
           </li>)}</ul>
-          <Link href="/roadmap" className={`mt-7 ${primary}`}>{t.roadmapCta} →</Link>
+          <Link href="/roadmap" className={`mt-7 ${primary}`}>{t.roadmapCta}</Link>
         </div>
         <RoadmapSketch language={language} />
       </div>
@@ -300,7 +296,7 @@ export default function Home() {
 
     <ReviewStream t={t} />
 
-    <section className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+    <section className="mx-auto max-w-[76rem] px-5 pb-12 sm:px-8">
       <h2 className="font-serif text-3xl">{t.whyTitle}</h2>
       {/* Three across, then two wider ones: the minor check and the empty rooms. */}
       <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
@@ -308,8 +304,8 @@ export default function Home() {
           <span className={iconTile}><Icon name={icon} /></span>
           <span className="min-w-0">
             <span className="block font-semibold text-[#202728]">{title}</span>
-            <span className="mt-1 block text-sm leading-6 text-[#5d6561]">{body}</span>
-            <span className="mt-2 block text-sm font-semibold text-[#a34a39] group-hover:underline">{link} →</span>
+            <span className="mt-1 block leading-6 text-[#5d6561]">{body}</span>
+            <span className="mt-2 block text-sm font-semibold text-[#a34a39] group-hover:underline">{link}</span>
           </span>
         </Link>)}
         <RoomsCard t={t} />
@@ -321,15 +317,15 @@ export default function Home() {
       <h2 className="mt-12 font-serif text-3xl">{t.faqTitle}</h2>
       <div className="mt-4 divide-y divide-[#e3e0d8] rounded-2xl border border-[#e3e0d8] bg-white">{t.faq.map(([question, answer]) => <details key={question} className="group px-5 py-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-[#24312d]">{question}<span aria-hidden="true" className="text-[#646c68] transition-transform group-open:rotate-45">+</span></summary>
-        <p className="mt-2 text-sm leading-6 text-[#5d6561]">{answer}</p>
+        <p className="mt-2 leading-6 text-[#5d6561]">{answer}</p>
       </details>)}</div>
       <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl bg-[#273c38] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <p className="font-serif text-2xl">{t.closing}</p>
-        <Link href="/plan" className="inline-flex shrink-0 items-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#273c38] hover:bg-[#edf3ef]">{hasPlan ? t.continue : t.start} →</Link>
+        <Link href="/plan" className="inline-flex shrink-0 items-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#273c38] hover:bg-[#edf3ef]">{hasPlan ? t.continue : t.start}</Link>
       </div>
     </section>
 
-    <footer className="border-t border-[#e0ddd5]"><div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-5 text-[#646c68] sm:px-8">
+    <footer className="border-t border-[#e0ddd5]"><div className="mx-auto max-w-[76rem] px-5 py-6 text-xs leading-5 text-[#646c68] sm:px-8">
       <p>{t.footer}</p>
       <p className="mt-1">{t.contact} <button type="button" onClick={() => openFeedback({ kind: "idea" })} className="-my-1 py-1 font-medium text-[#a34a39] hover:underline">{t.feedbackButton}</button> {t.orEmail} <a href={`mailto:${CONTACT_EMAIL}`} className="py-[5px] font-medium text-[#a34a39] hover:underline">{CONTACT_EMAIL}</a></p>
     </div></footer>
