@@ -14,6 +14,7 @@ import { readLanguage, writeSavedState } from "@/lib/saved-state";
 import { formatSeatReadTime } from "@/lib/seat-time";
 import { formatTermName } from "@/lib/seat-trends";
 import { creditsLabel } from "@/lib/plan-credits";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { REGISTRATION_TERM } from "@/lib/terms";
 
@@ -54,8 +55,7 @@ function InstructorFinder({ language, term }: { language: Language; term: string
   const [text, setText] = useState("");
   const { found: shown, searching } = useInstructorNames(text);
   return <section className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5">
-    <h1 className="font-serif text-3xl">{t.findTitle}</h1>
-    <p className="mt-2 text-sm leading-6 text-[#5d6561]">{t.findIntro}</p>
+
     <input value={text} onChange={(event) => setText(event.target.value)} placeholder={t.findPlaceholder} aria-label={t.findTitle} autoComplete="off" className="mt-4 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-3 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
     {searching && <p className="mt-3 text-xs text-[#646c68]">{t.searching}</p>}
     {/* A full page load, so the instructor page reads its new name from the address. */}
@@ -100,11 +100,12 @@ export default function InstructorPage() {
   };
   const term = query ? formatTermName(query.term, language) : "";
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page instructor">
     <SiteHeader language={language} onLanguage={switchLanguage} />
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-6">
+      {query && !query.name && <ToolHeading icon="people" label="PlanetTerp" title={t.findTitle} action={["/instructor/compare", language === "zh" ? "对比老师" : "Compare instructors"]}>{t.findIntro}</ToolHeading>}
       {query && !query.name && <InstructorFinder language={language} term={query.term} />}
-      {query?.name && <h1 className="font-serif text-3xl">{data?.status === "ok" ? data.name : query.name}</h1>}
+      {query?.name && <ToolHeading icon="people" label="PlanetTerp" title={data?.status === "ok" && data.name ? data.name : query.name} action={["/instructor/compare", language === "zh" ? "对比老师" : "Compare instructors"]} />}
       {query?.name && !data && !failed && <p className="mt-4 text-sm text-[#5d6561]">{t.loading}</p>}
       {failed && <p role="alert" className="mt-4 text-sm text-[#8c352c]">{t.failed}</p>}
       {data?.status === "unmatched" && <p className="mt-4 text-sm leading-6 text-[#48534f]">{t.unmatched} <a href={`https://planetterp.com/search?query=${encodeURIComponent(query?.name ?? "")}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a34a39] hover:underline">{t.search} ↗</a></p>}

@@ -24,7 +24,7 @@ const texts = {
   en: {
     title: "Which sections to watch",
     intro: "Courses that filled up in past semesters lose their open seats soon after registration opens. Watch your section, and TerpPlan emails you when a seat opens in it.",
-    pickFirst: "Generate a schedule in step 02, and you can watch the sections you chose right here.",
+    pickFirst: "Build a schedule, and you can watch the sections you chose right here.",
     loading: "Reading seats…",
     verdict: { full: "Past {season} semesters filled up", busy: "Past {season} semesters were nearly full", room: "Past {season} semesters usually had seats left" } as Record<Verdict, string>,
     noHistory: "No past semesters to compare",

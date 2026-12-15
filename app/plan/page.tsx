@@ -49,9 +49,9 @@ import { openFeedback } from "@/lib/feedback";
 import { applyTransfer, decodeTransfer, encodeTransfer, TRANSFER_PREFIX, transferCourseCount, type Transfer } from "@/lib/device-transfer";
 import { CourseTrends } from "@/app/components/course-trends";
 import { PopularCourses } from "@/app/components/popular-courses";
-import { useTypingPlaceholder } from "@/app/components/typing-placeholder";
 import { GenEdTags } from "@/app/components/gened-tags";
 import { countUse } from "@/lib/usage";
+import { ToolIcon } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { REGISTRATION_TERM } from "@/lib/terms";
 
@@ -94,11 +94,10 @@ type CheckPayload = ApiError & { watches?: Watch[]; alerts?: { courseId: string;
 
 const copy = {
   en: {
-    eyebrow: "UNIVERSITY OF MARYLAND · STUDENT PILOT", title: "Plan your next semester",
-    subtitle: "Find a course, build a schedule, and keep an eye on open seats.", find: "Find a course",
+    find: "Find a course",
     schedule: "Build a schedule", watch: "Watch seats", search: "Search course code, title or instructor",
     instructorsLabel: "Instructors", instructorOpen: "Sections this term →", instructorMore: "More instructors match; type more of the name.", instructorTip: "Type @ and a name to search only instructors.", noInstructors: "No instructor by that name on PlanetTerp.",
-    searchHint: "e.g. ", term: "Term", results: "Course matches", select: "View sections",
+    term: "Term", select: "View sections",
     quickAdd: "Add", inPlanShort: "In plan", searchMode: "Search courses", genEdMode: "Find by Gen Ed", noResults: "No matches yet. Search by a course code or title.", notOffered: "{course} is not offered in {term}. It may be offered in another term — try switching the term above.", sections: "Sections", addSchedule: "Add this course to plan", courseInPlan: "Course in plan", instructorPick: "Instructors to keep", instructorHint: "Tap a name to leave out that instructor's sections.", keepOne: "Keep at least one instructor.", allInstructors: "All",
     addWatch: "Watch this section", watchShort: "Watch", watchingShort: "Watching", scheduleTitle: "Your schedule", emptySchedule: "Add courses from search to generate schedule options.",
     watchesTitle: "Seat watches", watchCadence: `With email alerts on, TerpPlan checks your watched sections about every ${SEAT_CHECK_MINUTES} minutes (sometimes later at busy times) and emails you when a full section opens, at most once every ${ALERT_GAP_MINUTES} minutes. A seat can fill again before you read the email, so register in Testudo right away.`, emptyWatches: "Watch a section to see it here.", refresh: "Check now", remove: "Remove",
@@ -109,7 +108,7 @@ const copy = {
     watchLimit: "You can watch up to 10 courses (40 sections). Remove one to add another.", watchAll: "Watch all {n} sections", watchingAll: "Watching all {n} sections", watchAllHint: "One email when any of them opens. Untick instructors above to leave theirs out.", watchAllTooMany: "{n} sections is more than 20. Untick instructors above to watch fewer at once.", watchGroup: "Watching {n} sections", watchGroupOpen: "{k} open", removeAll: "Remove all", emailPrivacy: "Your address is used to sign you in, and for seat alerts only if the box above is ticked. Codes expire after 10 minutes. Once you sign in, your plans, preferences (personal commitments included), courses taken and My week are kept in your account, so they open on any device you sign in on.", syncNote: "Your plans, preferences, courses taken and My week are synced to this account.", syncDelete: "Delete synced data and sign out", syncDeleteConfirm: "Delete the plan saved in your account and sign out? This device keeps its copy. Another device that is still signed in will save its plan to the account again.", syncDeleteFailed: "The synced copy could not be deleted. Try again.", wrongCode: "That code could not be verified.", emailSignedIn: "Signed in with email", signOut: "Sign out", signOutClear: "Sign out and clear this device", signOutClearConfirm: "Sign out and remove your plans, personal commitments, courses taken and registration times from this browser? Your account keeps its copy.",
     loading: "Loading…", error: "Something went wrong. Please try again.",
     resultFull: "Full", resultNoSections: "No sections", resultSeatsUnknown: "Seats unknown",
-    filterOpen: "Open seats", filterFits: "Fits my schedule", filterFitsNeedPlan: "Generate a schedule in step 02 first; this checks each course against it and your personal commitments.", fitSome: "{n} sections fit your schedule", fitNone: "Every section clashes with your schedule", fitTba: "Times not listed; can't check", filterPrereqs: "Prerequisites met", filterPrereqsNeedTaken: "Add the courses you've taken (above) to use this filter.", filterCredits: "Credits", filterAny: "Any", filterShowing: "Showing {n} of {m}", filterNone: "No matches with these filters.", filterClear: "Clear filters", sortLabel: "Sort", sortMatch: "Best match", sortSeats: "Most open seats", sortGpa: "Highest avg GPA", sortCredits: "Fewest credits", sortGpaShort: "avg GPA", sortGpaHint: "Historical average GPA from PlanetTerp, across every past term and instructor.", sortLoading: "Sorting as the numbers load…", showMore: "Show {n} more ({m} left)", reportCourse: "Something wrong with this course's information? Report it", planName: "Plan {x}", planSwitch: "Plan A or Plan B for this term", planCopy: "Copy this plan to Plan {x}", planHint: "Keep a backup plan for this term. Each plan has its own courses; preferences are shared.", transferButton: "Continue on another device", transferCopied: "Link copied. Open it on your other device, for example by emailing or messaging it to yourself.", transferReady: "Copy this link and open it on your other device.", transferPrivacy: "It carries your plans, schedule preferences and courses taken, but not the names of personal events. Anyone with the link can see them.", transferTitle: "Plan from another device", transferBody: "This link has {courses} planned courses{taken}. Load them here? This replaces the plan saved in this browser.", transferTaken: " and {n} courses taken", transferLoad: "Load plan", transferDismiss: "Not now", transferInvalid: "This transfer link is incomplete or damaged. Make a new one on the other device.", resultsCapped: "Showing the first {n} matches. Type more of the course code or title to narrow the search.",
+    filterOpen: "Open seats", filterFits: "Fits my schedule", filterFitsNeedPlan: "Build a schedule first to check for conflicts with classes and personal commitments.", fitSome: "{n} sections fit your schedule", fitNone: "Every section clashes with your schedule", fitTba: "Times not listed; can't check", filterPrereqs: "Prerequisites met", filterPrereqsNeedTaken: "Add the courses you've taken to use this filter.", filterCredits: "Credits", filterAny: "Any", filterShowing: "Showing {n} of {m}", filterNone: "No matches with these filters.", filterClear: "Clear filters", sortLabel: "Sort", sortMatch: "Best match", sortSeats: "Most open seats", sortGpa: "Highest avg GPA", sortCredits: "Fewest credits", sortGpaShort: "avg GPA", sortGpaHint: "Historical average GPA from PlanetTerp, across every past term and instructor.", sortLoading: "Sorting as the numbers load…", showMore: "Show {n} more ({m} left)", reportCourse: "Something wrong with this course's information? Report it", planName: "Plan {x}", planSwitch: "Plan A or Plan B for this term", planCopy: "Copy this plan to Plan {x}", planHint: "Keep a backup plan for this term. Each plan has its own courses; preferences are shared.", transferButton: "Continue on another device", transferCopied: "Link copied. Open it on your other device, for example by emailing or messaging it to yourself.", transferReady: "Copy this link and open it on your other device.", transferPrivacy: "It carries your plans, schedule preferences and courses taken, but not the names of personal events. Anyone with the link can see them.", transferTitle: "Plan from another device", transferBody: "This link has {courses} planned courses{taken}. Load them here? This replaces the plan saved in this browser.", transferTaken: " and {n} courses taken", transferLoad: "Load plan", transferDismiss: "Not now", transferInvalid: "This transfer link is incomplete or damaged. Make a new one on the other device.", resultsCapped: "Showing the first {n} matches. Type more of the course code or title to narrow the search.",
     prereqNeeds: "Prerequisite not met yet: {needs}", prereqMet: "Prerequisites met by the courses you've taken.", prereqAddTaken: "Add the courses you've taken (at the top of the page) to check this prerequisite.", prereqOrHigher: " or higher", prereqSameTerm: " (same term OK)", prereqOf: "{k} of", creditNeed: "{n} credits completed (you'll have {have})", creditUnknown: "This course needs {n} completed credits. Enter your credits with the courses you've taken (top of the page) to check.", creditShort: "Needs {n} completed credits; you'll have {have} by next term.", creditMet: "Needs {n} completed credits; you'll have {have}.",
     seats: "seats open", seat: "seat open", credit: "credit", creditsUnit: "credits", openOf: "{n} / {total} open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", fullNoWaitlist: "Full · nobody waitlisted yet", groupSections: "{n} sections", groupShared: "Every section meets", groupOwn: "Each section adds", groupOpenIn: "across {n} sections", fcOnly: "Freshman Connection only", pickCourse: "Pick a course from the matches to see its sections.", waitlist: "waitlist", checked: "Last checked", status: "Status", freshness: "Seat counts come from UMD course data and may lag the official Schedule of Classes. This page checks at most once a minute while open.",
     open: "Seats available", full: "Full", unknown: "Unknown", stale: "Last check failed · showing saved count", checking: "Checking…",
@@ -119,18 +118,11 @@ const copy = {
     keepSection: "Keep at least one section available.", seatReadAt: "Seat data read", seatReadHint: "“Seat data read” is when TerpPlan read the source, not when UMD updated it.",
     pinnedInstructorHint: "Remove the required section before changing instructors.",
     selectedCourses: "Courses in your plan", noSelectedCourses: "No courses added for this term yet.",
-    startTitle: "Where would you like to start?",
-    start: {
-      search: ["I know my courses", "Type a course number like CMSC131, or a topic, and add it to your plan."],
-      import: ["Import from Testudo", "Already registered? Paste your Testudo schedule to see it, share it or keep it as My week."],
-      audit: ["Help me find what I need", "Read your degree audit to see which requirements and courses are left."],
-    },
   },
   zh: {
-    eyebrow: "马里兰大学 · 学生试用", title: "规划下一学期", subtitle: "找课程、排进课表，并关注空余名额。",
     find: "找课程", schedule: "排课", watch: "关注余位", search: "搜索课程编号、名称或老师",
-    instructorsLabel: "老师", instructorOpen: "这学期教的班 →", instructorMore: "同名的老师还有更多，多输入一些名字可以缩小范围。", instructorTip: "输入 @ 加老师名字，只搜老师。", noInstructors: "PlanetTerp 上没有这个名字的老师。", searchHint: "例如 ",
-    term: "学期", results: "匹配课程", select: "查看班次", quickAdd: "加入", inPlanShort: "已加入", searchMode: "搜索课程", genEdMode: "按 Gen Ed 查找", noResults: "暂无匹配结果。请按课程编号或名称搜索。", notOffered: "{term}没有开设 {course}。这门课可能在其他学期开设，可以在上方切换学期查看。",
+    instructorsLabel: "老师", instructorOpen: "这学期教的班 →", instructorMore: "同名的老师还有更多，多输入一些名字可以缩小范围。", instructorTip: "输入 @ 加老师名字，只搜老师。", noInstructors: "PlanetTerp 上没有这个名字的老师。",
+    term: "学期", select: "查看班次", quickAdd: "加入", inPlanShort: "已加入", searchMode: "搜索课程", genEdMode: "按 Gen Ed 查找", noResults: "暂无匹配结果。请按课程编号或名称搜索。", notOffered: "{term}没有开设 {course}。这门课可能在其他学期开设，可以在上方切换学期查看。",
     sections: "可选班次", addSchedule: "将整门课程加入排课", courseInPlan: "课程已加入", instructorPick: "保留哪些老师", instructorHint: "点老师名字即可排除他的班次。", keepOne: "至少保留一位老师。", allInstructors: "全部", addWatch: "关注这个班次", watchShort: "关注", watchingShort: "已关注", scheduleTitle: "我的课表",
     emptySchedule: "请从找课中添加课程，再生成排课方案。", watchesTitle: "余位关注", watchCadence: `开通邮件提醒后，TerpPlan 大约每 ${SEAT_CHECK_MINUTES} 分钟检查一次你关注的班次（高峰时可能更晚），满员的班次一有空位就发邮件，每 ${ALERT_GAP_MINUTES} 分钟最多一封。空位可能在你看到邮件前又被抢走，收到后请尽快去 Testudo 注册。`, emptyWatches: "关注一个班次后会显示在这里。",
     refresh: "立即检查", remove: "移除", added: "已将课程加入排课", addedNeeds: "已加入，但先修课还没满足：{needs}", addedAskTaken: "这门课有先修要求。在“已选课程”里填写你修过的课程，TerpPlan 就能帮你检查。", watched: "已保存余位关注", conflict: "时间冲突",
@@ -140,8 +132,8 @@ const copy = {
     watchLimit: "最多可以关注 10 门课（共 40 个班次），请先移除一些再添加。", watchAll: "关注全部 {n} 个班次", watchingAll: "已关注全部 {n} 个班次", watchAllHint: "任意一个班次有空位就发一封邮件。取消勾选上方的老师，就不会关注那些老师的班次。", watchAllTooMany: "{n} 个班次超过了 20 个，请先取消勾选上方的一些老师。", watchGroup: "关注了 {n} 个班次", watchGroupOpen: "{k} 个有空位", removeAll: "全部移除", emailPrivacy: "邮箱用于登录；只有勾选了上面一项，才会用来发余位提醒。验证码将在 10 分钟后失效。登录后，你的方案、偏好（包括个人日程）、已修课程和“我的一周”会保存到账号，换设备登录就能看到。", syncNote: "你的方案、偏好、已修课程和“我的一周”已同步到这个账号。", syncDelete: "删除同步数据并退出登录", syncDeleteConfirm: "删除账号里保存的方案并退出登录？这台设备上的副本会保留。其他仍在登录的设备会把它们的方案重新存回账号。", syncDeleteFailed: "同步数据没能删除，请重试。", wrongCode: "验证码无法验证。", emailSignedIn: "已通过邮箱登录", signOut: "退出登录", signOutClear: "退出并清除这台设备上的方案", signOutClearConfirm: "退出登录，并从这个浏览器删除你的方案、个人日程、已修课程和注册时间？账号里的副本会保留。",
     loading: "加载中…",
     resultFull: "已满", resultNoSections: "本学期无班次", resultSeatsUnknown: "余位未知",
-    filterOpen: "有空位", filterFits: "放得进我的课表", filterFitsNeedPlan: "先在第 02 步生成课表；这个筛选会按课表和个人日程检查每门课。", fitSome: "{n} 个班次放得进课表", fitNone: "所有班次都和课表冲突", fitTba: "时间未公布，无法检查", filterPrereqs: "先修课已满足", filterPrereqsNeedTaken: "先在上方填写修过的课程，才能用这个筛选。", filterCredits: "学分", filterAny: "不限", filterShowing: "显示 {n} / {m} 门", filterNone: "没有符合筛选条件的课程。", filterClear: "清除筛选", sortLabel: "排序", sortMatch: "最匹配", sortSeats: "空位最多", sortGpa: "平均 GPA 最高", sortCredits: "学分最少", sortGpaShort: "平均 GPA", sortGpaHint: "PlanetTerp 上的历史平均 GPA，包括过去所有学期和所有老师。", sortLoading: "数据加载中，排序会随之更新…", showMore: "再显示 {n} 门（还有 {m} 门）", reportCourse: "这门课的信息有误？告诉我们", planName: "方案 {x}", planSwitch: "本学期的方案 A 或方案 B", planCopy: "把这个方案复制到方案 {x}", planHint: "给这学期留一个备用方案。两个方案的课程各自独立，排课偏好共用。", transferButton: "在其他设备上继续", transferCopied: "链接已复制。在另一台设备上打开它，比如用邮件或消息发给自己。", transferReady: "复制这个链接，在另一台设备上打开。", transferPrivacy: "链接里有你的排课方案、排课偏好和修过的课程，不包括个人日程的名称。拿到链接的人都能看到这些内容。", transferTitle: "来自其他设备的方案", transferBody: "这个链接里有 {courses} 门计划课程{taken}。要在这里载入吗？这会替换这个浏览器里保存的方案。", transferTaken: "和 {n} 门修过的课程", transferLoad: "载入方案", transferDismiss: "暂不", transferInvalid: "这个链接不完整或已损坏，请在另一台设备上重新生成。", resultsCapped: "只列出前 {n} 个匹配结果。输入更完整的课号或课名可以缩小范围。",
-    prereqNeeds: "先修课还没满足：{needs}", prereqMet: "你修过的课程已满足先修要求。", prereqAddTaken: "在页面上方填写修过的课程，就能检查这门课的先修要求。", prereqOrHigher: " 或更高", prereqSameTerm: "（可同学期修）", prereqOf: "任选 {k} 门：", creditNeed: "修满 {n} 学分（你到时有 {have}）", creditUnknown: "这门课要求已修满 {n} 学分。在页面上方“修过的课程”里填上你的学分就能检查。", creditShort: "要求已修满 {n} 学分，你到下学期只有 {have} 学分。", creditMet: "要求已修满 {n} 学分，你到时有 {have} 学分。",
+    filterOpen: "有空位", filterFits: "放得进我的课表", filterFitsNeedPlan: "先在「排课」中生成课表，再筛选与课表和个人日程不冲突的课程。", fitSome: "{n} 个班次放得进课表", fitNone: "所有班次都和课表冲突", fitTba: "时间未公布，无法检查", filterPrereqs: "先修课已满足", filterPrereqsNeedTaken: "先在已选课程里填写修过的课程，才能用这个筛选。", filterCredits: "学分", filterAny: "不限", filterShowing: "显示 {n} / {m} 门", filterNone: "没有符合筛选条件的课程。", filterClear: "清除筛选", sortLabel: "排序", sortMatch: "最匹配", sortSeats: "空位最多", sortGpa: "平均 GPA 最高", sortCredits: "学分最少", sortGpaShort: "平均 GPA", sortGpaHint: "PlanetTerp 上的历史平均 GPA，包括过去所有学期和所有老师。", sortLoading: "数据加载中，排序会随之更新…", showMore: "再显示 {n} 门（还有 {m} 门）", reportCourse: "这门课的信息有误？告诉我们", planName: "方案 {x}", planSwitch: "本学期的方案 A 或方案 B", planCopy: "把这个方案复制到方案 {x}", planHint: "给这学期留一个备用方案。两个方案的课程各自独立，排课偏好共用。", transferButton: "在其他设备上继续", transferCopied: "链接已复制。在另一台设备上打开它，比如用邮件或消息发给自己。", transferReady: "复制这个链接，在另一台设备上打开。", transferPrivacy: "链接里有你的排课方案、排课偏好和修过的课程，不包括个人日程的名称。拿到链接的人都能看到这些内容。", transferTitle: "来自其他设备的方案", transferBody: "这个链接里有 {courses} 门计划课程{taken}。要在这里载入吗？这会替换这个浏览器里保存的方案。", transferTaken: "和 {n} 门修过的课程", transferLoad: "载入方案", transferDismiss: "暂不", transferInvalid: "这个链接不完整或已损坏，请在另一台设备上重新生成。", resultsCapped: "只列出前 {n} 个匹配结果。输入更完整的课号或课名可以缩小范围。",
+    prereqNeeds: "先修课还没满足：{needs}", prereqMet: "你修过的课程已满足先修要求。", prereqAddTaken: "在已选课程里填写修过的课程，就能检查这门课的先修要求。", prereqOrHigher: " 或更高", prereqSameTerm: "（可同学期修）", prereqOf: "任选 {k} 门：", creditNeed: "修满 {n} 学分（你到时有 {have}）", creditUnknown: "这门课要求已修满 {n} 学分。在页面上方“修过的课程”里填上你的学分就能检查。", creditShort: "要求已修满 {n} 学分，你到下学期只有 {have} 学分。", creditMet: "要求已修满 {n} 学分，你到时有 {have} 学分。",
     error: "发生错误，请重试。", seats: "个空位", seat: "个空位", credit: "学分", creditsUnit: "学分", openOf: "空位 {n} / {total}", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", fullNoWaitlist: "已满 · 还没有人候补", groupSections: "{n} 个班次", groupShared: "所有班次都上", groupOwn: "各班次另外的时间", groupOpenIn: "{n} 个班次合计", fcOnly: "仅限 Freshman Connection", pickCourse: "从匹配结果中选择一门课程，查看它的班次。", waitlist: "候补人数", checked: "上次检查", status: "状态",
     freshness: "余位数据来自 UMD 课程数据，可能晚于学校官方课表。页面打开时最多每分钟检查一次。",
     open: "有空位", full: "已满", unknown: "未知", stale: "上次检查失败 · 显示已保存数据", checking: "检查中…",
@@ -150,12 +142,6 @@ const copy = {
     keepSection: "请至少保留一个可排班次。", seatReadAt: "余位数据读取于", seatReadHint: "“余位数据读取于”是 TerpPlan 读取数据的时间，不代表 UMD 更新数据的时间。",
     pinnedInstructorHint: "请先取消指定班次，再修改教师筛选。",
     selectedCourses: "已选课程", noSelectedCourses: "这个学期还没有添加课程。",
-    startTitle: "想从哪里开始？",
-    start: {
-      search: ["我知道要上哪些课", "输入课号（比如 CMSC131）或关键词，把课加进计划。"],
-      import: ["从 Testudo 导入", "已经选好课了？粘贴 Testudo 课表，就能查看、分享，或存为“我的一周”。"],
-      audit: ["帮我找要上的课", "读取你的学位审计，看看还缺哪些要求和课程。"],
-    },
   },
 } as const;
 
@@ -308,7 +294,7 @@ export default function Home() {
   const [termUnavailable, setTermUnavailable] = useState(false);
   const [query, setQuery] = useState("");
   const [findMode, setFindMode] = useState<"search" | "gened">("search");
-  const searchPlaceholder = useTypingPlaceholder(t.searchHint, !query);
+  const searchPlaceholder = language === "zh" ? "课号、课名或老师" : "Course code, title or instructor";
   // The Gen Ed requirements still needed, as last picked in the Gen Ed finder (saved, and synced with the
   // account), and the ones the degree audit page sent (?gened=DSHU:2,DVUP), while the student keeps them.
   const [genEdSelection, setGenEdSelection] = useState<SavedGenEd | null>(null);
@@ -338,6 +324,7 @@ export default function Home() {
   const [courseCredits, setCourseCredits] = useState<string | null>(null);
   const [courseInfo, setCourseInfo] = useState<{ requirements: CourseRequirement[]; description: string | null; genEd: string[][] } | null>(null);
   const [courseSeatCheckedAt, setCourseSeatCheckedAt] = useState<string | null>(null);
+  const [failedDetail, setFailedDetail] = useState<{ message: string; watchAll: boolean } | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [planCourses, setPlanCourses] = useState<PlanCourse[]>([]);
   // Instructors left out for the course currently open in the sections panel.
@@ -442,6 +429,7 @@ export default function Home() {
   const switchTerm = useCallback((nextTerm: string) => {
     activeCourseRef.current = "";
     setTerm(nextTerm);
+    setFailedDetail(null); setLoadingDetail(false);
     setSelected(null); setSections([]); setCourseSeatCheckedAt(null); setCourseInfo(null); setCourseCredits(null); setProfessorRatings({}); setRatingsLoading(false);
     setPlanCourses(savedPlansRef.current[nextTerm] ?? []);
     syncPlanSlot(nextTerm);
@@ -610,7 +598,7 @@ export default function Home() {
   const instructorOnly = query.trim().startsWith("@");
 
   const changeSearchQuery = (value: string) => {
-    setQuery(value); setError("");
+    setQuery(value); setError(""); setFailedDetail(null);
     // A new typed search must not keep another course's details or late detail responses.
     activeCourseRef.current = "";
     setSelected(null); setSections([]); setCourseSeatCheckedAt(null); setCourseInfo(null);
@@ -639,6 +627,7 @@ export default function Home() {
   const openCourse = async (course: Course, watchAll = false) => {
     const courseRequestKey = term + "|" + course.course_id;
     activeCourseRef.current = courseRequestKey;
+    setFailedDetail(null);
     setSelected(course); setSections([]); setCourseSeatCheckedAt(null); setCourseCredits(null); setCourseInfo(null); setLoadingDetail(true); setError(""); setMessage(""); setProfessorRatings({});
     // On a phone the sections panel sits below the results, so without this the tap seems to do nothing.
     // The effect on loadingDetail scrolls once more after the sections are in (see below).
@@ -689,7 +678,7 @@ export default function Home() {
         });
       }
     } catch (cause) {
-      if (activeCourseRef.current === courseRequestKey) setError(cause instanceof Error ? cause.message : t.error);
+      if (activeCourseRef.current === courseRequestKey) setFailedDetail({ message: cause instanceof Error ? cause.message : t.error, watchAll });
     }
     finally { if (activeCourseRef.current === courseRequestKey) setLoadingDetail(false); }
   };
@@ -1041,7 +1030,7 @@ export default function Home() {
     writeSavedState({ otherPlans: { ...saved.otherPlans, [term]: planCourses } });
     setOtherPlanCourses(planCourses);
   };
-  const planSwitch = <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+  const planSwitch = <div className="plan-switch flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
     <div role="group" aria-label={t.planSwitch} title={t.planHint} className="inline-flex rounded-lg border border-[#d9d6ce] bg-white p-0.5">
       {(["A", "B"] as const).map((slot) => {
         const active = (slot === "B") === showingB;
@@ -1166,61 +1155,34 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+    <main lang={language} className="tool-page planner-page">
       <SiteHeader language={language} onLanguage={() => setLanguage(language === "en" ? "zh" : "en")} current="plan" wide actions={<>{restored && !demo && <button type="button" onClick={enterDemo} className="min-h-8 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-[#a34a39] hover:bg-[#fff5f1]"><span className="sm:hidden">{language === "en" ? "Sample" : "示例"}</span><span className="hidden sm:inline">{language === "en" ? "Try a sample" : "试用示例"}</span></button>}<button type="button" onClick={() => setAboutOpen(true)} className="min-h-8 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-[#59635f] hover:bg-[#eeece6]">{language === "en" ? "About" : "关于"}</button></>} />
       {aboutOpen && <AboutDialog language={language} onClose={closeAbout} />}
       {demo && <DemoBanner language={language} onSchedule={showDemoSchedules} />}
 
-      {/* On phones and tablets the plan summary and sharing box come after course search (order-1), so the search box
-          is near the top of the screen; on wide screens they stay above it. */}
-      <div id="top" className="mx-auto flex max-w-[1320px] flex-col px-5 pb-16 pt-5 sm:px-8 sm:pt-12 lg:block">
+      <div id="top" className="mx-auto flex max-w-[1320px] flex-col px-5 pb-16 pt-5 sm:px-8 sm:pt-8 lg:block">
         <PlanSync active={restored && authenticated === true && !demo} language={language} onApplied={reloadAfterSync} />
         {restored && !demo && <RegistrationDayLink term={term} language={language} />}
         {opening && <OpeningCheck opening={opening} planCourseIds={opening.term === term ? planCourses.map((course) => course.courseId) : []} planFull={planCourses.length >= 10} reference={opening.term === term ? fitReference : null} language={language} onPin={pinOpening} onClose={() => setOpening(null)} />}
-        <div className="mb-5 grid gap-4 sm:mb-8 sm:gap-6 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39] sm:mb-3">{t.eyebrow}</p><h1 className="font-serif text-3xl leading-tight tracking-[-.03em] sm:text-5xl">{t.title}</h1>{/* The step buttons below say the same thing; on a phone the room goes to the search box. */}<p className="mt-3 hidden max-w-xl text-sm leading-6 text-[#5d6561] sm:block">{t.subtitle}</p>{restored && !demo && !planCourses.length && <button type="button" onClick={enterDemo} className="mt-2 flex min-h-6 items-center text-left text-xs font-semibold text-[#a34a39] hover:underline">{language === "en" ? "First time here? Try a sample schedule →" : "第一次来？先试试示例课表 →"}</button>}</div>
-          <nav aria-label="Planning steps" className="grid grid-cols-3 gap-1 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-1.5 sm:flex sm:flex-wrap sm:gap-2 sm:p-2">{(["find", "schedule", "watch"] as const).map((item, index) => <button key={item} onClick={() => setStep(item)} aria-current={step === item ? "step" : undefined} className={`flex items-center justify-center gap-2 rounded-xl px-1.5 py-2 text-xs transition sm:justify-start sm:px-3 sm:text-sm ${step === item ? "bg-[#273c38] text-white" : "text-[#5d6561] hover:bg-[#eeece6]"}`}><span className="hidden h-5 w-5 place-items-center rounded-full bg-white/15 text-[10px] sm:grid">0{index + 1}</span>{t[item]}</button>)}</nav>
+        <div className="planner-heading">
+          <h1>{language === "zh" ? "学期排课" : "Semester planner"}</h1>
+          <label><span>{t.term}</span><select value={term} onChange={(event) => switchTerm(event.target.value)} className="w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm text-[#202728]">{(terms.length ? terms : [term]).map((item) => <option key={item} value={item}>{termLabel(item, language)}</option>)}</select></label>
         </div>
+        <nav aria-label={language === "zh" ? "排课步骤" : "Planning steps"} className="planner-tabs">
+          {(["find", "schedule", "watch"] as const).map(item => <button key={item} type="button"
+            onClick={() => setStep(item)} aria-current={step === item ? "step" : undefined}>
+            <ToolIcon name={item === "find" ? "search" : item === "schedule" ? "calendar" : "bell"} />
+            <span className="hidden sm:inline">{t[item]}</span>
+            <span className="sm:hidden">{language === "zh" ? t[item] : {find: "Find", schedule: "Schedule", watch: "Seats"}[item]}</span>
+            {item === "schedule" && planCourses.length > 0 && <span className="tab-count">{planCourses.length}</span>}
+            {item === "watch" && watches.length > 0 && <span className="tab-count">{watches.length}</span>}
+          </button>)}
+        </nav>
 
         {transferOffer && <section role="dialog" aria-label={t.transferTitle} className="mb-5 rounded-2xl border border-[#536d64] bg-[#edf3ef] px-4 py-3 text-sm text-[#24312d] sm:px-5">
           {transferOffer === "invalid" ? <p>{t.transferInvalid}</p> : <><p className="font-semibold">{t.transferTitle}</p><p className="mt-1 text-xs leading-5">{t.transferBody.replace("{courses}", String(transferCourseCount(transferOffer))).replace("{taken}", transferOffer.taken ? t.transferTaken.replace("{n}", String(transferOffer.taken.completed.length + transferOffer.taken.inProgress.length)) : "")}</p></>}
           <div className="mt-2 flex flex-wrap gap-2">{transferOffer !== "invalid" && <button type="button" onClick={() => acceptTransfer(transferOffer)} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.transferLoad}</button>}<button type="button" onClick={closeTransfer} className="rounded-lg border border-[#536d64] bg-white px-3 py-2 text-xs font-semibold text-[#273c38]">{t.transferDismiss}</button></div>
         </section>}
-        {/* An empty plan: three ways in, so a first visit does not start from a blank search box. */}
-        {step === "find" && restored && !demo && !planCourses.length && <section aria-labelledby="start-title" className="mb-5 rounded-2xl border border-[#e0ddd5] bg-white p-4 sm:p-5">
-          <h2 id="start-title" className="text-sm font-semibold text-[#273c38]">{t.startTitle}</h2>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-3">
-            {(["search", "import", "audit"] as const).map((way, index) => {
-              const [title, body] = t.start[way];
-              const inner = <><span className="flex items-center gap-2 text-sm font-semibold text-[#202728]"><span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#273c38] text-[11px] font-bold text-white">{index + 1}</span>{title}<span aria-hidden="true" className="ml-auto text-[#a34a39]">→</span></span><span className="mt-1 block text-xs leading-5 text-[#5d6561]">{body}</span></>;
-              const card = "block rounded-xl border border-[#e3e0d8] bg-[#fbfaf8] px-3.5 py-3 text-left transition hover:border-[#536d64] hover:bg-[#edf3ef]";
-              if (way === "audit") return <Link key={way} href="/audit" onClick={() => countUse("startAudit")} className={card}>{inner}</Link>;
-              // The import box opens itself when the address changes to #import.
-              if (way === "import") return <a key={way} href="#import" onClick={() => countUse("startImport")} className={card}>{inner}</a>;
-              return <button key={way} type="button" onClick={() => { countUse("startSearch"); setFindMode("search"); window.setTimeout(() => { const input = document.querySelector<HTMLInputElement>("#course-search input"); input?.scrollIntoView({ block: "center", behavior: "smooth" }); input?.focus({ preventScroll: true }); }, 0); }} className={card}>{inner}</button>;
-            })}
-          </div>
-        </section>}
-        {step === "find" && restored && <section aria-label={t.selectedCourses} className="order-1 mb-5 mt-5 rounded-2xl border lg:order-none lg:mt-0 border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="shrink-0 text-xs font-semibold text-[#48534f]">{t.selectedCourses} <span className="ml-1 rounded-md bg-[#ece9e2] px-1.5 py-0.5 text-[11px] text-[#5d6561]">{planCourses.length}/10</span>{planCreditLabel && <span className="ml-2 font-normal text-[#5d6561]">{planCreditLabel}</span>}</p>
-            <div className="flex min-w-0 basis-full flex-wrap gap-2 sm:basis-auto sm:flex-1">
-              {planCourses.length ? planCourses.map((course) => { const needs = prereqNeeds(course.courseId); const missing = Boolean(needs?.length); return <span key={course.courseId} title={`${course.courseId} · ${course.courseTitle}${missing ? " · " + t.prereqNeeds.replace("{needs}", needs!.join("; ")) : ""}`} className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${missing ? "border-[#ead8b5] bg-[#fff8e8] text-[#745424]" : "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]"}`}>{missing ? "⚠ " : ""}{course.courseId}</span>; }) : <p className="text-xs text-[#646c68]">{t.noSelectedCourses}</p>}
-            </div>
-            <Link href="/audit" className="inline-flex min-h-6 basis-full items-center text-xs font-medium text-[#a34a39] hover:underline sm:shrink-0 sm:basis-auto">{language === "en" ? "Not sure what you still need? Check your degree audit →" : "不确定还缺哪些课？查看学位审计 →"}</Link>
-          </div>
-          <div className="mt-2">{planSwitch}</div>
-          {planCreditWarning && <p role="status" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">⚠ {planCreditWarning}</p>}
-          <div className="mt-2 border-t border-[#ece9e2] pt-2"><TestudoImport term={term} terms={terms} termName={(item, lang = language) => termLabel(item, lang)} planCourseIds={planCourses.map((course) => course.courseId)} planContext={JSON.stringify([choiceKey(term, showingB), planCourses])} language={language} onImport={importSchedule} /></div>
-          <div className="mt-2 border-t border-[#ece9e2] pt-2"><TakenCoursesEditor taken={taken} language={language} /></div>
-          <div className="mt-2 border-t border-[#ece9e2] pt-2 text-xs"><button type="button" onClick={() => void makeTransferLink()} className="min-h-6 font-medium text-[#a34a39] hover:underline">{t.transferButton} →</button>
-            {transferLink && <div className="mt-2"><p className="text-[#48534f]">{transferCopied ? "✓ " + t.transferCopied : t.transferReady}</p><input readOnly value={transferLink} onFocus={(event) => event.target.select()} aria-label={t.transferButton} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-xs text-[#273c38]" /><p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.transferPrivacy}</p></div>}
-          </div>
-        </section>}
-
-        {step === "find" && restored && !demo && favorites.length > 0 && <div className="order-1 lg:order-none"><SavedCourses favorites={favorites} language={language} planCourseIds={planCourses.map((course) => course.courseId)} adding={addingFavorite} onOpen={(courseId) => void jumpToCourse(courseId)} onAdd={(courseId) => void addFavorite(courseId)} /></div>}
-
-        {step === "find" && restored && <div className="order-1 lg:order-none"><PopularCourses term={term} lang={language} courseIds={planCourses.map((course) => course.courseId)} onCourseClick={(courseId) => void jumpToCourse(courseId)} /></div>}
-
         {termUnavailable && <p className="mb-4 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">{t.termFallback}</p>}
         {message && (message === "added" && addedNote
           ? <div role="status" className={`mb-4 rounded-xl border px-4 py-3 text-sm ${addedNote.warn ? "border-[#ead8b5] bg-[#fff8e8] text-[#745424]" : "border-[#bfd4c6] bg-[#edf6ef] text-[#315c43]"}`}>
@@ -1236,14 +1198,22 @@ export default function Home() {
           <button type="button" onClick={() => setFromRoadmap(null)} aria-label={t.closeNote} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-base leading-none text-[#536d64] hover:bg-[#dcebe0]">×</button>
         </div>}
 
-        {step === "find" && <section className="course-finder grid items-start gap-5 lg:grid-cols-[minmax(280px,.36fr)_minmax(0,1fr)]">
-          <div className="course-search-panel min-w-0 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:overscroll-contain"><div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">01 · {t.find}</p><h2 className="mt-2 font-serif text-2xl">{t.results}</h2></div><label className="grid w-full gap-1.5 text-xs text-[#646c68]">{t.term}<select value={term} onChange={(event) => switchTerm(event.target.value)} className="w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm text-[#202728]">{(terms.length ? terms : [term]).map((item) => <option key={item} value={item}>{termLabel(item, language)}</option>)}</select></label></div>
+        {step === "find" && <section className="course-finder grid items-start gap-5 lg:grid-cols-[minmax(22rem,0.7fr)_minmax(0,1fr)]">
+          <div className="course-search-panel min-w-0 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:overscroll-contain">
+            <h2 className="mb-4">{language === "zh" ? "查找课程" : "Course search"}</h2>
             <div role="tablist" className="mb-4 inline-flex rounded-xl border border-[#e0ddd5] bg-[#f2f0eb] p-1 text-xs font-medium">{(["search", "gened"] as const).map((mode) => <button key={mode} type="button" role="tab" aria-selected={findMode === mode} onClick={() => setFindMode(mode)} className={`rounded-lg px-3 py-1.5 ${findMode === mode ? "bg-white text-[#202728] shadow-sm" : "text-[#5d6561] hover:text-[#202728]"}`}>{mode === "search" ? t.searchMode : t.genEdMode}</button>)}</div>
             {/* Kept mounted while hidden so the chosen category and loaded list survive switching modes. */}
             <div hidden={findMode !== "gened"}><GenEdFinder key={restored ? "restored" : "loading"} takenCodes={takenCodes} initialSelection={genEdSelection} onSelectionChange={rememberGenEd} fromAudit={sameGenEd(genEdSelection, auditGenEd)} preferences={schedulePrefs} planCredits={planCreditTotal.pending.length ? null : planCreditTotal.min} onAddCourse={(course) => quickAdd(course)} term={term} language={language} reference={referenceSchedule?.planKey === planKey(planCourses, term) ? referenceSchedule : null} referenceStale={referenceSchedule?.term === term && referenceSchedule.planKey !== planKey(planCourses, term)} planCourseIds={planCourses.map((course) => course.courseId)} onOpenCourse={(course) => void openCourse(course)} /></div>
             {findMode === "search" && <>
-            <label id="course-search" className="block scroll-mt-6"><span className="sr-only">{t.search}</span><div className="flex items-center gap-3 rounded-xl border border-[#d9d6ce] bg-white px-4 py-3 focus-within:border-[#a34a39] focus-within:ring-2 focus-within:ring-[#a34a39]/30"><span aria-hidden="true" className="text-lg text-[#646c68]">⌕</span><input value={query} onChange={(event) => changeSearchQuery(event.target.value)} aria-label={t.search} placeholder={searchPlaceholder} className="w-full bg-transparent text-sm outline-none placeholder:text-[#646c68]" /><kbd title={language === "en" ? "Press / to search" : "按 / 快速搜索"} className="hidden rounded border border-[#dedbd3] px-1.5 text-[11px] text-[#646c68] sm:inline">/</kbd></div></label>
-            {!query && <Link href="/hard-courses" className="mt-2 inline-flex min-h-6 items-center text-xs font-medium text-[#a34a39] hover:underline">{language === "en" ? "See the courses that fill up every semester →" : "看看往年最难抢的课 →"}</Link>}
+            <label id="course-search" className="block scroll-mt-6"><span className="sr-only">{t.search}</span><div className="flex items-center gap-3 rounded-xl border border-[#d9d6ce] bg-white px-4 py-3 focus-within:border-[#a34a39] focus-within:ring-2 focus-within:ring-[#a34a39]/30"><ToolIcon name="search" /><input type="search" value={query} onChange={(event) => changeSearchQuery(event.target.value)} aria-label={t.search} placeholder={searchPlaceholder} className="w-full bg-transparent text-sm outline-none placeholder:text-[#646c68]" /><kbd title={language === "en" ? "Press / to search" : "按 / 快速搜索"} className="hidden rounded border border-[#dedbd3] px-1.5 text-[11px] text-[#646c68] sm:inline">/</kbd></div></label>
+            {!query && <div className="try-codes">
+              <span>{language === "zh" ? "试试" : "Try"}</span>
+              {["CMSC131", "MATH140", "ENGL101"].map(code => <button key={code} type="button" onClick={() => {
+                if (!planCourses.length && !demo) countUse("startSearch");
+                changeSearchQuery(code);
+              }}>{code}</button>)}
+            </div>}
+            {!query && <Link href="/hard-courses" className="mt-2 inline-flex min-h-6 items-center text-xs font-medium text-[#a34a39] hover:underline">{language === "en" ? "Explore high-demand courses" : "看看往年最难抢的课"}</Link>}
             {!query && <p className="mt-1 text-[11px] text-[#646c68]">{t.instructorTip}</p>}
             {instructorResults.length > 0 && <div className="mt-3 rounded-xl border border-[#e0ddd5] bg-white px-3 py-2">
               <p className="text-[11px] font-semibold uppercase tracking-[.1em] text-[#9a5040]">{t.instructorsLabel}</p>
@@ -1278,7 +1248,8 @@ export default function Home() {
             {!searching && results.length >= MAX_RESULTS && shown.length <= displayedResults.length && <p className="mt-3 text-[11px] leading-5 text-[#646c68]">{t.resultsCapped.replace("{n}", String(MAX_RESULTS))}</p>}
             </>; })()}</>}
           </div>
-          <div className="course-detail-panel min-w-0 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6"><div className="mb-5"><div className="flex items-start justify-between gap-3"><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{selected ? `${selected.course_id} · ${termLabel(term, language)}` : `02 · ${t.sections}`}</p>{selected && <GenEdTags groups={courseInfo?.genEd.length ? courseInfo.genEd : selected.ge} language={language} />}</div><h2 className="mt-2 font-serif text-2xl">{selected?.name ?? t.sections}</h2>{selected && courseCredits && <p className="mt-1 text-sm font-medium text-[#48534f]">{courseCredits} {courseCredits === "1" ? t.credit : t.creditsUnit}</p>}{selected && <a href={`/course/${selected.course_id}`} className="mt-1 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{language === "en" ? "What this course unlocks →" : "修完这门课能解锁什么 →"}</a>}{selected && <SeasonNote season={selectedSeason[selected.course_id]} term={term} language={language} />}{selected && <FillRiskNote risk={selectedFillRisk[selected.course_id]} language={language} />}{selected && courseInfo && <CourseRequirements requirements={courseInfo.requirements} description={courseInfo.description} language={language} currentCourseId={selected.course_id} onCourseClick={(courseId) => void jumpToCourse(courseId)} />}{selected && prereqRules[term + "|" + selected.course_id] && (() => { const needs = prereqNeeds(selected.course_id, false); return <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${!needs ? "bg-[#f2f0eb] text-[#5d6561]" : needs.length ? "bg-[#fff8e8] text-[#745424]" : "bg-[#eaf4ec] text-[#367047]"}`}>{!needs ? t.prereqAddTaken : needs.length ? "⚠ " + t.prereqNeeds.replace("{needs}", needs.join("; ")) : "✓ " + t.prereqMet}</p>; })()}{selected && minCredits[term + "|" + selected.course_id] && (() => { const n = String(minCredits[term + "|" + selected.course_id]); const have = taken?.credits; const short = have !== undefined && have < Number(n); return <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${have === undefined ? "bg-[#f2f0eb] text-[#5d6561]" : short ? "bg-[#fff8e8] text-[#745424]" : "bg-[#eaf4ec] text-[#367047]"}`}>{have === undefined ? t.creditUnknown.replace("{n}", n) : (short ? "⚠ " + t.creditShort : "✓ " + t.creditMet).replace("{n}", n).replace("{have}", String(have))}</p>; })()}{selected && sections.length > 0 && <button onClick={() => addToSchedule(selected)} disabled={planCourses.some((item) => item.courseId === selected.course_id)} className="mt-4 rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c] disabled:cursor-default disabled:opacity-60">{planCourses.some((item) => item.courseId === selected.course_id) ? t.courseInPlan : t.addSchedule}</button>}
+          <div className="min-w-0">
+          {selected && <div className="course-detail-panel mb-5 min-w-0 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6"><button type="button" className="close-detail" onClick={() => { changeSearchQuery(query); document.querySelector<HTMLInputElement>("#course-search input")?.focus(); }}>{language === "zh" ? "关闭详情" : "Close details"} ×</button><div className="mb-5"><div className="flex items-start justify-between gap-3"><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{selected.course_id} · {termLabel(term, language)}</p>{selected && <GenEdTags groups={courseInfo?.genEd.length ? courseInfo.genEd : selected.ge} language={language} />}</div><h2 className="mt-2 font-serif text-2xl">{selected.name}</h2>{selected && courseCredits && <p className="mt-1 text-sm font-medium text-[#48534f]">{courseCredits} {courseCredits === "1" ? t.credit : t.creditsUnit}</p>}{selected && <a href={`/course/${selected.course_id}`} className="mt-1 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{language === "en" ? "What this course unlocks →" : "修完这门课能解锁什么 →"}</a>}{selected && <SeasonNote season={selectedSeason[selected.course_id]} term={term} language={language} />}{selected && <FillRiskNote risk={selectedFillRisk[selected.course_id]} language={language} />}{selected && courseInfo && <CourseRequirements requirements={courseInfo.requirements} description={courseInfo.description} language={language} currentCourseId={selected.course_id} onCourseClick={(courseId) => void jumpToCourse(courseId)} />}{selected && prereqRules[term + "|" + selected.course_id] && (() => { const needs = prereqNeeds(selected.course_id, false); return <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${!needs ? "bg-[#f2f0eb] text-[#5d6561]" : needs.length ? "bg-[#fff8e8] text-[#745424]" : "bg-[#eaf4ec] text-[#367047]"}`}>{!needs ? t.prereqAddTaken : needs.length ? "⚠ " + t.prereqNeeds.replace("{needs}", needs.join("; ")) : "✓ " + t.prereqMet}</p>; })()}{selected && minCredits[term + "|" + selected.course_id] && (() => { const n = String(minCredits[term + "|" + selected.course_id]); const have = taken?.credits; const short = have !== undefined && have < Number(n); return <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${have === undefined ? "bg-[#f2f0eb] text-[#5d6561]" : short ? "bg-[#fff8e8] text-[#745424]" : "bg-[#eaf4ec] text-[#367047]"}`}>{have === undefined ? t.creditUnknown.replace("{n}", n) : (short ? "⚠ " + t.creditShort : "✓ " + t.creditMet).replace("{n}", n).replace("{have}", String(have))}</p>; })()}{selected && sections.length > 0 && <button onClick={() => addToSchedule(selected)} disabled={planCourses.some((item) => item.courseId === selected.course_id)} className="mt-4 rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c] disabled:cursor-default disabled:opacity-60">{planCourses.some((item) => item.courseId === selected.course_id) ? t.courseInPlan : t.addSchedule}</button>}
               {selected && visibleSections.length > 1 && (() => {
                 const ids = visibleSections.map((section) => sectionId(section, selected.course_id));
                 const all = ids.every((id) => watches.some((item) => item.term === term && item.sectionId === id));
@@ -1298,8 +1269,12 @@ export default function Home() {
               {(() => { const comparable = compareNames(keptInstructors); return comparable.length > 1 ? <a href={compareHref(comparable, selected.course_id)} className="mt-2 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{compareNames(keptInstructors, Infinity).length > comparable.length ? (language === "en" ? `Compare the first ${comparable.length} side by side →` : `把前 ${comparable.length} 位放在一起对比 →`) : (language === "en" ? "Compare these instructors side by side →" : "把这几位老师放在一起对比 →")}</a> : null; })()}</div>}
               {selected && visibleSections.length > 0 && <CourseTrends courseId={selected.course_id} term={term} sectionIds={visibleSections.slice(0, 10).map((section) => sectionId(section, selected.course_id))} lang={language} />}
             </div>
-            {!selected && <p className="rounded-xl bg-[#f2f0eb] p-4 text-sm leading-6 text-[#646c68]">{results.length ? t.pickCourse : t.noResults}</p>}{loadingDetail && <p className="py-8 text-sm text-[#646c68]">{t.loading}</p>}
-            {selected && !loadingDetail && !sections.length && !error && <p className="rounded-xl bg-[#f2f0eb] p-4 text-sm text-[#646c68]">{language === "en" ? "No sections listed for this term." : "本学期没有列出班次。"}</p>}
+            {loadingDetail && <p className="py-8 text-sm text-[#646c68]">{t.loading}</p>}
+            {failedDetail && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff4e4] p-4 text-sm text-[#745424]">
+              <p>{language === "zh" ? "暂时无法加载课程详情，请稍后重试。" : failedDetail.message}</p>
+              <button type="button" className="tool-shortcut" onClick={() => void openCourse(selected, failedDetail.watchAll)}>{language === "zh" ? "重试" : "Retry"}</button>
+            </div>}
+            {selected && !loadingDetail && !sections.length && !failedDetail && !error && <p className="rounded-xl bg-[#f2f0eb] p-4 text-sm text-[#646c68]">{language === "en" ? "No sections listed for this term." : "本学期没有列出班次。"}</p>}
             {visibleSections.length > 0 && <div aria-hidden="true" className="section-comparison-heading section-comparison-grid">
               <span>{language === "en" ? "Section & meeting times" : "班次与上课时间"}</span>
               <span>{language === "en" ? "Instructor & rating" : "教师与评分"}</span>
@@ -1378,6 +1353,36 @@ export default function Home() {
             {sections.length > 0 && <p className="mt-2 text-xs leading-5 text-[#646c68]">{t.seatReadHint}</p>}
             {selected && <button type="button" onClick={() => openFeedback({ kind: "problem", context: reportDetails({ term: termLabel(term, "en"), courseId: selected.course_id, sectionIds: visibleSections.map((section) => sectionId(section, selected.course_id)).slice(0, 12), seatReadAt: formatSeatReadTime(courseSeatCheckedAt, "en") }) })} className="mt-3 inline-block text-xs font-medium text-[#a34a39] hover:underline">{t.reportCourse}</button>}
             <p className="mt-5 border-t border-[#ece9e2] pt-4 text-xs leading-5 text-[#646c68]">{t.freshness}</p>
+          </div>}
+        {restored && <section aria-label={t.selectedCourses} className="plan-basket tool-panel">
+          <div className="basket-head">
+            <h2>{t.selectedCourses} <small>{planCourses.length}/10</small></h2>
+            {planCourses.length > 0 && <button type="button" className="tool-cta" onClick={() => setStep("schedule")}><ToolIcon name="calendar" />{t.schedule}</button>}
+          </div>
+          <div className="basket-content">
+            {planCreditLabel && <p className="text-sm text-[#52635c]">{planCreditLabel}</p>}
+            <div className="flex min-w-0 basis-full flex-wrap gap-2 sm:basis-auto sm:flex-1">
+              {planCourses.length ? planCourses.map((course) => { const needs = prereqNeeds(course.courseId); const missing = Boolean(needs?.length); return <button type="button" onClick={() => void jumpToCourse(course.courseId)} key={course.courseId} aria-label={language === "zh" ? "查看班次 " + course.courseId : "View sections for " + course.courseId} title={`${course.courseId} · ${course.courseTitle}${missing ? " · " + t.prereqNeeds.replace("{needs}", needs!.join("; ")) : ""}`} className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${missing ? "border-[#ead8b5] bg-[#fff8e8] text-[#745424]" : "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]"}`}>{missing ? "⚠ " : ""}{course.courseId}</button>; }) : <div className="basket-empty">
+                <ToolIcon name="layers" /><p>{t.noSelectedCourses}</p>
+                <p>{language === "zh" ? "搜索课程并点击「加入」，或从 Testudo 导入你的课表。" : "Search for a course and select Add, or import your Testudo schedule."}</p>
+              </div>}
+            </div>
+            <Link href="/audit" onClick={() => { if (!planCourses.length && !demo) countUse("startAudit"); }} className="tool-text-link"><ToolIcon name="audit" />{language === "zh" ? "查看学位审计" : "Check degree audit"}</Link>
+          </div>
+          <div className="mt-2">{planSwitch}</div>
+          {planCreditWarning && <p role="status" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">⚠ {planCreditWarning}</p>}
+          <div className="mt-2 border-t border-[#ece9e2] pt-2"><TestudoImport term={term} terms={terms} termName={(item, lang = language) => termLabel(item, lang)} planCourseIds={planCourses.map((course) => course.courseId)} planContext={JSON.stringify([choiceKey(term, showingB), planCourses])} language={language} onImport={importSchedule} /></div>
+          <div className="mt-2 border-t border-[#ece9e2] pt-2"><TakenCoursesEditor taken={taken} language={language} /></div>
+          <div className="mt-2 border-t border-[#ece9e2] pt-2 text-xs"><button type="button" onClick={() => void makeTransferLink()} className="min-h-6 font-medium text-[#a34a39] hover:underline">{t.transferButton}</button>
+            {transferLink && <div className="mt-2"><p className="text-[#48534f]">{transferCopied ? "✓ " + t.transferCopied : t.transferReady}</p><input readOnly value={transferLink} onFocus={(event) => event.target.select()} aria-label={t.transferButton} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-xs text-[#273c38]" /><p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.transferPrivacy}</p></div>}
+          </div>
+        </section>}
+
+        {restored && !demo && favorites.length > 0 && <div className="mt-4"><SavedCourses favorites={favorites} language={language} planCourseIds={planCourses.map((course) => course.courseId)} adding={addingFavorite} onOpen={(courseId) => void jumpToCourse(courseId)} onAdd={(courseId) => void addFavorite(courseId)} /></div>}
+
+        {restored && <div className="mt-4"><PopularCourses term={term} lang={language} courseIds={planCourses.map((course) => course.courseId)} onCourseClick={(courseId) => void jumpToCourse(courseId)} /></div>}
+
+
           </div>
         </section>}
 
@@ -1388,7 +1393,7 @@ export default function Home() {
           if ("instructors" in patch && selected?.course_id === courseId) setExcludedInstructors(patch.instructors?.length ? courseInstructors.filter((name) => !patch.instructors!.includes(name)) : []);
         }} onWaitlistCourseChange={setWaitlistCourse} onRemove={(courseId) => setPlanCourses((current) => current.filter((course) => course.courseId !== courseId))} onRestoreCourse={restorePlanCourse} onBack={() => setStep("find")} /></div>}
 
-        {step === "watch" && <section className="mx-auto max-w-4xl rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">03 · {t.watch}</p><h2 className="mt-2 font-serif text-3xl">{t.watchesTitle}</h2><p className="mt-2 max-w-xl text-xs leading-5 text-[#5d6561]">{t.watchCadence}</p></div><button onClick={() => void refreshWatches()} disabled={checking || !watches.length} className="rounded-lg bg-[#273c38] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{checking ? t.checking : t.refresh}</button></div>
+        {step === "watch" && <section className="watch-panel tool-panel"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{t.watch}</p><h2 className="mt-2 font-serif text-3xl">{t.watchesTitle}</h2><p className="mt-2 max-w-xl text-xs leading-5 text-[#5d6561]">{t.watchCadence}</p></div><button onClick={() => void refreshWatches()} disabled={checking || !watches.length} className="rounded-lg bg-[#273c38] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{checking ? t.checking : t.refresh}</button></div>
           {/* The plan's courses, how full they got in past semesters, and the chosen sections to watch, before signing in too. */}
           {planCourses.length > 0 && <WatchPreview term={term} language={language} courses={planCourses.map((course) => ({ courseId: course.courseId, courseTitle: course.courseTitle }))}
             chosen={Object.fromEntries((fitReference?.sectionIds ?? []).map((id) => [id.slice(0, id.lastIndexOf("-")), id]))}

@@ -13,6 +13,7 @@ import { auditNeedsFrom, writeAuditNeeds } from "@/lib/audit-plan";
 import { AUDIT_HANDOFF_KEY } from "@/lib/programs";
 import { writeTakenFromAudit } from "@/lib/taken-courses";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
+import { ToolHeading, ToolIcon } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { countUse } from "@/lib/usage";
 import { REGISTRATION_TERM } from "@/lib/terms";
@@ -21,7 +22,7 @@ type Language = "en" | "zh";
 type CandidateResponse = { candidates?: AuditCandidate[]; totalCandidates?: number; error?: string };
 const copy = {
   en: {
-    pilot: "UMD · Student pilot", title: "Find what your audit says you still need.", intro: "Upload a uAchieve degree audit PDF. Review the extracted requirements, then explore courses offered this term.", home: "Back to planner", privacy: "Your PDF and extracted audit text stay in this browser. TerpPlan sends only the selected requirement's course codes or Gen Ed category to look up classes. Nothing from this audit is saved to your account.",
+    pilot: "UMD · Student pilot", title: "Degree audit", intro: "Upload a uAchieve degree audit PDF. Review the extracted requirements, then explore courses offered this term.", home: "Back to planner", privacy: "Your PDF and extracted audit text stay in this browser. TerpPlan sends only the selected requirement's course codes or Gen Ed category to look up classes. Nothing from this audit is saved to your account.",
     upload: "Choose degree audit PDF", size: "PDF · up to 12 MB · up to 60 pages", reading: "Reading PDF in your browser…", badFile: "Choose a PDF under 12 MB and 60 pages.", badPdf: "This PDF could not be read. Export a text-based audit PDF from uAchieve and try again.", noText: "No readable text was found. A scanned PDF needs text recognition before it can be used here.", noNeeds: "No unmet requirements were found. Check that this is a uAchieve degree audit PDF.", complete: "This audit says all identified requirements are met.", unknown: "The audit format was not fully recognized. Review every result against your official audit.",
     chooseFile: "Choose PDF", noFile: "No file chosen",
     minorLink: "Thinking about a minor or a double major? See how your courses count →",
@@ -39,7 +40,7 @@ const copy = {
     clear: "Clear this audit", requirements: "Unmet requirements", review: "These are extracted from the PDF and may need correction. Your official uAchieve audit is the source of truth.", need: "Audit says", editTitle: "Correct requirement label", nonCourse: "No specific course list or Gen Ed category was recognized for this requirement.", listed: "Listed courses", category: "Gen Ed category", edit: "Edit course codes", chooseCategory: "Choose category", useList: "Use listed courses", useCategory: "Use Gen Ed category", find: "Find courses this term", loading: "Checking current classes…", error: "Could not load course options right now. Try again.", term: "Term", results: "Course options", noOptions: "No matching classes were found for this term. Check the official Schedule of Classes or choose another term.", matches: (shown: number, total: number) => `${shown} shown from ${total} matches`, sections: (n: number) => `${n} sections`, openSections: (n: number) => `${n} with open seats`, seats: (n: number) => `${n} open seats`, seatsUnknown: "Seats unknown", historical: "Historical average GPA", gradeNote: "PlanetTerp historical averages describe past grades, not your likely grade. Availability and eligibility may change; confirm details in Testudo.", add: "Add to my plan", inPlan: "Already in plan", limit: "Plan is full (10 courses)", viewOfficial: "View in Testudo", completed: "Completed and in-progress courses are hidden; failed or withdrawn courses remain available for a retake.", inProgress: "In progress", sortGpa: "Sort by average GPA", sortDefault: "Sort by open seats", loadingGrades: "Loading grades…", gradeError: "Historical averages could not be loaded. Try again.", gradeScope: "GPA sorting applies to the currently shown courses only.", capped: "The broad category is capped at 30 visible courses. Refine in TerpPlan's Gen Ed finder if needed.",
   },
   zh: {
-    pilot: "马里兰大学 · 学生试用", title: "看看学位审计还缺哪些课。", intro: "上传 uAchieve 的 degree audit PDF，先核对识别出的未完成要求，再查看本学期开设的课程。", home: "返回排课", privacy: "PDF 和解析出的审计文字只在你的浏览器里处理。TerpPlan 只发送你选中的课程编号或 Gen Ed 类别来查询班次；这些审计信息不会保存到账号。",
+    pilot: "马里兰大学 · 学生试用", title: "学位审计", intro: "上传 uAchieve 的 degree audit PDF，先核对识别出的未完成要求，再查看本学期开设的课程。", home: "返回排课", privacy: "PDF 和解析出的审计文字只在你的浏览器里处理。TerpPlan 只发送你选中的课程编号或 Gen Ed 类别来查询班次；这些审计信息不会保存到账号。",
     upload: "选择 degree audit PDF", size: "PDF · 不超过 12 MB · 不超过 60 页", reading: "正在浏览器中读取 PDF…", badFile: "请选择不超过 12 MB、60 页的 PDF。", badPdf: "无法读取这个 PDF。请从 uAchieve 导出含文字的审计 PDF 后重试。", noText: "没有找到可读取的文字。扫描版 PDF 需要先做文字识别。", noNeeds: "没有识别出未完成要求。请确认上传的是 uAchieve 的 degree audit PDF。", complete: "这份审计显示已满足所有列出的要求。", unknown: "未完全识别这份审计的格式。请对照官方报告逐项核对。",
     chooseFile: "选择 PDF", noFile: "未选择文件",
     minorLink: "想修辅修或双专业？看看你的课能抵多少 →",
@@ -86,6 +87,7 @@ export default function AuditPage() {
   const [courseText, setCourseText] = useState("");
   const [category, setCategory] = useState("");
   const [mode, setMode] = useState<"list" | "category">("list");
+  const [dragging, setDragging] = useState(false);
   const [reading, setReading] = useState(false);
   const [fileName, setFileName] = useState("");
   // Opens the search form for a totals-only requirement when the student wants to enter courses anyway.
@@ -232,20 +234,30 @@ export default function AuditPage() {
     router.push("/");
   }
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page audit">
     <SiteHeader language={language} onLanguage={() => setLanguage(language === "en" ? "zh" : "en")} current="audit" />
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 sm:px-8">
-      {/* The header has the way back to the planner. */}<p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.pilot}</p><h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">{t.title}</h1><p className="mt-4 max-w-2xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
-      <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-7"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-serif text-2xl">01 · {t.upload}</h2><p className="mt-1 text-xs text-[#646c68]">{t.size}</p></div>{audit && <button onClick={() => { setAudit(null); resetResults(); setSelectedId(""); setError(""); setFileName(""); }} className="text-xs font-medium text-[#8c453b] hover:underline">{t.clear}</button>}</div>
+      <ToolHeading icon="audit" label="uAchieve" title={t.title} action={["/roadmap", language === "zh" ? "四年规划" : "4-year plan"]}>{t.intro}</ToolHeading>
+      <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-7"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-serif text-2xl">{t.upload}</h2><p className="mt-1 text-xs text-[#646c68]">{t.size}</p></div>{audit && <button onClick={() => { setAudit(null); resetResults(); setSelectedId(""); setError(""); setFileName(""); }} className="text-xs font-medium text-[#8c453b] hover:underline">{t.clear}</button>}</div>
         {/* The native file input shows its text in the operating system's language, so it sits hidden behind our own label. */}
-        <label className={`mt-5 flex w-full items-center gap-4 rounded-xl border border-[#d9d6ce] bg-white p-3 text-sm ${reading ? "opacity-60" : "cursor-pointer hover:border-[#a34a39]"} focus-within:ring-2 focus-within:ring-[#a34a39]/30`}>
+        <label onDragOver={event => {
+          event.preventDefault();
+          if (!reading) setDragging(true);
+        }} onDragLeave={event => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false);
+        }} onDrop={event => {
+          event.preventDefault();
+          setDragging(false);
+          if (!reading) void readFile(event.dataTransfer.files[0]);
+        }} className={`audit-drop ${dragging ? "is-dragging" : ""} mt-5 flex w-full items-center gap-4 rounded-xl text-sm ${reading ? "opacity-60" : "cursor-pointer hover:border-[#a34a39]"} focus-within:ring-2 focus-within:ring-[#a34a39]/30`}>
+          <ToolIcon name="file" />
           <input type="file" accept="application/pdf,.pdf" aria-label={t.upload} onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ""; }} disabled={reading} className="sr-only" />
           <span className="shrink-0 rounded-lg bg-[#273c38] px-3 py-2 font-semibold text-white">{t.chooseFile}</span>
-          <span className="min-w-0 truncate text-[#5d6561]">{fileName || t.noFile}</span>
+          <span className="min-w-0 truncate text-[#5d6561]">{fileName || (language === "zh" ? "或将审计 PDF 拖到这里" : "or drop your audit PDF here")}</span>
         </label>
         <p className="mt-4 rounded-xl bg-[#edf3ef] px-4 py-3 text-xs leading-5 text-[#315c43]">{t.privacy}</p>{reading && <p role="status" className="mt-4 text-sm text-[#5d6561]">{t.reading}</p>}{error && <p role="alert" className="mt-4 rounded-xl bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]">{error}</p>}
       </section>
-      {/* On a wide screen 02 and 03 scroll on their own, so a long list of requirements never pushes the course results off screen. */}{audit && <section className="mt-6 grid gap-5 lg:grid-cols-[minmax(270px,.43fr)_minmax(0,.57fr)]"><div className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain"><h2 className="font-serif text-2xl">02 · {t.requirements}</h2><p className="mt-2 text-xs leading-5 text-[#646c68]">{t.review}</p>{audit.status === "complete" && <p className="mt-4 rounded-xl bg-[#edf3ef] p-3 text-sm text-[#315c43]">{t.complete}</p>}{audit.status === "unknown" && <p className="mt-4 rounded-xl bg-[#fff8e8] p-3 text-sm text-[#745424]">{t.unknown}</p>}{audit.inProgressCourseIds.length > 0 && <p className="mt-4 rounded-xl bg-[#eef2f7] p-3 text-xs leading-5 text-[#455d78]">{t.inProgress}: {audit.inProgressCourseIds.join(", ")}</p>}
+      {/* On a wide screen 02 and 03 scroll on their own, so a long list of requirements never pushes the course results off screen. */}{audit && <section className="mt-6 grid gap-5 lg:grid-cols-[minmax(270px,.43fr)_minmax(0,.57fr)]"><div className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain"><h2 className="font-serif text-2xl">{t.requirements}</h2><p className="mt-2 text-xs leading-5 text-[#646c68]">{t.review}</p>{audit.status === "complete" && <p className="mt-4 rounded-xl bg-[#edf3ef] p-3 text-sm text-[#315c43]">{t.complete}</p>}{audit.status === "unknown" && <p className="mt-4 rounded-xl bg-[#fff8e8] p-3 text-sm text-[#745424]">{t.unknown}</p>}{audit.inProgressCourseIds.length > 0 && <p className="mt-4 rounded-xl bg-[#eef2f7] p-3 text-xs leading-5 text-[#455d78]">{t.inProgress}: {audit.inProgressCourseIds.join(", ")}</p>}
         {(() => {
           const actionable = audit.requirements.filter(isActionable);
           const others = audit.requirements.filter((requirement) => !isActionable(requirement));
@@ -281,7 +293,7 @@ export default function AuditPage() {
             </details>}
           </>;
         })()}
-      </div><div className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain"><h2 className="font-serif text-2xl">03 · {t.results}</h2>{selected && !isActionable(selected) && manualId !== selected.id ? <div className="mt-4">
+      </div><div className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain"><h2 className="font-serif text-2xl">{t.results}</h2>{selected && !isActionable(selected) && manualId !== selected.id ? <div className="mt-4">
           <p className="text-sm font-semibold">{t.kind[requirementKind(selected)]}</p>
           <p className="mt-1 text-xs text-[#5d6561]">{t.need}: {selected.need}</p>
           <p className="mt-1 text-[11px] text-[#646c68]">{selected.title}</p>

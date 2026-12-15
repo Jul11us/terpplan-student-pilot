@@ -132,7 +132,7 @@ export default function SharedSchedulePage() {
   const retry = () => { setStatus("loading"); setAttempt((value) => value + 1); };
 
   const t = copy[language];
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page shared-schedule">
     <SiteHeader language={language} onLanguage={() => setLanguage(language === "en" ? "zh" : "en")} />
     <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
       <p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{t.pilot}</p>

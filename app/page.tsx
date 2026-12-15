@@ -96,7 +96,7 @@ const copy = {
       "Print it as the department's graduation plan form, ready for your advisor.",
     ],
     roadmapCta: "Open the 4-year plan",
-    reviewsTitle: "What students say about these classes", nextReviews: "More reviews",
+    reviewsTitle: "What students say about these classes", nextReviews: "More reviews", pause: "Pause", play: "Play",
     reviewsLead: "Reviews from PlanetTerp. Select a course to read more about it.",
     whyTitle: "More planning tools",
     why: [
@@ -146,7 +146,7 @@ const copy = {
       "一键打印成系里的毕业规划表（Graduation Plan），直接交给 advisor。",
     ],
     roadmapCta: "打开四年规划",
-    reviewsTitle: "同学怎么评价这些课", nextReviews: "下一组评价",
+    reviewsTitle: "同学怎么评价这些课", nextReviews: "下一组评价", pause: "暂停滚动", play: "继续滚动",
     reviewsLead: "评价来自 PlanetTerp，点击课程即可查看更多评价。",
     whyTitle: "更多选课工具",
     why: [
@@ -182,8 +182,8 @@ const copy = {
 type HomeReview = { course: string; rating: number; excerpt: string };
 const REVIEWS = (homeReviews as { reviews: HomeReview[] }).reviews;
 
-function ReviewCard({ review }: { review: HomeReview }) {
-  return <a href={`https://planetterp.com/course/${review.course}`} target="_blank" rel="noreferrer"
+function ReviewCard({ review, duplicate }: { review: HomeReview; duplicate: boolean }) {
+  return <a aria-hidden={duplicate || undefined} tabIndex={duplicate ? -1 : undefined} href={`https://planetterp.com/course/${review.course}`} target="_blank" rel="noreferrer"
     className="flex flex-col justify-between rounded-2xl border border-[#e3e0d8] bg-white p-5 hover:border-[#536d64]">
     <p lang="en" className="leading-6 text-[#2c3533]">“{review.excerpt}”</p>
     <p className="mt-3 flex items-center justify-between gap-2 text-xs text-[#646c68]">
@@ -193,7 +193,7 @@ function ReviewCard({ review }: { review: HomeReview }) {
   </a>;
 }
 
-function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string; nextReviews: string } }) {
+function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string; nextReviews: string; pause: string; play: string } }) {
   const row = useRef<HTMLDivElement>(null);
   const [order, setOrder] = useState(REVIEWS);
   useEffect(() => {
@@ -203,8 +203,49 @@ function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string; n
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrder(shuffled);
   }, []);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPaused(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const list = row.current;
+    if (!list || paused) return;
+    let frame = 0, previous = 0, fraction = 0;
+    let distance = 0;
+    const measure = () => {
+      const first = list.children[0] as HTMLElement;
+      const repeat = list.children[12] as HTMLElement;
+      distance = repeat.offsetLeft - first.offsetLeft;
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(list);
+    measure();
+    const canHover = window.matchMedia("(hover: hover)");
+    const move = (time: number) => {
+      frame = requestAnimationFrame(move);
+      const elapsed = previous ? Math.min(64, time - previous) : 0;
+      previous = time;
+      if (!distance || list.matches(":focus-within") || (canHover.matches && list.matches(":hover"))) return;
+      fraction += elapsed * .027;
+      if (fraction < 1) return;
+      list.scrollLeft = (list.scrollLeft + Math.floor(fraction)) % distance;
+      fraction %= 1;
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      previous = 0;
+      if (entry?.isIntersecting) frame = requestAnimationFrame(move);
+    });
+    observer.observe(list);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); };
+  }, [paused, order]);
   const moreReviews = () => {
-    setOrder(current => [...current.slice(6), ...current.slice(0, 6)]);
+    setOrder(current => [...current.slice(12), ...current.slice(0, 12)]);
     row.current?.scrollTo({ left: 0 });
   };
   return <section aria-labelledby="reviews-title" className="mx-auto max-w-[76rem] px-5 py-12 sm:px-8">
@@ -213,10 +254,16 @@ function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string; n
         <h2 id="reviews-title" className="font-serif text-3xl">{t.reviewsTitle}</h2>
         <p className="mt-2 leading-6 text-[#5d6561]">{t.reviewsLead}</p>
       </div>
-      <button type="button" onClick={moreReviews} className="home-button home-demo">{t.nextReviews}</button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="home-button home-demo" onClick={() => setPaused(!paused)} aria-controls="home-reviews">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d={paused ? "M3 1 14 8 3 15Z" : "M3 2h3v12H3zM10 2h3v12h-3z"} /></svg>
+          {paused ? t.play : t.pause}
+        </button>
+        <button type="button" onClick={moreReviews} className="home-button home-demo">{t.nextReviews}</button>
+      </div>
     </div>
-    <div ref={row} className="review-row" aria-live="polite">
-      {order.slice(0, 6).map(review => <ReviewCard key={review.course + review.excerpt} review={review} />)}
+    <div ref={row} id="home-reviews" className="review-row" onTouchStart={() => setPaused(true)} onWheel={event => { if (event.deltaX) setPaused(true); }}>
+      {[...order.slice(0, 12), ...order.slice(0, 3)].map((review, i) => <ReviewCard key={i} review={review} duplicate={i >= 12} />)}
     </div>
   </section>;
 }

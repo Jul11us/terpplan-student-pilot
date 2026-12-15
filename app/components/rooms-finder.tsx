@@ -11,6 +11,7 @@ import type { TermCalendar } from "@/lib/term-calendar";
 import { countUse } from "@/lib/usage";
 import { classesOn, readMyWeek, WEEK_DAYS, type MyWeek } from "@/lib/my-week";
 import { classNearNow, dayGaps, roomsForGap, roomsForWeekTerm, type NearClass } from "@/lib/study-gaps";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 
 type Language = "en" | "zh";
@@ -182,12 +183,10 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
   const control = "rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30";
   const segment = (active: boolean) => `rounded-md px-3 py-1.5 text-xs font-semibold ${active ? "bg-[#273c38] text-white" : "text-[#48534f] hover:bg-white"}`;
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page rooms-finder">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="rooms" />
     <div className="mx-auto max-w-5xl px-5 pb-16 pt-7 sm:px-8 sm:pt-10">
-      <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.eyebrow(formatTermName(term, language))}</p>
-      <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">{t.title}</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
+      <ToolHeading icon="pin" label={t.eyebrow(formatTermName(term, language))} title={t.title} action={["/week", language === "zh" ? "我的一周" : "My week"]}>{t.intro}</ToolHeading>
 
       <section className="mt-6 space-y-3 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:mt-8 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -200,11 +199,14 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
             <select aria-label={t.time} value={pickMinute} onChange={(event) => setPickMinute(Number(event.target.value))} className={control}>{PICK_TIMES.map((value) => <option key={value} value={value}>{clockLabel(value, language)}</option>)}</select>
           </>}
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
-          <input value={query} onChange={(event) => { setQuery(event.target.value); setBuildingsShown(BUILDINGS_SHOWN); }} aria-label={t.search} placeholder={t.search} className={`${control} w-full sm:w-auto sm:min-w-0 sm:flex-1`} />
+        <div className="room-filters flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
+          <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setBuildingsShown(BUILDINGS_SHOWN); }} aria-label={t.search} placeholder={t.search} className={`${control} w-full md:w-auto md:min-w-0 md:flex-1`} />
           <label className="flex shrink-0 items-center gap-2 text-xs text-[#5d6561]">{t.minFree}<select value={minFree} onChange={(event) => setMinFree(Number(event.target.value))} className={control}>{t.minFreeOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <button type="button" onClick={locate} disabled={locating} aria-pressed={Boolean(position)} className={`min-w-0 flex-1 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60 sm:flex-none ${position ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#536d64] bg-white text-[#273c38] hover:bg-[#edf3ef]"}`}>📍 {locating ? t.locating : position ? t.nearOn : <><span className="sm:hidden">{t.nearShort}</span><span className="hidden sm:inline">{t.near}</span></>}</button>
+          <button type="button" onClick={locate} disabled={locating} aria-pressed={Boolean(position)} className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60 ${position ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#536d64] bg-white text-[#273c38] hover:bg-[#edf3ef]"}`}>📍 {locating ? t.locating : position ? t.nearOn : <><span className="sm:hidden">{t.nearShort}</span><span className="hidden sm:inline">{t.near}</span></>}</button>
         </div>
+        {(query || minFree !== 30) && <button type="button" className="text-sm font-semibold text-[#a4312d]" onClick={() => {
+          setQuery(""); setMinFree(30); setBuildingsShown(BUILDINGS_SHOWN);
+        }}>{language === "zh" ? "清除楼名并恢复 30 分钟" : "Clear building and reset to 30 minutes"}</button>}
         {locationFailed && <p role="alert" className="text-xs text-[#8c352c]">{t.locationFailed}</p>}
       </section>
 

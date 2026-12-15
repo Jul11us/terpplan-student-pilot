@@ -1,0 +1,191 @@
+/* Student tools share a compact heading and a consistent surface for forms and results. */
+.tool-page {
+  --tool-ink: #203831;
+  --tool-red: #ac302d;
+  --tool-line: #e0e3dd;
+  --tool-muted: #51635c;
+  min-height: 100vh;
+  color: var(--tool-ink);
+  background: linear-gradient(#fffdf7, #f5f6f2 32rem);
+  font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+}
+@media screen {
+  .tool-page :where(.font-serif) { font-family: Georgia, "Songti SC", serif; letter-spacing: -.025em }
+  .tool-page :where(button:enabled,summary) { cursor: pointer }
+  .tool-page :where(a,button,summary,input,select,textarea):focus-visible { outline: 2px solid #317864; outline-offset: 3px }
+  .tool-page :where(input:not([type=checkbox],[type=radio]),textarea,select) { min-width: 0; max-width: 100% }
+  .tool-page :where(input,select,textarea) { accent-color: #285646 }
+  .tool-page :where(button,summary,a,select,label).text-xs { font-size: .875rem; line-height: 1.4 }
+  .tool-page :where(p).text-xs { font-size: .8125rem; line-height: 1.55 }
+  .tool-page :where(.rounded-2xl.border.bg-\[\#fbfaf8\]), .tool-panel {
+    background: white;
+    border: 1px solid var(--tool-line);
+    box-shadow: 0 4px 14px #24392e06, 0 1px 3px #24392e04;
+    border-radius: 1.125rem;
+  }
+  .tool-page :is(.tool-panel,.tool-heading,.course-search-panel,.course-detail-panel) h2,
+  .tool-page section > h2.font-serif { font: 600 1.5rem/1.25 Georgia, "Songti SC", serif; letter-spacing: -.025em }
+  .tool-panel { padding: clamp(1rem, 2vw, 1.65rem) }
+  .tool-page .tool-cta, .tool-page .tool-shortcut {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    border-radius: .7rem;
+    font-size: .9375rem;
+    font-weight: 600;
+    min-height: 2.7rem;
+    padding: .6rem 1rem;
+    white-space: nowrap;
+  }
+  .tool-cta { background: var(--tool-red); color: white }
+  .tool-cta:hover { background: #912a26 }
+  .tool-shortcut { color: var(--tool-ink); background: white; border: 1px solid #ced7cf }
+  .tool-shortcut:hover { background: #f4faf5; border-color: #748f81 }
+  .tool-heading, .planner-heading, .basket-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .tool-heading { margin-bottom: 1.5rem; align-items: start }
+  .tool-heading > div { min-width: 0 }
+  .tool-label {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    font-weight: 650;
+    font-size: .8125rem;
+    color: var(--tool-red);
+    letter-spacing: .095em;
+    text-transform: uppercase;
+    margin-bottom: .65rem;
+  }
+  .tool-heading h1, .planner-heading h1, .shared-schedule h1 {
+    color: var(--tool-ink);
+    font: 500 clamp(2rem, 3.6vw, 2.875rem)/1.1 Georgia, "Songti SC", serif;
+    letter-spacing: -.045em;
+    overflow-wrap: anywhere;
+  }
+  .tool-page:lang(zh) h1 { font-weight: 650; letter-spacing: -.02em }
+  .tool-description { margin-top: .85rem; max-width: 49rem; line-height: 1.6; color: var(--tool-muted); text-wrap: pretty }
+  .tool-heading .tool-shortcut { margin-top: 1.8rem }
+  .planner-heading label, .planner-tabs, .planner-tabs button, .try-codes, .tool-text-link, .tool-jumps {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+  }
+  .planner-heading label { font-weight: 600; color: var(--tool-muted); font-size: .875rem }
+  .planner-heading select { width: auto; min-height: 2.75rem; padding-left: 1rem; border-radius: .7rem; font-size: 1rem }
+  .planner-tabs {
+    margin: 1.4rem 0 1.5rem;
+    border-bottom: 1px solid #d9ded5;
+    gap: 1.75rem;
+  }
+  .planner-tabs button {
+    justify-content: center;
+    border-bottom: 3px solid transparent;
+    padding: .8rem .4rem;
+    margin-bottom: -1px;
+    min-height: 3rem;
+    color: #53645e;
+    font-weight: 600;
+  }
+  .planner-tabs button:hover { color: var(--tool-red) }
+  .planner-tabs button[aria-current] { color: var(--tool-red); border-color: currentColor }
+  .tab-count, .basket-head small {
+    border-radius: .5rem;
+    font: 600 .8125rem/1.4 "Segoe UI", sans-serif;
+    padding: .12rem .45rem;
+    color: #2f654f;
+    background: #e7f2ea;
+    vertical-align: middle;
+    letter-spacing: normal;
+  }
+  .course-search-panel [role=tablist] { display: flex; padding: .25rem; background: #f1f3ef; border: none }
+  .course-search-panel [role=tab] { flex: 1; min-height: 2.4rem; font-weight: 600; font-size: .875rem; padding-inline: .4rem }
+  .course-search-panel [role=tab][aria-selected=true] { color: var(--tool-ink); box-shadow: 0 1px 5px #263a3417 }
+  #course-search > div { background: #fdfefb; color: #627268; border-color: #b5c6bc }
+  #course-search input { font-size: 1rem; outline: none }
+  #course-search svg { flex: none }
+  .try-codes { margin: 1rem 0 .5rem; flex-wrap: wrap; font-size: .875rem; color: var(--tool-muted) }
+  .try-codes button, .tool-jumps a {
+    padding: .4rem .65rem;
+    border: 1px solid #dae1db;
+    border-radius: .6rem;
+    background: #f6f9f6;
+    color: #285646;
+    font-weight: 600;
+    font-size: .8125rem;
+  }
+  .tool-jumps a:hover, .try-codes button:hover, .basket-content button:hover { border-color: #739984; background: #e4f3ea }
+  .basket-head { flex-wrap: wrap }
+  .basket-content { display: grid; gap: .65rem; margin: 1rem 0 }
+  .basket-content button { min-height: 2.4rem; font-size: .9375rem }
+  .tool-text-link { width: fit-content; color: var(--tool-red); font-weight: 600; font-size: .875rem }
+  .tool-text-link:hover, .close-detail:hover { text-decoration: underline }
+  .basket-empty { padding: 1.25rem; width: 100%; border: 1px dashed #cdd9cf; border-radius: .875rem; background: #f7faf6; text-align: center }
+  .basket-empty svg { margin: 0 auto .65rem; width: 2rem; height: 2rem; color: #52816b }
+  .basket-empty p:first-of-type { font-weight: 600 }
+  .basket-empty p + p { color: var(--tool-muted); margin-top: .25rem; font-size: .875rem }
+  .close-detail { float: right; font-size: .875rem; font-weight: 600; color: var(--tool-red); margin: 0 0 .75rem .75rem }
+  .watch-panel, .schedule-panel { max-width: 72rem; margin-inline: auto }
+  .tool-jumps { flex-wrap: wrap; margin-block: 1.2rem }
+  .tool-jumps a { background: white; padding: .6rem .8rem; font-size: .875rem }
+  .tool-page :where(section,div)[id] { scroll-margin-top: 1rem }
+  .tool-page .audit-drop { padding: 2.2rem 1.25rem; justify-content: center; flex-wrap: wrap; border: 2px dashed #b9cec1; background: #f5faf5 }
+  .tool-page .audit-drop:hover, .tool-page .audit-drop.is-dragging { border-color: #427b61; background: #eaf5ec }
+  .audit-drop svg { width: 2rem; height: 2rem; color: #396852 }
+  .roadmap progress { border: none; display: block; width: 100%; height: .55rem; overflow: hidden; border-radius: 1rem; margin-block: 1rem; background: #e9eee8; accent-color: #427b61 }
+  .roadmap progress::-webkit-progress-bar { background: #e9eee8 }
+  .roadmap progress::-webkit-progress-value { background: #427b61; border-radius: 1rem }
+  .roadmap .year-block > div > section, .roadmap .year-block > div > div > section { background: white; border-top: 3px solid #c97552 }
+  .roadmap .year-block > div > section:nth-child(2) { border-top-color: #5d9481 }
+  .roadmap .year-block > div > div > section { border-top-color: #899ec0 }
+  .tool-page .filter-tools { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr) auto auto; margin-top: 1.5rem; padding: 1rem }
+}
+@media screen and (max-width: 45rem) {
+  .tool-heading { flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem }
+  .tool-heading .tool-shortcut { margin: 0; min-height: 2.4rem }
+  .tool-page .filter-tools { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .tool-page .filter-tools input { grid-column: 1 / -1 }
+  .tool-page :where(input, select, textarea):not([type=checkbox],[type=radio]) { font-size: 1rem }
+  .planner-heading { flex-wrap: wrap; gap: .65rem }
+  .planner-heading h1 { font-size: 1.85rem }
+  .planner-heading label > span { position: absolute; clip-path: inset(50%) }
+  .planner-heading select { font-size: .94rem; padding-left: .7rem }
+  .planner-tabs { gap: .5rem; justify-content: space-between; margin-block: 1rem }
+  .planner-tabs button { gap: .3rem; font-size: .875rem; padding: .65rem .1rem; flex: auto }
+  .planner-tabs svg { width: 1.1rem }
+  .planner-page #top { padding-inline: .85rem }
+  .planner-page .tp-page-actions { gap: .5rem }
+  .course-detail-panel, .course-search-panel { padding: 1rem }
+  .basket-head { gap: .7rem }
+  .basket-head .tool-cta { font-size: .875rem; min-height: 2.4rem; padding: .6rem .8rem }
+  .tool-page .audit-drop { flex-direction: column }
+  .tool-page .audit-drop span { max-width: 100% }
+  .tool-jumps { gap: .45rem }
+}
+@media screen and (max-width: 24rem) {
+  .planner-tabs svg { display: none }
+  .planner-heading h1 { font-size: 1.5rem }
+}
+
+@media screen {
+  .plan-switch button, .plan-basket .border-t button { min-height: 2.125rem; font-size: .875rem }
+  .plan-switch > span { font-size: .8125rem }
+  .room-filters label { max-width: 100% }
+  .room-filters label select { flex: 1 }
+  .tool-label svg { flex: none }
+  .tool-page .tool-description summary { color: #52675f }
+}
+@media screen and (max-width: 40rem) {
+  .planner-heading h1 { font-size: clamp(1.35rem, 6.4vw, 1.75rem) }
+  .planner-page .planner-heading select { font-size: .875rem; min-height: 2.4rem }
+  .planner-page .tp-bar { padding-bottom: .35rem }
+  .planner-page .tp-page-actions { justify-content: flex-start }
+  .planner-page .tp-page-actions button { padding-inline: .4rem }
+  .planner-tabs { margin-top: .7rem }
+}
+@media screen and (max-width: 26rem) {
+  .room-filters > :is(button,label) { width: 100%; justify-content: center }
+}

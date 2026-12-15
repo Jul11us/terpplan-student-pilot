@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { AuditSection, CatalogMajor, PLACE_LIMIT, PlaceChips, type PlaceChoice } from "@/app/roadmap/requirements";
 import { checkAuditNeeds, readAuditNeeds, type AuditCheck, type SavedAuditNeeds } from "@/lib/audit-plan";
@@ -413,7 +414,7 @@ export default function RoadmapPage() {
   }, [missing]);
 
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
-  if (!roadmap || !check) return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]"><SiteHeader language={language} onLanguage={switchLanguage} current="roadmap" /><p className="mx-auto max-w-6xl px-5 py-10 text-sm text-[#646c68] sm:px-8">{t.loading}</p></main>;
+  if (!roadmap || !check) return <main lang={language} className="tool-page roadmap"><SiteHeader language={language} onLanguage={switchLanguage} current="roadmap" /><p className="mx-auto max-w-6xl px-5 py-10 text-sm text-[#646c68] sm:px-8">{t.loading}</p></main>;
 
   const places = ["earlier", ...roadmapTerms(roadmap)];
   const issueCount = Object.values(check.issues).reduce((sum, list) => sum + list.length, 0) + Object.values(check.terms).filter((term) => term.over).length;
@@ -541,12 +542,15 @@ export default function RoadmapPage() {
     </section>;
   };
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728] print:bg-white">
+  return <main lang={language} className="tool-page roadmap print:bg-white">
     <div className="print:hidden"><SiteHeader language={language} onLanguage={switchLanguage} current="roadmap" /></div>
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8 print:hidden">
-      <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.eyebrow}</p>
-      <h1 className="mt-3 font-serif text-4xl leading-tight sm:text-5xl">{t.title}</h1>
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
+      <ToolHeading icon="cap" label={language === "zh" ? "学位规划" : "Degree planning"} title={t.title} action={["/audit", language === "zh" ? "学位审计" : "Degree audit"]}>
+        <details>
+          <summary className="text-sm font-semibold">{language === "zh" ? "规划会检查哪些要求？" : "What does the plan check?"}</summary>
+          <p className="mt-2">{t.intro}</p>
+        </details>
+      </ToolHeading>
 
       <section className="mt-6 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-3">
@@ -559,6 +563,7 @@ export default function RoadmapPage() {
             {roadmapHasCourses(roadmap) && <button type="button" onClick={() => { if (window.confirm(t.clearConfirm)) update({ ...emptyRoadmap(roadmap.start), years: roadmap.years }); }} className="min-h-9 rounded-lg px-3 text-xs font-medium text-[#8b5148] hover:bg-[#f5e9e5]">{t.clear}</button>}
           </div>
         </div>
+        <progress max={DEGREE_CREDITS} value={Math.min(check.total, DEGREE_CREDITS)} aria-label={language === "zh" ? "已规划学分" : "Planned credits"} />
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span className={`font-semibold ${check.total >= DEGREE_CREDITS ? "text-[#315c43]" : "text-[#24312d]"}`}>{fill(t.total, { n: check.total })}</span>
           <span className="text-[#48534f]">{fill(t.genEdDone, { n: filledRows, m: rows.length })}</span>
@@ -579,9 +584,15 @@ export default function RoadmapPage() {
         <div className="max-w-sm"><AddCourse language={language} full={false} onAdd={(id) => place(id, "earlier")} /></div>
       </section>
 
+      <nav className="tool-jumps" aria-label={language === "zh" ? "跳转到规划内容" : "Jump to a year or requirement"}>
+        {Array.from({ length: roadmap.years }, (_, index) => <a key={index} href={`#roadmap-year-${index + 1}`}>{fill(t.year, { n: index + 1 })}</a>)}
+        <a href="#roadmap-major">{language === "zh" ? "主修" : "Major"}</a>
+        <a href="#roadmap-minor">{language === "zh" ? "辅修" : "Minor"}</a>
+        <a href="#roadmap-gened">Gen Ed</a>
+      </nav>
       {Array.from({ length: roadmap.years }, (_, index) => {
         const terms = yearTerms(roadmap.start, index);
-        return <section key={index} className="mt-6">
+        return <section key={index} id={`roadmap-year-${index + 1}`} className="year-block mt-6">
           <h2 className="font-serif text-2xl">{fill(t.year, { n: index + 1 })} <span className="text-base text-[#646c68]">· {Number(roadmap.start.slice(0, 4)) + index}–{Number(roadmap.start.slice(0, 4)) + index + 1}</span></h2>
           <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
             {termCard(terms.fall)}
@@ -591,7 +602,7 @@ export default function RoadmapPage() {
         </section>;
       })}
 
-      <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section id="roadmap-major" className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
         <h2 className="font-serif text-2xl">{t.majorTitle}</h2>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="grid w-full gap-1 text-xs font-medium text-[#5d6561] sm:w-auto">{t.majorLabel}<select value={majorValue} onChange={(event) => chooseMajor(event.target.value)} className="min-h-9 w-full rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728] sm:w-80">
@@ -632,7 +643,7 @@ export default function RoadmapPage() {
           onBlocks={(blocks) => update({ ...roadmap, major: { ...catalogMajor, blocks } })} onTick={tick} termName={termName} snapshot={program?.builtAt ?? ""} choicesFor={choicesFor} onPlace={addOffered} />}
       </section>
 
-      <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section id="roadmap-minor" className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
         <h2 className="font-serif text-2xl">{t.minorTitle}</h2>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="grid w-full gap-1 text-xs font-medium text-[#5d6561] sm:w-auto">{t.minorLabel}<select value={minorChoice?.slug ?? ""} onChange={(event) => update({ ...roadmap, minor: event.target.value ? { slug: event.target.value } : undefined })} className="min-h-9 w-full rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728] sm:w-80">
@@ -648,7 +659,7 @@ export default function RoadmapPage() {
 
       <AuditSection language={language} saved={auditNeeds} check={auditCheck} planIds={new Set(ids)} now={now} termName={termName} onSaved={setAuditNeeds} onFill={(entries) => fillFrom(entries, t.fillTakenNone)} choicesFor={choicesFor} onPlace={addOffered} />
 
-      <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section id="roadmap-gened" className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
         <h2 className="font-serif text-2xl">{t.genEdTitle}</h2>
         <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.genEdHint}</p>
         <ul className="mt-3 divide-y divide-[#ece9e2] border-y border-[#ece9e2]">{rows.map((row, index) => <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm">

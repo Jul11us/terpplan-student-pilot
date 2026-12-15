@@ -833,11 +833,15 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       setShareCopied(false);
     }
   };
-  return <section className="mx-auto max-w-6xl rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-8">
+  return <section className="schedule-panel tool-panel">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">02 · {t.preferences}</p><h2 className="mt-2 font-serif text-3xl">{t.courses}</h2></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{language === "zh" ? "排课方案" : "Schedule"}</p><h2 className="mt-2 font-serif text-3xl">{t.courses}</h2></div>
       <button onClick={onBack} className="rounded-lg border border-[#d9d6ce] px-3 py-2 text-sm font-medium hover:bg-white">{t.back}</button>
     </div>
+    {courses.length > 0 && <nav className="tool-jumps" aria-label={language === "zh" ? "排课快捷入口" : "Schedule shortcuts"}>
+      <a href="#schedule-options">{t.preferences}</a>
+      <a href="#schedule-results">{language === "zh" ? "查看排课结果" : "View schedules"}</a>
+    </nav>}
     {planSwitch && <div className="mt-4">{planSwitch}</div>}
     <PlanComparison term={term} language={language} activeSlot={choiceKey.endsWith(":B") ? "B" : "A"} currentCourses={courses} otherCourses={otherPlanCourses} preferences={preferences} choices={savedChoices} />
     {!courses.length ? <p id="schedule-results" data-ready="true" className="mt-6 scroll-mt-6 rounded-xl bg-[#f2f0eb] p-5 text-sm text-[#646c68]">{t.addCourse}</p> : <>
@@ -879,7 +883,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         {/* What the choice did to the options below, said here because often the options look the same. */}
         <p role="status" className={`text-xs leading-5 ${waitlistOutcome ? "mt-1.5" : ""} ${waitlistOutcome === "shown" ? "font-medium text-[#745424]" : "text-[#5d6561]"}`}>{waitlistCourseId && waitlistOutcome ? t.waitlistOutcome[waitlistOutcome].replace("{course}", waitlistCourseId) : ""}</p>
       </div>
-      <div className="mt-5 rounded-xl border border-[#e3e0d8] bg-white p-4 sm:p-5">
+      <div id="schedule-options" className="mt-5 rounded-xl border border-[#e3e0d8] bg-white p-4 sm:p-5">
         {/* The full form is long enough to push the schedules far down, so it folds; the quick settings stay out. */}
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={() => togglePrefs(!prefsOpen)} aria-expanded={prefsOpen} aria-controls="schedule-preferences-form" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-left"><span className="whitespace-nowrap font-semibold">{t.preferences}</span>{prefsSet ? <span className="whitespace-nowrap text-xs text-[#5d6561]">· {t.prefsSet.replace("{n}", String(prefsSet))}</span> : null}<span className="whitespace-nowrap rounded-md border border-[#d9d6ce] px-2 py-0.5 text-[11px] font-medium text-[#48534f]">{prefsOpen ? t.prefsHide : t.prefsShow} <span aria-hidden="true">{prefsOpen ? "▲" : "▼"}</span></span></button>

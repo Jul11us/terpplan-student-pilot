@@ -16,6 +16,7 @@ import { TERM_CALENDARS, termEnded, termInSession } from "@/lib/term-calendar";
 import { PlanSync } from "@/app/components/plan-sync";
 import { FinalExamsCard } from "@/app/components/final-exams-card";
 import { examCoursesFromWeek, examsOver } from "@/lib/final-exams";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 
 type Language = "en" | "zh";
@@ -189,11 +190,11 @@ export default function MyWeekPage() {
   const savedTerms = Object.keys(weeks ?? {}).sort();
   const load = week ? weekCredits(week, Object.fromEntries(Object.entries(lookedUp).filter(([key]) => key.startsWith(week.term + ":")).map(([key, credits]) => [key.slice(week.term.length + 1), credits]))) : null;
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page week">
     <SiteHeader language={language} onLanguage={switchLanguage} current="week" />
     <div className="mx-auto max-w-2xl px-4 pb-12 pt-6">
       <PlanSync active={syncing} language={language} onApplied={reloadPage} />
-      <h1 className="font-serif text-3xl">{t.title}</h1>
+      <ToolHeading icon="calendar" label={language === "zh" ? "课表" : "Schedule"} title={t.title} action={["/rooms", language === "zh" ? "找空教室" : "Find a room"]} />
       {savedTerms.length > 1 && <div role="group" aria-label={t.terms} className="mt-3 flex flex-wrap gap-2">{savedTerms.map((term) => <button key={term} type="button" aria-pressed={term === selected} onClick={() => chooseTerm(term)}
         className={`min-h-8 rounded-full border px-3 text-xs font-semibold ${term === selected ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#d9d6ce] bg-white text-[#48534f] hover:bg-[#f7f5f0]"}`}>{termName(term)}</button>)}</div>}
       {week && <p className="mt-2 text-xs text-[#5d6561]">{t.saved.replace("{term}", termName(week.term)).replace("{date}", savedDate)}</p>}

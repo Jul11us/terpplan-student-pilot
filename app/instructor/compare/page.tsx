@@ -8,6 +8,7 @@
 // The chosen names live in the address (?p=…&p=…&course=…), so a comparison can be linked to and shared.
 
 import { useEffect, useRef, useState } from "react";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { BAND_COLORS } from "@/app/components/professor-card";
 import ReviewThemes from "@/app/components/review-themes";
@@ -193,11 +194,10 @@ export default function CompareInstructorsPage() {
   const scopeLabel = (scope: "course" | "all") => scope === "course" ? t.inCourse.replace("{course}", course) : t.allCourses;
   const columns = names.length >= 4 ? "lg:grid-cols-4" : names.length === 3 ? "lg:grid-cols-3" : "";
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page compare">
     <SiteHeader language={language} onLanguage={switchLanguage} current="compare" />
     <div className="mx-auto max-w-5xl px-4 pb-12 pt-6">
-      <h1 className="font-serif text-3xl">{t.title}</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
+      <ToolHeading icon="people" label="PlanetTerp" title={t.title} action={["/instructor", language === "zh" ? "查找老师" : "Find an instructor"]}>{t.intro}</ToolHeading>
 
       <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5">
         {names.length > 0 && <div className="mb-4">

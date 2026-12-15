@@ -7,6 +7,7 @@ import ErrorReporter from "@/app/components/error-reporter";
 import FeedbackDialog from "@/app/components/feedback-dialog";
 import "./globals.css";
 import "./components/site-header.css";
+import "./tools.css";
 
 const title = "TerpPlan · UMD course & schedule planner";
 const description = "Find University of Maryland courses, compare conflict-free schedules, watch open seats, and plan all four years. Free and student-built.";

@@ -6,6 +6,7 @@ import { parseCourseIds, parseDegreeAudit } from "@/lib/degree-audit";
 import { extractDegreeAuditText } from "@/lib/degree-audit-pdf";
 import { AUDIT_HANDOFF_KEY, defaultBlocks, evaluateProgram, MINOR_MAJOR_OVERLAP_COURSES, PROGRAMS_DATA_VERSION, unmetPrerequisites, withBaseCourses, type CourseFact, type CourseStatus, type ItemProgress, type Program } from "@/lib/programs";
 import { readLanguage, readSavedState, writeSavedState } from "@/lib/saved-state";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { countUse } from "@/lib/usage";
 import { REGISTRATION_TERM } from "@/lib/terms";
@@ -22,7 +23,7 @@ const PREFS_KEY = "terpplan:minor";
 
 const copy = {
   en: {
-    home: "Back to planner", pilot: "UMD · Student pilot", title: "A minor or a double major: can you fit it in?",
+    home: "Back to planner", pilot: "UMD · Student pilot", title: "Minors and double majors",
     intro: "Pick a minor or a second major to see which of your courses already count, what is left, how much it overlaps with your current major, and roughly how much extra work it adds. Requirements come from the UMD undergraduate catalog.",
     yourCourses: "Your courses", fromAudit: (done: number, ip: number) => `From your degree audit: ${done} completed, ${ip} in progress.`, clearAudit: "Clear",
     upload: "Load from degree audit PDF", reading: "Reading PDF in your browser…", badPdf: "This PDF could not be read. Export a text-based audit PDF from uAchieve and try again.",
@@ -80,7 +81,7 @@ const copy = {
     disclaimer: "This is an estimate from the catalog. Confirm your plan with the program's advisor before you rely on it.", catalog: "Read this program in the catalog", snapshot: (date: string) => `Catalog snapshot ${date}`,
   },
   zh: {
-    home: "返回排课", pilot: "马里兰大学 · 学生试用", title: "辅修或双专业，修得下来吗？",
+    home: "返回排课", pilot: "马里兰大学 · 学生试用", title: "辅修与双专业",
     intro: "选一个辅修或第二专业，看看你已经修的课哪些能算进去、还差多少、和现在的主修重叠多少，以及大概会多出多少学业压力。要求来自 UMD 本科 catalog。",
     yourCourses: "你的课程", fromAudit: (done: number, ip: number) => `已从学位审计读取：已修 ${done} 门，在修 ${ip} 门。`, clearAudit: "清除",
     upload: "从 degree audit PDF 读取", reading: "正在浏览器中读取 PDF…", badPdf: "无法读取这个 PDF。请从 uAchieve 导出含文字的审计 PDF 后重试。",
@@ -395,12 +396,10 @@ export default function ProgramExplorerPage() {
 
   const stat = (label: string, value: string, detail: string) => <div className="rounded-xl border border-[#e3e0d8] bg-white p-4"><p className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#646c68]">{label}</p><p className="mt-1 font-serif text-2xl text-[#202728]">{value}</p><p className="mt-1 text-xs text-[#5d6561]">{detail}</p></div>;
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page minor">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="minor" />
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 sm:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.pilot}</p>
-      <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">{t.title}</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
+      <ToolHeading icon="layers" label={language === "zh" ? "学位规划" : "Degree planning"} title={t.title} action={["/roadmap", language === "zh" ? "四年规划" : "4-year plan"]}>{t.intro}</ToolHeading>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <section className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6">

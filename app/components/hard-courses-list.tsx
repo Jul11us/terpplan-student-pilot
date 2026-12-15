@@ -8,6 +8,7 @@ import { creditsLabel } from "@/lib/plan-credits";
 import { formatTermName } from "@/lib/seat-trends";
 import { readLanguage, writeSavedState } from "@/lib/saved-state";
 import { countUse } from "@/lib/usage";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 
 type Language = "en" | "zh";
@@ -77,19 +78,17 @@ export function HardCoursesList({ courses, terms, builtAt }: { courses: Array<Ha
   const visible = filtered.slice(0, shown);
   const control = "rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30";
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page hard-courses-list">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="hard" />
     <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 sm:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.eyebrow}</p>
-      <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-tight sm:text-5xl">{t.title}</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-6 text-[#5d6561]">{t.intro}</p>
+      <ToolHeading icon="chart" label={t.eyebrow} title={t.title} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]}>{t.intro}</ToolHeading>
       <details className="mt-4 max-w-2xl rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 text-sm">
         <summary className="cursor-pointer py-0.5 font-semibold text-[#273c38]">{t.how}</summary>
         <p className="mt-2 text-xs leading-5 text-[#5d6561]">{t.howBody} {t.updated(builtAt)}</p>
       </details>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <input value={query} onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }} aria-label={t.search} placeholder={t.search} className={control} />
+      <div className="tool-panel filter-tools">
+        <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }} aria-label={t.search} placeholder={t.search} className={control} />
         <select value={department} onChange={(event) => { setDepartment(event.target.value); setShown(PAGE); }} aria-label={t.department} className={control}>
           <option value="">{t.allDepartments}</option>
           {departments.map((code) => <option key={code} value={code}>{code}</option>)}
@@ -98,7 +97,11 @@ export function HardCoursesList({ courses, terms, builtAt }: { courses: Array<Ha
           {(Object.keys(t.levels) as Level[]).map((key) => <option key={key} value={key}>{t.levels[key]}</option>)}
         </select>
       </div>
-      <p className="mt-3 text-xs text-[#646c68]" aria-live="polite">{t.count(visible.length, filtered.length)}</p>
+      <p className="mt-3 text-xs text-[#646c68]" aria-live="polite">{t.count(visible.length, filtered.length)}
+        {(query || department || level !== "undergrad") && <button type="button" className="ml-3 p-1 font-semibold text-[#a4312d]" onClick={() => {
+          setQuery(""); setDepartment(""); setLevel("undergrad"); setShown(PAGE);
+        }}>{language === "zh" ? "重置筛选" : "Reset filters"}</button>}
+      </p>
 
       {visible.length ? <ol className="mt-3 space-y-2">{visible.map((course, index) => <li key={course.id} className="rounded-xl border border-[#e3e0d8] bg-white p-4">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2">

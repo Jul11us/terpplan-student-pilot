@@ -8,6 +8,7 @@ import { readRegistrationDay, registrationCourseKey, registrationDayIsSaved, sav
 import { RegistrationCountdown } from "@/app/components/registration-countdown";
 import { formatTermName } from "@/lib/seat-trends";
 import { countUse } from "@/lib/usage";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 
 type Language = "en" | "zh";
@@ -92,14 +93,13 @@ export default function RegisterPage() {
   const chip = (key: string, text: string, large = false) => <button type="button" onClick={() => void write(key, text)} title={t.copied} className={`rounded-lg border border-[#d9d6ce] bg-[#fbfaf8] font-mono font-semibold text-[#24312d] hover:bg-white ${large ? "px-3 py-2 text-base" : "px-2 py-1 text-xs"}`}>{copied === key ? `✓ ${t.copied}` : text}</button>;
   const when = day ? new Date(day.savedAt).toLocaleString(language === "zh" ? "zh-CN" : "en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page register">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} />
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-8 sm:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.eyebrow}</p>
+      <ToolHeading icon="audit" label="Testudo" title={day ? t.title(/^\d{6}$/.test(day.term) ? formatTermName(day.term, language) : day.termName) : t.eyebrow} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]} />
       {saveFailed && <p role="alert" className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-xs leading-5 text-[#745424]">{t.saveFailed} <button type="button" onClick={retrySave} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
       {loaded && !day && <div className="mt-4 rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-4"><p className="text-sm leading-6 text-[#5d6561]">{t.none}</p><Link href="/plan" className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-[#273c38] px-4 text-sm font-semibold text-white hover:bg-[#1d302c]">{t.goPlan} →</Link></div>}
       {day && <>
-        <h1 className="mt-2 font-serif text-3xl sm:text-4xl">{t.title(/^\d{6}$/.test(day.term) ? formatTermName(day.term, language) : day.termName)}</h1>
         <div className="mt-4 rounded-2xl border border-[#e0ddd5] bg-white p-4">
           {reminder.date && reminder.time ? <RegistrationCountdown date={reminder.date} time={reminder.time} language={language} large /> : <p className="text-xs text-[#646c68]">{t.noTime}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">

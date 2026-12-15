@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { CourseFinder } from "@/app/components/course-finder";
 import { CourseSeatWatch } from "@/app/components/course-seat-watch";
 import { GenEdTags } from "@/app/components/gened-tags";
+import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { useCourseDescription } from "@/app/components/use-course-description";
 import { useCourseInstructors } from "@/app/components/use-course-instructors";
@@ -132,11 +133,10 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
   const description = useCourseDescription(course?.id ?? "");
   const t = copy[language];
 
-  if (!course) return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  if (!course) return <main lang={language} className="tool-page course-view">
     <SiteHeader language={language} onLanguage={switchLanguage} />
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-6">
-      <h1 className="font-serif text-3xl">{t.lookup}</h1>
-      <p className="mt-2 text-sm leading-6 text-[#5d6561]">{t.lookupIntro}</p>
+      <ToolHeading icon="search" label={language === "zh" ? "马里兰大学" : "UMD"} title={t.lookup} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]}>{t.lookupIntro}</ToolHeading>
       {asked && <p role="alert" className="mt-4 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">{t.notFound.replace("{id}", asked.toUpperCase())}</p>}
       <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5"><CourseFinder language={language} /></section>
       <section className="mt-7">
@@ -161,11 +161,10 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
   const toCompare = (now.length ? now : before).slice(0, MAX_COMPARE).map((person) => person.name);
   const starred = isFavorite(favorites, course.id);
 
-  return <main className="min-h-screen bg-[#f5f3ef] text-[#202728]">
+  return <main lang={language} className="tool-page course-view">
     <SiteHeader language={language} onLanguage={switchLanguage} />
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-6">
-      <p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{course.id}</p>
-      <h1 className="mt-1 font-serif text-3xl">{course.title}</h1>
+      <ToolHeading icon="search" label={course.id} title={course.title} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]} />
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
         {course.credits && <span className="rounded-full bg-[#edf3ef] px-2.5 py-1 font-semibold text-[#315c43]">{creditsLabel(course.credits, language)}</span>}
         <span className="rounded-full bg-[#f1efe9] px-2.5 py-1 text-[#5d6561]">{t.offered.replace("{terms}", course.terms.map((item) => formatTermName(item, language)).join(language === "zh" ? "、" : " and "))}</span>
