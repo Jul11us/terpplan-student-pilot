@@ -17,7 +17,11 @@ import { buildingFor, CAMPUS_AREA_KEYS, mapsUrl, tightWalks } from "@/lib/campus
 import ProfessorDetailCard from "@/app/components/professor-card";
 import { optionHighlights } from "@/lib/option-highlights";
 import { optionKey, OPTION_SORTS, sortOptions, type OptionSort } from "@/lib/option-sort";
-import { formatScore, optionDifference } from "@/lib/score-display";
+import "./schedule-results.css";
+import { OptionComparison } from "./option-comparison";
+import { ToolIcon } from "./tool-heading";
+import { coursePalette, duration } from "@/lib/schedule-overview";
+import { formatScore } from "@/lib/score-display";
 import { PRESET_KEYS, presetActive, togglePreset, type PresetFields, type PresetKey } from "@/lib/schedule-presets";
 import { planKey } from "@/lib/plan-key";
 import { optionSectionIds, savedOptionSections } from "@/lib/option-choice";
@@ -47,7 +51,6 @@ type PlanCourse = SavedPlanCourse;
 type PlanWarning = { code: string; courseId?: string; sectionId?: string; count?: number };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-const COLORS = ["#bda0d5", "#ffdadb", "#79ded4", "#ecd34e", "#a8c9ed", "#f2b98c", "#bcd7a1", "#d6bee5", "#accfce", "#e2c4a2"];
 const copy = {
   en: {
     courses: "Courses in this plan", addCourse: "Add a course from search to generate options.", remove: "Remove", instructorTba: "Instructor TBA",
@@ -55,11 +58,9 @@ const copy = {
     earliest: "Earliest class start", excluded: "Avoid these days", window: "Preferred time window",
     start: "From", end: "To", strict: "Keep every class inside this window", options: "Top schedule options",
     ranking: "Ordered by instructor ratings, early starts and walks between buildings. Breaks between classes do not lower the score. Options with full sections come last; with the same score, less walking comes first, then shorter gaps.",
-    compareWith: "Compared with option 1: ", compareCourses: "other sections of {ids}", compareSameScore: "same score", compareLowerScore: "score {n} lower", compareHigherScore: "score {n} higher",
-    compareMoreWalk: "{n} more min of walking a week", compareLessWalk: "{n} fewer min of walking a week", compareMoreGaps: "{n} more min between classes", compareLessGaps: "{n} fewer min between classes", compareMoreDays: "{n} more day{s} on campus", compareFewerDays: "{n} fewer day{s} on campus",
     scoreHow: "How this score is built", scoreTotal: "Score", scoreNote: "Higher is better. The score only compares these options with each other.",
     scorePart: { base: "Starting points", rating: "Average instructor rating", gpa: "Average GPA instructors gave (±0.2 per 0.1 from 3.0)", longWalks: "Walks over 10 min ({count} extra min a week × −0.10)", early: "Classes before {time} ({count} × −0.70)", unknown: "Unknown times or unrated instructors ({count} × −0.35)", window: "Time outside your preferred window ({count} min)", full: "Full sections ({count} × −2.50)", walks: "Hard-to-reach classes ({count} a week)", days: "Days on campus ({count} × −1.20)", walkTime: "Walking between buildings ({count} min a week × −0.025)" },
-    highlight: { noRush: "No rushing between buildings", rating: "Highest-rated instructors", days: "Fewest days on campus", gaps: "Fewest gaps between classes", lateStart: "Latest first class", window: "Best fit for your time window", balanced: "Best overall balance", onlyOne: "The only schedule that fits", nearby: "Least walking between classes" },
+    highlight: { noRush: "No tight walks", rating: "Top rating", days: "Fewest days", gaps: "Shortest gaps", lateStart: "Latest start", window: "Best time fit", balanced: "Best balance", onlyOne: "Only match", nearby: "Least walking" },
     option: "Option", score: "Score", rating: "Instructor rating", gaps: "Between-class gaps", days: "Campus days", firstClass: "earliest class",
     sortLabel: "Order",
     presetsTitle: "Quick setups",
@@ -140,8 +141,6 @@ const copy = {
     earliest: "最早上课时间", excluded: "希望避开的日期", window: "偏好上课时间段",
     start: "开始", end: "结束", strict: "所有课程都必须在此时间段内", options: "推荐方案",
     ranking: "按教师评分、早课和换楼步行时间排序；课间休息不扣分，有已满班次的方案排在最后。分数相同时，走路少的在前，再看课间空档。",
-    compareWith: "和方案 1 比：", compareCourses: "{ids} 换了班", compareSameScore: "综合分相同", compareLowerScore: "综合分低 {n}", compareHigherScore: "综合分高 {n}",
-    compareMoreWalk: "每周多走 {n} 分钟", compareLessWalk: "每周少走 {n} 分钟", compareMoreGaps: "课间空档多 {n} 分钟", compareLessGaps: "课间空档少 {n} 分钟", compareMoreDays: "多 {n} 天到校", compareFewerDays: "少 {n} 天到校",
     scoreHow: "分数是怎么算的", scoreTotal: "综合分", scoreNote: "分数越高越好，只用来比较这几个方案。",
     scorePart: { base: "基础分", rating: "教师平均评分", gpa: "老师给出的平均 GPA（比 3.0 每高 / 低 0.1，加 / 减 0.2 分）", longWalks: "走路超过 10 分钟（每周多走 {count} 分钟 × −0.10）", early: "{time} 前的课（{count} 节 × −0.70）", unknown: "时间待定或没有评分的老师（{count} 项 × −0.35）", window: "超出时间偏好（{count} 分钟）", full: "已满班次（{count} 个 × −2.50）", walks: "课间来不及走（每周 {count} 处）", days: "到校天数（{count} 天 × −1.20）", walkTime: "楼之间的步行时间（每周 {count} 分钟 × −0.025）" },
     highlight: { noRush: "不用赶场换楼", rating: "教师评分最高", days: "到校天数最少", gaps: "课间空档最少", lateStart: "第一节课最晚", window: "最符合时间偏好", balanced: "综合最均衡", onlyOne: "唯一能排下的方案", nearby: "课间步行最少" },
@@ -374,22 +373,6 @@ function ScoreBreakdown({ option, language }: { option: ScheduleOption; language
 
 const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 
-// What sets an option apart from the first one on the page, so options with the same score say why they
-// come in that order.
-function differenceText(option: ScheduleOption, first: ScheduleOption, language: Language) {
-  const t = copy[language];
-  const difference = optionDifference(option, first);
-  const by = (more: string, less: string, value: number) => value ? fill(value > 0 ? more : less, { n: Math.abs(value), s: Math.abs(value) === 1 ? "" : "s" }) : "";
-  const parts = [
-    difference.courses.length ? fill(t.compareCourses, { ids: difference.courses.join(language === "zh" ? "、" : ", ") }) : "",
-    difference.score ? fill(difference.score > 0 ? t.compareHigherScore : t.compareLowerScore, { n: (Math.abs(difference.score) / 100).toFixed(2) }) : t.compareSameScore,
-    by(t.compareMoreWalk, t.compareLessWalk, difference.walk),
-    by(t.compareMoreGaps, t.compareLessGaps, difference.gaps),
-    by(t.compareMoreDays, t.compareFewerDays, difference.days),
-  ].filter(Boolean);
-  return t.compareWith + parts.join(language === "zh" ? "，" : ", ");
-}
-
 // A meeting's room label; the building opens in Google Maps when TerpPlan knows where it is.
 function RoomLink({ building, room, language, className = "" }: { building?: string | null; room?: string | null; language: Language; className?: string }) {
   const label = roomLabel(building, room, language);
@@ -398,7 +381,7 @@ function RoomLink({ building, room, language, className = "" }: { building?: str
   return <a href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" title={`${place.name} · ${copy[language].openMap}`} className={`pointer-events-auto relative z-10 underline decoration-dotted underline-offset-2 hover:text-[#a34a39] ${className}`}>{label}</a>;
 }
 
-export function WeeklyCalendar({ sections: courseSections, language, busyBlocks = [], onSelectSection }: { sections: ScheduledSection[]; language: Language; busyBlocks?: BusyBlock[]; onSelectSection?: (section: ScheduledSection) => void }) {
+export function WeeklyCalendar({ sections: courseSections, language, busyBlocks = [], onSelectSection, courseOrder }: { courseOrder?: string[]; sections: ScheduledSection[]; language: Language; busyBlocks?: BusyBlock[]; onSelectSection?: (section: ScheduledSection) => void }) {
   const t = copy[language];
   const personalIds = new Set(busyBlocks.map((block) => `personal-${block.id}`));
   const sections: ScheduledSection[] = [...courseSections, ...busyBlocks.map((block) => ({ course_id: `personal-${block.id}`, section_id: `personal-${block.id}`, course_title: block.label || (language === "zh" ? "固定日程" : "Commitment"), credits: null, instructorRatings: [], meetings: [{ days: block.days.join(" "), start_time: block.start, end_time: block.end }] }))];
@@ -418,7 +401,10 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
   const online = new Set<string>();
   const walks = tightWalks(courseSections);
   for (const section of sections) if (!section.meetings?.length) unknown.add(section.section_id);
-  const colors = new Map([...new Set(sections.map((section) => section.course_id))].map((courseId, index) => [courseId, personalIds.has(courseId) ? "#dce2df" : COLORS[index % COLORS.length]]));
+  const tones = coursePalette(courseOrder ?? courseSections.map(section => section.course_id));
+  const colors = new Map(sections.map(section => [section.course_id, tones.get(section.course_id)?.[0] ?? "#e8ebe8"]));
+  const accent = (course: string) => tones.get(course)?.[1] ?? "#76807d";
+  const [mobileDay, setMobileDay] = useState("");
   const columnClass = "relative border-l border-[#e6e4de] bg-[linear-gradient(to_bottom,transparent_74px,#e7e4dc_75px)] bg-[length:100%_75px]";
   // Phones show the week as a list by day; the 900px grid would need sideways scrolling there.
   const byDay = DAYS.map((day, dayIndex) => ({
@@ -431,14 +417,19 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
       return [{ key: `${section.section_id}-${index}`, section, start, end, type: kind ? t[kind] : null, meeting }];
     })).sort((a, b) => a.start - b.start),
   })).filter((entry) => entry.items.length);
-  return <div className="overflow-x-auto rounded-xl border border-[#e0ddd5] bg-white">
-    <div className="divide-y divide-[#ece9e2] sm:hidden">{byDay.map((entry) => <div key={entry.day} className="px-4 py-3">
+  const dayFilter = byDay.some(entry => entry.day === mobileDay) ? mobileDay : "";
+  return <div className="weekly-calendar overflow-x-auto rounded-xl border border-[#e0ddd5] bg-white">
+    {byDay.length > 1 && <div className="day-selector hidden" role="group" aria-label={language === "zh" ? "按天查看" : "Filter by day"}>
+      <button type="button" aria-pressed={!dayFilter} onClick={() => setMobileDay("")}>{language === "zh" ? "全部" : "All"}</button>
+      {byDay.map(entry => <button key={entry.day} type="button" aria-pressed={entry.day === dayFilter} onClick={() => setMobileDay(entry.day)}>{entry.label}</button>)}
+    </div>}
+    <div className="divide-y divide-[#ece9e2] sm:hidden">{byDay.filter(entry => !dayFilter || entry.day === dayFilter).map((entry) => <div key={entry.day} className="px-4 py-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-[#59635f]">{entry.label}</p>
       <div className="mt-2 space-y-2">{entry.items.map((item) => <div key={item.key} className="relative flex w-full gap-3 rounded-lg border border-[#ece9e2] p-2.5 text-left">
         {/* The whole card opens the section swap; the building is a separate link on top of it. */}
         <button type="button" disabled={!onSelectSection || personalIds.has(item.section.section_id)} onClick={() => onSelectSection?.(item.section)} aria-label={`${item.section.section_id} · ${displayClock(item.start)}–${displayClock(item.end)}`} className="absolute inset-0 rounded-lg enabled:hover:bg-[#f4f8f5]" />
-        <span aria-hidden="true" className="pointer-events-none relative w-1 shrink-0 rounded-full" style={{ backgroundColor: colors.get(item.section.course_id) }} />
-        <span className="pointer-events-none relative min-w-0 text-xs leading-5">
+        <span aria-hidden="true" className="pointer-events-none relative w-1 shrink-0 rounded-full" style={{ backgroundColor: accent(item.section.course_id) }} />
+        <span className="pointer-events-none relative min-w-0 text-sm leading-5">
           <strong className="block text-[#24312d]">{displayClock(item.start)}–{displayClock(item.end)}</strong>
           <span className="block text-[#48534f]">{personalIds.has(item.section.section_id) ? item.section.course_title : item.section.section_id}{!personalIds.has(item.section.section_id) && item.type ? ` · ${item.type}` : ""}</span>
           {!personalIds.has(item.section.section_id) && <RoomLink building={item.meeting.building} room={item.meeting.room} language={language} className="block w-fit text-[#646c68]" />}
@@ -472,7 +463,7 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
           const room = roomLabel(meeting.building, meeting.room, language);
           const personal = personalIds.has(section.section_id);
           const title = (personal ? section.course_title : section.section_id) + " · " + displayClock(start) + "–" + displayClock(end) + (personal ? "" : " · " + room);
-          return [<div key={section.section_id + "-" + day + "-" + index} className="absolute inset-x-1 flex flex-col justify-center-safe overflow-hidden rounded-md border border-white/80 text-center text-[10px] leading-tight text-[#24312d] shadow-sm" style={{ top: (clippedStart - firstMinute) * pixelsPerMinute, height: Math.max(30, (clippedEnd - clippedStart) * pixelsPerMinute), backgroundColor: colors.get(section.course_id) }}>
+          return [<div key={section.section_id + "-" + day + "-" + index} className="class-block absolute inset-x-1 flex flex-col justify-center-safe overflow-hidden rounded-md border border-white/80 text-center text-[10px] leading-tight text-[#24312d] shadow-sm" style={{ top: (clippedStart - firstMinute) * pixelsPerMinute, height: Math.max(30, (clippedEnd - clippedStart) * pixelsPerMinute), backgroundColor: colors.get(section.course_id), borderLeftColor: accent(section.course_id) }}>
             {/* The block opens the section swap; the building is a separate link on top of it. */}
             <button type="button" disabled={!onSelectSection || personal} onClick={() => onSelectSection?.(section)} title={title} aria-label={title} className="absolute inset-0 rounded-md enabled:hover:ring-2 enabled:hover:ring-inset enabled:hover:ring-[#536d64]" />
             <div className="pointer-events-none relative px-1.5 py-1"><strong className="block truncate">{personal ? section.course_title : `${section.course_id} · ${sectionNumber}`}</strong>{/* Every block reads the same three lines: course, time, room · type. Enlarged text that does not fit
@@ -482,7 +473,7 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
       </div>)}
     </div>
     <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-[#e6e4de] px-4 py-3 text-[11px] text-[#59635f]">
-      {[...colors].filter(([courseId]) => !personalIds.has(courseId)).map(([courseId, color]) => <span key={courseId} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color }} />{courseId}</span>)}
+      {[...colors].filter(([courseId]) => !personalIds.has(courseId)).map(([courseId]) => <span key={courseId} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: accent(courseId) }} />{courseId}</span>)}
       {busyBlocks.length > 0 && <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#dce2df]" />{language === "zh" ? "个人日程" : "Personal commitments"}</span>}
     </div>
     {unknown.size > 0 ? <p className="border-t border-[#e6e4de] bg-[#fff8e8] px-4 py-3 text-xs text-[#745424]">{t.warning} {t.unknown}: {[...unknown].join(", ")}</p> : <p className="border-t border-[#e6e4de] px-4 py-3 text-xs text-[#646c68]">{t.noUnknown}</p>}
@@ -569,6 +560,9 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+  const [comparePlan, setComparePlan] = useState<string | null>(null);
+  const comparing = comparePlan === choiceKey;
+  const setComparing = (on: boolean) => setComparePlan(on ? choiceKey : null);
   const [optionSort, setOptionSort] = useState<OptionSort>("best");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -657,7 +651,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   // looked up by option, so changing the sort never moves a reason onto a different schedule.
   const highlightFor = useMemo(() => new Map(optionHighlights(options).map((list, index) => [optionKey(options[index]), list])), [options]);
   const sortedOptions = useMemo(() => sortOptions(options, optionSort), [options, optionSort]);
-  // Which card's score explanation is open, for this set of options only.
+  // The score details belong to the displayed option in this result set.
   const [scoreHelpFor, setScoreHelpFor] = useState<{ requestKey: string; key: string } | null>(null);
   const scoreHelp = scoreHelpFor?.requestKey === requestKey ? scoreHelpFor.key : null;
   const warnings = generated.requestKey === requestKey && generated.choiceKey === choiceKey ? generated.warnings : [];
@@ -736,6 +730,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   // An unavailable saved pick leaves its replacement as a preview. Browsing those cards does not change
   // saved choices or the registration list until the student confirms a current candidate.
   const chosen = selection.option;
+  const zh = language === "zh";
+  const optionTitle = (option: ScheduleOption) => t.option + " " + (options.indexOf(option) + 1);
   const replacementRequired = selection.replacementRequired;
   const ready = upToDate && !loading && windowValid && !error;
   const canUseChosen = Boolean(chosen && ready && !replacementRequired);
@@ -939,7 +935,16 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         <PersonalSchedule blocks={busyBlocks} buffer={bufferMinutes} onBlocks={setBusyBlocks} onBuffer={setBufferMinutes} language={language} />
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-3"><p className="text-xs text-[#646c68]">{t.autoNote}</p><button onClick={() => void generate()} disabled={loading} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d302c] disabled:opacity-60">{loading ? t.generating : t.generate}</button></div>
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-3"><p className="text-xs text-[#646c68]">{t.autoNote}</p><button onClick={event => {
+        const trigger = event.currentTarget;
+        void generate().then(() => requestAnimationFrame(() => {
+          const results = document.getElementById("schedule-results");
+          // Avoid moving someone who has already left the generator while a request was pending.
+          if (trigger && trigger.getBoundingClientRect().bottom > 0 && trigger.getBoundingClientRect().top < window.innerHeight) {
+            results?.scrollIntoView({ block: "start" });
+          }
+        }));
+      }} disabled={loading} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d302c] disabled:opacity-60">{loading ? t.generating : t.generate}</button></div>
     </>}
     {undo && <div role="status" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 text-sm text-[#273c38]">
       <span className="min-w-0 flex-1">{language === "zh" ? `已应用：${undo.label}` : `Applied: ${undo.label}`}</span>
@@ -959,42 +964,93 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     {generated.requestKey === requestKey && generated.choiceKey === choiceKey && <ScheduleRecovery diagnostics={generated.diagnostics ?? []} repairs={generated.repairs ?? []} blocks={busyBlocks} pinned={pinned} language={language} disabled={loading || !upToDate} onRepair={applyRepair} onBack={onBack} />}
     {courses.length > 0 && options.length === 0 && !loading && !error && warnings.length > 0 && <p className="mt-4 text-sm text-[#5d6561]">{t.noOptions}</p>}
     {options.length > 0 && <div className="mt-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-serif text-2xl">{t.options}</h3>
-        {options.length > 1 && <label className="inline-flex items-center gap-1.5 text-xs text-[#48534f]">{t.sortLabel}<select value={optionSort} onChange={(event) => setOptionSort(event.target.value as OptionSort)} className="rounded-lg border border-[#d9d6ce] bg-white px-2 py-1 text-xs">{OPTION_SORTS.map((value) => <option key={value} value={value}>{t.optionSort[value]}</option>)}</select></label>}
+      <div className="results-header" tabIndex={-1}>
+        <h3>{t.options}</h3>
+        {options.length > 1 && <>
+          <div className="results-mode" role="group" aria-label={zh ? "课表视图" : "Schedule view"}>
+            <button type="button" aria-pressed={!comparing} onClick={() => setComparing(false)}>
+              <ToolIcon name="calendar" />{zh ? "周课表" : "Timetable"}
+            </button>
+            <button type="button" aria-pressed={comparing} onClick={() => setComparing(true)}>
+              <ToolIcon name="chart" />{zh ? "对比方案" : "Compare"}
+            </button>
+          </div>
+          <label>{t.sortLabel}<select value={optionSort} onChange={event => setOptionSort(event.target.value as OptionSort)}>
+            {OPTION_SORTS.map(value => <option key={value} value={value}>{t.optionSort[value]}</option>)}
+          </select></label>
+        </>}
       </div>
-      <p className="mt-1 text-xs text-[#646c68]">{optionSort === "best" ? t.ranking : t.sortedNote}</p>
+      <details className="ranking-note">
+        <summary>{zh ? "排序与评分说明" : "How ranking works"}</summary>
+        <p>{t.ranking} {optionSort !== "best" && t.sortedNote}</p>
+      </details>
       {prefsChanged && windowValid && <p role="status" className="mt-3 rounded-xl border border-[#d9e3dc] bg-[#f4f8f5] px-4 py-3 text-sm text-[#315c43]">{t.updating}</p>}
       {prefsChanged && !windowValid && <p role="status" className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">{t.staleOptions}</p>}
-      <div className="mt-4 grid gap-3 lg:grid-cols-3">{sortedOptions.map((option, index) => { const key = optionKey(option); const picked = key === (chosen ? optionKey(chosen) : ""); return <div key={key} className={`relative rounded-xl border p-4 text-left transition ${picked ? "border-[#536d64] bg-[#edf3ef] ring-2 ring-[#536d64]/15" : "border-[#e3e0d8] bg-white hover:border-[#b9c5be]"}`}>
-        {/* The card selects the option; the score's info button sits above it and only opens the explanation. */}
-        <button type="button" onClick={() => { setShareUrl(""); setShareCopied(false); pickOption(option); }} disabled={!ready} aria-pressed={picked} aria-label={`${t.option} ${index + 1}`} className="absolute inset-0 rounded-xl disabled:cursor-wait" />
-        <div className="pointer-events-none relative">
-        <span className="flex items-center justify-between gap-2"><strong>{t.option} {index + 1}{key === pickedKey && <span className="ml-2 rounded-full bg-[#273c38] px-2 py-0.5 align-middle text-[11px] font-semibold text-white">✓ {t.pickedTag}</span>}{replacementRequired && picked && <span className="ml-2 rounded-full bg-[#fff0d2] px-2 py-0.5 align-middle text-[11px] font-semibold text-[#745424]">{t.previewTag}</span>}</strong><span className="flex items-center gap-1.5 text-xs text-[#646c68]">{t.score} {formatScore(option.score)}<button type="button" onClick={() => setScoreHelpFor(scoreHelp === key ? null : { requestKey, key })} aria-expanded={scoreHelp === key} aria-label={t.scoreHow} title={t.scoreHow} className="pointer-events-auto grid h-4 w-4 place-items-center rounded-full border border-[#9aa59f] text-[10px] font-bold leading-none text-[#59635f] hover:border-[#536d64] hover:text-[#273c38]">i</button></span></span>
-        {scoreHelp === key && <ScoreBreakdown option={option} language={language} />}
-        {highlightFor.get(key)?.length ? <span className="mt-2 flex flex-wrap gap-1.5">{highlightFor.get(key)!.map((reason) => <span key={reason} className="rounded-full bg-[#e6efe9] px-2 py-0.5 text-[11px] font-semibold text-[#315c43]">{t.highlight[reason]}</span>)}</span> : null}
-        <span className="mt-3 block text-xs leading-5 text-[#5d6561]">{option.selectedSections.map((section) => section.section_id).join(" · ")}</span>
-        {index > 0 && <span className="mt-2 block text-xs leading-5 text-[#48534f]">{differenceText(option, sortedOptions[0], language)}</span>}
-        {missingFrom(option).length ? <span className="mt-2 mr-1 inline-block rounded-full bg-[#8f4538] px-2 py-0.5 text-[11px] font-semibold text-white">{t.incompleteTag}: {missingFrom(option).join(", ")}</span> : null}
-        {option.fullSectionIds?.length ? <span className="mt-2 inline-block rounded-full bg-[#f5e9e5] px-2 py-0.5 text-[11px] font-semibold text-[#8f4538]">{waitlistCourseId ? t.waitlistCandidate : t.fullIn}: {option.fullSectionIds.join(", ")}</span> : null}
-        <span className="mt-3 block text-xs text-[#646c68]">{t.rating}: {option.professorRating === null ? "—" : option.professorRating.toFixed(2) + " / 5"}{option.averageGpa !== null && option.averageGpa !== undefined ? ` · ${t.avgGpa} ${option.averageGpa.toFixed(2)}` : ""} · {t.gaps}: {option.gapMinutes} {t.minutes}{option.tightWalkCount ? <span className="text-[#8f4538]"> · {t.tightWalks}: {option.tightWalkCount} {t.times}</span> : null}</span>
-        <span className="mt-1 block text-xs text-[#646c68]">{t.days}: {option.campusDays.map((day) => t.weekdays[DAYS.indexOf(day as (typeof DAYS)[number])] ?? day).join(", ") || "—"}{option.earliestStart ? " · " + t.firstClass + " " + option.earliestStart : ""}</span>
-        {option.campusAreas?.length ? <span className="mt-1 block text-xs text-[#646c68]">{t.areasLabel}: {option.campusAreas.map((area) => t.area[area]).join(", ")}{option.walkMinutes ? ` · ${t.walkWeek} ${option.walkMinutes} ${t.minutes} ${t.perWeek}` : ""}</span> : null}
-        {option.timeFitPercent !== null && <span className="mt-1 block text-xs text-[#646c68]">{t.fit}: {Math.round(option.timeFitPercent)}%</span>}
-        </div>
-      </div>; })}</div>
+      {comparing && options.length > 1 && chosen ?
+        <OptionComparison options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
+          language={language} preview={replacementRequired} ready={ready} onPick={option => {
+            if (option !== chosen) pickOption(option);
+            setComparing(false);
+            document.querySelector<HTMLElement>(".results-header")?.focus({ preventScroll: true });
+          }} /> :
+        <div className="result-picker" role="group" aria-label={t.options}>
+          {sortedOptions.map(option => {
+            const key = optionKey(option);
+            const active = option === chosen;
+            const reasons = highlightFor.get(key) ?? [];
+            const missing = missingFrom(option);
+            const incomplete = missing.length > 0 || option.unknownSectionIds.length > 0;
+            return <button key={key} type="button" disabled={!ready} aria-pressed={active}
+              aria-label={optionTitle(option)} aria-describedby={`option-score-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
+              <span className="result-name">
+                <strong>{optionTitle(option)}</strong>
+                {active && <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none"><circle cx="8" cy="8" r="8" fill="#28644e" /><path d="M4 8l2.6 2.6L12 5" stroke="white" strokeWidth="1.7"/></svg>}
+                <span className="result-score" id={`option-score-${options.indexOf(option)}`}>{t.score} <b>{formatScore(option.score)}</b></span>
+              </span>
+              <span className="result-metrics">
+                <span>{zh ? "最早" : "First"}<b>{incomplete ? "—" : option.earliestStart ?? "—"}</b></span>
+                <span>{zh ? "每周空档" : "Gaps/wk"}<b>{incomplete ? "—" : duration(option.gapMinutes, zh)}</b></span>
+                <span>{zh ? "每周步行" : "Walk/wk"}<b>{incomplete ? "—" : duration(option.walkMinutes, zh)}</b></span>
+              </span>
+              <span className="result-tags" id={`option-summary-${options.indexOf(option)}`}>
+                {!incomplete && reasons.map(reason => <span key={reason}>{t.highlight[reason]}</span>)}
+                {missing.length > 0 && <span className="seat-warning">{t.incompleteTag} {missing.join(", ")}</span>}
+                {option.unknownSectionIds.length > 0 && <span className="seat-warning">{zh ? "时间待定" : "Time TBA"}</span>}
+                {option.fullSectionIds.length > 0 && <span className="seat-warning">{waitlistCourseId ? t.waitlistCandidate : t.fullIn} {option.fullSectionIds.join(", ")}</span>}
+              </span>
+            </button>;
+          })}
+        </div>}
       {chosen && <div className="mt-6">
         {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8e8] px-3 py-2 text-sm text-[#745424]">
           {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>
         </p>}
         {replacementRequired && <p className="mb-3 rounded-lg bg-[#fff8e8] px-3 py-2 text-sm font-semibold text-[#745424]">{t.previewTitle}</p>}
         {chosenMissing.length > 0 && <div role="alert" className="mb-4 rounded-xl border border-[#e7c6bf] bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]"><p className="font-semibold">{t.incompleteTitle}</p><p className="mt-1 text-xs leading-5">{t.incompleteBody} <strong>{chosenMissing.join(", ")}</strong></p></div>}
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h4 className="font-semibold">{t.calendar}</h4><p className="mt-1 text-xs text-[#646c68]">{chosen.selectedSections.map((section) => section.section_id).join(" · ")}</p></div><span className="text-xs text-[#646c68]">{t.rating}: {chosen.professorRating === null ? "—" : chosen.professorRating.toFixed(2) + " / 5"}{chosen.totalCredits ? " · " + chosen.totalCredits + " " + (chosen.totalCredits === 1 ? t.credit : t.credits) : ""}</span></div>
-        <p className="mb-2 text-xs leading-5 text-[#646c68]">{language === "zh" ? "点击课表中的课程可查看备选班次。个人日程仅显示在这里，不包含在分享链接或日历导出中。" : "Click a class to review alternative sections. Personal commitments appear here and are excluded from share links and calendar exports."}</p>
-        <WeekLoadChart sections={chosen.selectedSections} language={language} />
-        <WorkloadCard courses={chosen.selectedSections.map((section) => ({ courseId: section.course_id, credits: section.credits }))} language={language} />
-        <FinalExamsCard term={term} courses={examCoursesFromSections(chosen.selectedSections)} language={language} />
-        <WeeklyCalendar sections={chosen.selectedSections} language={language} busyBlocks={busyBlocks} onSelectSection={(section) => { const control = document.getElementById(`section-swap-${section.section_id}`); control?.scrollIntoView({ block: "center", behavior: "smooth" }); control?.click(); }} />
+        <div className="week-title">
+          <h4>{optionTitle(chosen)} · {t.calendar}</h4>
+          {optionKey(chosen) === pickedKey && <span className="picked-label">{t.pickedTag}</span>}
+          {replacementRequired && <span className="seat-warning">{t.previewTag}</span>}
+          <button type="button" aria-expanded={scoreHelp === optionKey(chosen)}
+            onClick={() => setScoreHelpFor(scoreHelp === optionKey(chosen) ? null : { requestKey, key: optionKey(chosen) })}>
+            {t.scoreHow}
+          </button>
+          {canUseChosen && <a href="#schedule-save">{zh ? "保存与分享" : "Save & share"}</a>}
+        </div>
+        {scoreHelp === optionKey(chosen) && <ScoreBreakdown option={chosen} language={language} />}
+        <div className="week-summary">
+          {chosen.totalCredits > 0 && <span>{chosen.totalCredits} {chosen.totalCredits === 1 ? t.credit : t.credits}</span>}
+          <span>{t.rating} {chosen.professorRating === null ? "—" : chosen.professorRating.toFixed(2) + " / 5"}</span>
+          {chosen.averageGpa != null && <span>{t.avgGpa} {chosen.averageGpa.toFixed(2)}</span>}
+          {chosen.timeFitPercent != null && <span>{t.fit} {Math.round(chosen.timeFitPercent)}%</span>}
+          {chosen.unknownSectionIds.length === 0 && !chosenMissing.length && <>
+            <span>{t.days} {chosen.campusDays.length}</span>
+            {chosen.earliestStart && chosen.latestEnd && <span>{chosen.earliestStart} – {chosen.latestEnd}</span>}
+          </>}
+          {chosen.tightWalkCount > 0 && <span className="seat-warning">{t.tightWalks} {chosen.tightWalkCount} {t.times}</span>}
+        </div>
+        <p className="calendar-hint">{zh ? "点击课程可换班。个人日程不会出现在分享链接或日历导出中。" : "Select a class to see alternatives. Shared links and calendar exports exclude personal commitments."}</p>
+        <WeeklyCalendar courseOrder={scheduleRequest.courseIds} sections={chosen.selectedSections} language={language} busyBlocks={busyBlocks} onSelectSection={(section) => { const control = document.getElementById(`section-swap-${section.section_id}`); control?.scrollIntoView({ block: "center", behavior: "smooth" }); control?.click(); }} />
         <button type="button" onClick={() => openFeedback({ kind: "problem", context: reportDetails({ term: termName, sectionIds: chosen.selectedSections.map((section) => section.section_id) }) })} className="mt-2 inline-block text-xs font-medium text-[#a34a39] hover:underline">{t.reportSchedule}</button>
         {/* Saving and sharing come after the timetable, once the student has looked the schedule over: one row of
             buttons, with what each does folded away under it. Notes that follow a click (the share link, My week
@@ -1003,7 +1059,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           const weekKey = requestKey + "|" + chosen.selectedSections.map((section) => section.section_id).join(",");
           const button = "rounded-lg border border-[#536d64] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]";
           const colon = language === "zh" ? "：" : ": ";
-          return <div className="mb-3 mt-5 rounded-xl border border-[#e3e0d8] bg-white p-3 sm:p-4">
+          return <div id="schedule-save" className="mb-3 mt-5 rounded-xl border border-[#e3e0d8] bg-white p-3 sm:p-4">
             <h4 className="font-semibold">{t.saveTitle}</h4>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <CalendarExport compact key={chosen.selectedSections.map((section) => section.section_id).join("|")} sections={chosen.selectedSections} term={term} termName={termName} language={language} incomplete={chosenMissing.length > 0} />
@@ -1029,6 +1085,10 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             </details>
           </div>;
         })()}
+        {chosen.campusAreas?.length > 0 && <p className="calendar-areas">{t.areasLabel} · {chosen.campusAreas.map(area => t.area[area]).join(zh ? "、" : ", ")}</p>}
+        <WeekLoadChart sections={chosen.selectedSections} language={language} />
+        <WorkloadCard courses={chosen.selectedSections.map((section) => ({ courseId: section.course_id, credits: section.credits }))} language={language} />
+        <FinalExamsCard term={term} courses={examCoursesFromSections(chosen.selectedSections)} language={language} />
         <div className="mt-4 space-y-2">{chosen.selectedSections.map((section) => <article key={section.section_id} className="rounded-xl border border-[#e3e0d8] bg-white p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{section.course_id} · {section.course_title}</p><p className="mt-1 text-sm text-[#5d6561]">{section.section_id}</p>{/* One line per meeting (lecture, lab, discussion), so the times do not run together. */}<ul className="mt-1 space-y-0.5 text-sm text-[#5d6561]">{((section.meetings ?? []).length ? (section.meetings ?? []).map((meeting) => {
           const start = minutes(meeting.start_time), end = minutes(meeting.end_time);
           const kind = meetingType(meeting.classtype);

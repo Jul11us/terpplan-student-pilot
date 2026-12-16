@@ -2,6 +2,8 @@
 
 import { Fragment, useEffect, useId, useState } from "react";
 import { comparisonDifferences, comparisonKey, comparisonMetrics, comparisonPlans, initialComparison, startPlanComparison, type ComparisonColumn, type ComparisonInput, type ComparisonSnapshot, type PlanSlot } from "@/lib/plan-comparison";
+import { WeekPreview, SectionSummary } from "./option-comparison";
+import { weekPreviews, coursePalette, duration } from "@/lib/schedule-overview";
 import type { PlanPreferences } from "@/lib/planner";
 import type { SavedPlanCourse } from "@/lib/saved-state";
 
@@ -13,7 +15,7 @@ const copy = {
     plan: "Plan", loading: "Checking this plan…", empty: "No courses in this plan.", error: "Could not load this plan. Try comparing again.",
     invalid: "Complete the preferred time window above before comparing.", unavailable: "No schedule found with the current courses and preferences.",
     saved: "Your picked schedule", unpicked: "Suggested · not picked", changed: "Previous pick unavailable · suggested instead",
-    placed: "Placed / planned courses", credits: "Credits", first: "Earliest class", days: "Class days / week", gaps: "Gaps / week", walk: "Estimated walking / week", full: "Full sections",
+    placed: "Placed / planned courses", credits: "Credits", first: "Earliest class", last: "Latest finish", rating: "Instructor rating", days: "Class days / week", gaps: "Gaps / week", walk: "Estimated walking / week", full: "Full sections",
     minutes: "min", unknownSeats: "with unknown seats", noFixed: "No fixed time", unknown: "Unknown",
     partial: "Not placed", timeNote: "Some meeting times are not announced, so time and walking totals are unknown.",
     loadNote: "The course loads may differ. Compare the tradeoffs rather than treating one total as an overall winner.",
@@ -25,7 +27,7 @@ const copy = {
     plan: "方案", loading: "正在检查这份方案…", empty: "这个方案还没有课程。", error: "暂时无法读取这份方案，请重新比较。",
     invalid: "请先在上方补全有效的偏好时间段，再比较。", unavailable: "按当前课程和偏好，未找到课表。",
     saved: "你选的课表", unpicked: "推荐预览 · 尚未选定", changed: "原选择无法恢复 · 推荐预览",
-    placed: "排入 / 计划课程", credits: "学分", first: "最早上课", days: "每周有课天数", gaps: "每周课间空档", walk: "每周预计步行", full: "已满班次",
+    placed: "排入 / 计划课程", credits: "学分", first: "最早上课", last: "最晚下课", rating: "教师评分", days: "每周有课天数", gaps: "每周课间空档", walk: "每周预计步行", full: "已满班次",
     minutes: "分钟", unknownSeats: "个余位未知", noFixed: "无固定时间", unknown: "未知",
     partial: "未排入", timeNote: "部分上课时间尚未公布，时间和步行统计暂时未知。",
     loadNote: "两边的课程负担可能不同，请按取舍比较，各项总量不代表整体优劣。",
@@ -55,31 +57,47 @@ export default function PlanComparison({ term, language, activeSlot, currentCour
   const state = run?.key === key ? run.state : initialComparison(input);
   const metrics = { A: comparisonMetrics(state.A), B: comparisonMetrics(state.B) };
   const differences = comparisonDifferences(state);
+  const zh = language === "zh";
+  const scale = weekPreviews([state.A.option?.selectedSections ?? [], state.B.option?.selectedSections ?? []]);
+  const palette = coursePalette([...state.A.courses, ...state.B.courses].map(course => course.courseId));
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const sectionCell = (slot: PlanSlot, course: string, ids: string[] | null) => {
+    const section = state[slot].option?.selectedSections.find(item => item.course_id === course);
+    return section && ids?.length === 1 ? <SectionSummary section={section} zh={zh} /> : sectionText(ids);
+  };
   const describe = (column: ComparisonColumn) => column.state === "ready"
     ? column.pick === "saved" ? t.saved : column.pick === "invalid" ? t.changed : t.unpicked
     : t[column.state];
-  const rows = ["placed", "credits", "first", "days", "gaps", "walk", "full"] as const;
+  const rows = ["placed", "credits", "first", "last", "days", "gaps", "walk", "rating", "full"] as const;
   const value = (slot: PlanSlot, row: typeof rows[number]) => {
     const metric = metrics[slot];
     if (row === "placed") return `${metric?.placed ?? (state[slot].state === "empty" ? 0 : "—")} / ${state[slot].courses.length}`;
     if (!metric) return "—";
     if (row === "credits") return metric.credits === null ? "—" : String(metric.credits);
     if (row === "first") return metric.earliestStart ?? (metric.incompleteTime || metric.incompletePlan ? t.unknown : t.noFixed);
+    if (row === "last") return metric.incompleteTime || metric.incompletePlan ? t.unknown : state[slot].option?.latestEnd ?? t.noFixed;
+    if (row === "rating") return state[slot].option?.professorRating?.toFixed(2) ?? "—";
     if (row === "full") return `${metric.full}${metric.unknownSeats ? ` · ${metric.unknownSeats} ${t.unknownSeats}` : ""}`;
     const amount = row === "days" ? metric.days : row === "gaps" ? metric.gaps : metric.walking;
-    return amount === null ? "—" : `${amount}${row === "days" ? "" : ` ${t.minutes}`}`;
+    return amount === null ? "—" : row === "days" ? String(amount) : duration(amount, zh);
   };
+  const visibleRows = rows.filter(row => !onlyChanged || !metrics.A || !metrics.B || value("A", row) !== value("B", row));
   // A section id may wrap only after its hyphen ("CMSC330-" / "0101"), never inside the course or section number.
   const sectionText = (sections: string[] | null) => sections === null ? t.absent : sections.length
     ? sections.map((id, index) => { const cut = id.lastIndexOf("-") + 1; return <Fragment key={id}>{index ? ", " : ""}{id.slice(0, cut)}<wbr />{id.slice(cut)}</Fragment>; })
     : t.notPlaced;
 
-  return <section className="mt-4 rounded-xl border border-[#d9e3dc] bg-[#f7faf7] p-4">
+  return <section className="saved-comparison mt-4 rounded-xl border border-[#d9e3dc] bg-[#f7faf7] p-4">
     <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => { setOpen(!open); setVisit((current) => current + 1); }} className="flex min-h-8 w-full items-center justify-between gap-3 text-left text-sm font-semibold text-[#273c38]">
       <span>{t.title}</span><span className="shrink-0 text-xs font-medium text-[#536d64]">{open ? t.hide : t.show} <span aria-hidden="true">{open ? "▲" : "▼"}</span></span>
     </button>
     {open && <div id={bodyId} aria-busy={state.A.state === "loading" || state.B.state === "loading"} className="mt-2">
       <p className="text-xs leading-5 text-[#5d6561]">{t.note}</p>
+      {metrics.A && metrics.B && <label className="mt-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={onlyChanged} onChange={event => setOnlyChanged(event.target.checked)} />
+        {zh ? "只看不同的指标" : "Only show metrics that differ"}
+      </label>}
+      {(metrics.A || metrics.B) && <div className="preview-legend">{[...palette].map(([id, tone]) => <span key={id}><i style={{ backgroundColor: tone[1] }}/>{id}</span>)}</div>}
       <div className="mt-3 overflow-hidden rounded-lg border border-[#d9e3dc] bg-white">
         <table className="w-full table-fixed text-left text-xs leading-5">
           <thead className="bg-[#edf3ef] text-[#273c38]"><tr>
@@ -88,9 +106,17 @@ export default function PlanComparison({ term, language, activeSlot, currentCour
               <span className="block text-sm">{t.plan} {slot}</span><span role="status" className="mt-1 block text-[11px] font-normal text-[#5d6561]">{describe(state[slot])}</span>
             </th>)}
           </tr></thead>
-          <tbody>{rows.map((row) => <tr key={row} className="border-t border-[#edf0eb]">
+          <tbody>
+          {(metrics.A || metrics.B) && <tr className="saved-weeks">
+            <th scope="row">{zh ? "已知上课时段" : "Known class times"}</th>
+            {(["A", "B"] as const).map((slot, index) => <td key={slot}>
+              {metrics[slot] ? <WeekPreview scale={scale} index={index} palette={palette} zh={zh} /> : "—"}
+            </td>)}
+          </tr>}
+          {!visibleRows.length && <tr><td colSpan={3} className="p-3 text-center">{zh ? "各项指标均相同" : "All metrics match"}</td></tr>}
+          {visibleRows.map((row) => <tr key={row} className="border-t border-[#edf0eb]">
             <th scope="row" className="px-3 py-2 font-medium text-[#48534f]">{t[row]}</th>
-            {(["A", "B"] as const).map((slot) => <td key={slot} className="break-words px-2 py-2 align-top text-[#273c38]">{value(slot, row)}</td>)}
+            {(["A", "B"] as const).map((slot) => <td key={slot} className="break-words px-2 py-2 align-top text-[#273c38]" data-changed={!!metrics.A && !!metrics.B && value("A", row) !== value("B", row)}>{value(slot, row)}</td>)}
           </tr>)}</tbody>
         </table>
       </div>
@@ -100,11 +126,11 @@ export default function PlanComparison({ term, language, activeSlot, currentCour
       {differences !== null && <div className="mt-3">
         <h4 className="text-xs font-semibold text-[#48534f]">{t.differences}</h4>
         {differences.length ? <table className="mt-1 w-full table-fixed text-left text-xs leading-5">
-          <thead className="sr-only"><tr><th scope="col">{t.differences}</th><th scope="col">{t.plan} A</th><th scope="col">{t.plan} B</th></tr></thead>
+          <thead><tr><th className="w-[30%]" scope="col"><span className="sr-only">{t.differences}</span></th><th scope="col">{t.plan} A</th><th scope="col">{t.plan} B</th></tr></thead>
           <tbody>{differences.map((difference) => <tr key={difference.courseId} className="border-t border-[#e3e8e1]">
             <th scope="row" className="w-[30%] break-words px-2 py-2 font-medium text-[#48534f] sm:w-[36%]">{difference.courseId}</th>
-            <td className="break-words px-2 py-2 align-top text-[#5d6561]">{sectionText(difference.A)}</td>
-            <td className="break-words px-2 py-2 align-top text-[#5d6561]">{sectionText(difference.B)}</td>
+            <td className="break-words px-2 py-2 align-top text-[#5d6561]">{sectionCell("A", difference.courseId, difference.A)}</td>
+            <td className="break-words px-2 py-2 align-top text-[#5d6561]">{sectionCell("B", difference.courseId, difference.B)}</td>
           </tr>)}</tbody>
         </table> : <p className="mt-1 text-xs text-[#646c68]">{t.same}</p>}
       </div>}
