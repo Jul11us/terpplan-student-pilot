@@ -45,9 +45,10 @@ test("a damaged saved copy keeps only what is valid", () => {
     { current: "3.41", credits: "", target: "", courses: [{ id: "CMSC132", credits: 4, grade: "" }] });
 });
 
-test("whatever the number fields keep is read back from the saved copy", () => {
-  for (const [typed, kept] of [["3.2567", "3.256"], ["1..2", "1."], ["3,5", "3.5"], ["abc", ""], [".5", ".5"], ["1234", "123"]]) {
-    assert.equal(cleanDecimal(typed), kept);
-    assert.equal(parseSavedGpa({ current: kept, courses: [] }).current, kept);
+test("pasted numbers are preserved for correction across reloads", () => {
+  for (const typed of ["3.2567", "1..2", "abc", ".5", "1234", "-3.5", "3.5/4.0"]) {
+    assert.equal(cleanDecimal(typed), typed);
+    assert.equal(parseSavedGpa({ version: 2, current: typed, courses: [] }).current, typed);
   }
+  assert.equal(cleanDecimal("3,5"), "3.5");
 });

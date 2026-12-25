@@ -92,7 +92,7 @@ export function OpeningCheck({ opening, planCourseIds, planFull, reference, lang
   const inPlan = planCourseIds.includes(opening.courseId);
   const currentId = reference?.sectionIds.find((id) => id.startsWith(opening.courseId + "-"));
   const current = sections.find((section) => section.section_id === currentId);
-  const fit = opened && reference ? sectionFit(opened.meetings ?? [], scheduleWithout(reference.meetings, current?.meetings ?? [])) : null;
+  const fit = opened && reference ? sectionFit(opened.meetings ?? [], scheduleWithout(reference.meetings, current?.meetings ?? []), reference.bufferMinutes) : null;
   const open = count(opened?.open_seats);
 
   let status: { text: string; tone: "ok" | "bad" | "info" } | null = null;

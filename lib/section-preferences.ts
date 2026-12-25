@@ -9,6 +9,7 @@ import { isAsyncOnline, meetingDays, meetingMinutes, type MeetingTime } from "@/
 import { normalizeBusyBlocks, type BusyBlock } from "@/lib/personal-schedule";
 
 export type SectionPreferences = {
+  bufferMinutes?: number;
   excludedDays?: string[];
   earliestStart?: string | null;
   windowStart?: string | null;

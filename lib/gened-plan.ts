@@ -14,10 +14,11 @@
 // A set never holds one class twice under two listings (cross-listed, AAAS234 and ENGL234) or two courses Testudo
 // credits only once together, and two sets that differ only by the listing are offered once.
 
-import { meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
+import { internalConflict, meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
 
 export type GenEdNeeds = Record<string, number>;
 export type PlanCandidate = {
+  bufferMinutes?: number;
   id: string;
   groups: string[][];
   // Higher is better.
@@ -133,7 +134,9 @@ export function fitSections(courses: PlanCandidate[]): number[] | null {
     if (index === courses.length) return chosen;
     const sections = sectionsOf(courses[index]!);
     for (let at = 0; at < sections.length; at += 1) {
-      if (chosen.some((other, before) => meetingsConflict(sections[at]!, sectionsOf(courses[before]!)[other]!))) continue;
+      const buffer = courses[index]!.bufferMinutes ?? 0;
+      if (internalConflict(sections[at]!, buffer)) continue;
+      if (chosen.some((other, before) => meetingsConflict(sections[at]!, sectionsOf(courses[before]!)[other]!, Math.max(buffer, courses[before]!.bufferMinutes ?? 0)))) continue;
       const found = choose(index + 1, [...chosen, at]);
       if (found) return found;
     }

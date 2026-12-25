@@ -7,6 +7,7 @@ import { meetingMinutes } from "@/lib/meeting-time";
 export type Highlight = "noRush" | "rating" | "days" | "gaps" | "lateStart" | "earlyEnd" | "window" | "balanced" | "onlyOne" | "nearby";
 
 type OptionStats = {
+  unknownSectionIds?: string[];
   professorRating: number | null;
   gapMinutes: number;
   tightWalkCount?: number;
@@ -39,16 +40,16 @@ export function optionHighlights(options: OptionStats[]): Highlight[][] {
   };
   // "Latest start" on two of three options tells the student nothing, so only an option alone in front says so.
   const lead = (indexes: number[], highlight: Highlight) => { if (indexes.length === 1) give(indexes, highlight); };
-  const walks = options.map((option) => option.tightWalkCount ?? 0);
-  if (walks.some((count) => count > 0)) give(walks.flatMap((count, index) => count === 0 ? [index] : []), "noRush");
-  lead(bestOf(options.map((option) => option.campusDays.length), "low", 1), "days");
-  lead(bestOf(options.map((option) => meetingMinutes(option.earliestStart)), "high", 30), "lateStart");
-  lead(bestOf(options.map((option) => meetingMinutes(option.latestEnd ?? null)), "low", 30), "earlyEnd");
-  lead(bestOf(options.map((option) => option.gapMinutes), "low", 30), "gaps");
+  const walks = options.map(option => option.unknownSectionIds?.length ? null : option.tightWalkCount ?? 0);
+  if (walks.some((count) => count !== null && count > 0)) give(walks.flatMap((count, index) => count === 0 ? [index] : []), "noRush");
+  lead(bestOf(options.map(option => option.unknownSectionIds?.length ? null : option.campusDays.length), "low", 1), "days");
+  lead(bestOf(options.map(option => option.unknownSectionIds?.length ? null : meetingMinutes(option.earliestStart)), "high", 30), "lateStart");
+  lead(bestOf(options.map(option => option.unknownSectionIds?.length ? null : meetingMinutes(option.latestEnd ?? null)), "low", 30), "earlyEnd");
+  lead(bestOf(options.map(option => option.unknownSectionIds?.length ? null : option.gapMinutes), "low", 30), "gaps");
   lead(bestOf(options.map((option) => option.professorRating), "high", 0.05, 0.005), "rating");
-  lead(bestOf(options.map((option) => option.timeFitPercent), "high", 5), "window");
+  lead(bestOf(options.map(option => option.unknownSectionIds?.length ? null : option.timeFitPercent), "high", 5), "window");
   // 10 minutes a week is the smallest difference worth claiming; below that the schedules walk about the same.
-  lead(bestOf(options.map((option) => option.walkMinutes ?? null), "low", 10), "nearby");
+  lead(bestOf(options.map(option => option.unknownSectionIds?.length ? null : option.walkMinutes ?? null), "low", 10), "nearby");
   // The first option is first because it balances everything best, even if it leads on nothing alone.
   if (!result[0].length) result[0].push("balanced");
   return result;

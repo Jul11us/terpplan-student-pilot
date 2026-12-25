@@ -11,7 +11,7 @@ test("credit filter matches fixed credits, variable ranges and 4 or more", () =>
   assert.equal(creditsMatch(undefined, "any"), true);
 });
 
-test("filters keep loading or unreadable seat counts and drop only known gaps", () => {
+test("strict open-seat filter requires confirmed availability", () => {
   const courses = [
     { course_id: "OPEN100", credits: "3" },
     { course_id: "FULL100", credits: "3" },
@@ -24,7 +24,7 @@ test("filters keep loading or unreadable seat counts and drop only known gaps", 
   const run = (filters) => ids(filterResults(courses, filters, (id) => seats[id], (id) => needs[id] ?? null));
 
   assert.deepEqual(run(NO_FILTERS), ["OPEN100", "FULL100", "LOAD100", "NEED200"]);
-  assert.deepEqual(run({ ...NO_FILTERS, openSeats: true }), ["OPEN100", "LOAD100", "NEED200"]);
+  assert.deepEqual(run({ ...NO_FILTERS, openSeats: true }), ["OPEN100", "NEED200"]);
   assert.deepEqual(run({ ...NO_FILTERS, prereqsMet: true }), ["OPEN100", "FULL100", "LOAD100"]);
   assert.deepEqual(run({ ...NO_FILTERS, credits: "4+" }), ["NEED200"]);
   assert.equal(filtersActive(NO_FILTERS), false);

@@ -7,6 +7,7 @@ export type DayLoad = {
   classMinutes: number;
   // Free time between the day's first and last class.
   gapMinutes: number;
+  longestGap: number;
   first: number | null;
   last: number | null;
 };
@@ -39,7 +40,8 @@ export function weekLoad(sections: LoadSection[]): WeekLoad {
     const classMinutes = merged.reduce((sum, [start, end]) => sum + end - start, 0);
     const first = merged.length ? merged[0][0] : null;
     const last = merged.length ? merged[merged.length - 1][1] : null;
-    return { day, classMinutes, gapMinutes: first === null || last === null ? 0 : last - first - classMinutes, first, last };
+    const longestGap = merged.reduce((max, [start], i) => i ? Math.max(max, start - merged[i - 1][1]) : 0, 0);
+    return { day, classMinutes, longestGap, gapMinutes: first === null || last === null ? 0 : last - first - classMinutes, first, last };
   });
   const totalClassMinutes = days.reduce((sum, day) => sum + day.classMinutes, 0);
   const busiest = totalClassMinutes ? days.reduce((best, day) => day.classMinutes > best.classMinutes ? day : best).day : null;

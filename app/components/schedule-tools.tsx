@@ -63,7 +63,7 @@ function diagnosisText(item: PlanDiagnosis, blocks: BusyBlock[], language: Langu
     case "earliestStart": return zh ? `${courses} 有班次早于最早上课时间 ${item.time}。` : `${courses}: sections start before your ${item.time} cutoff.`;
     case "timeWindow": return zh ? `${courses} 有班次不在你要求的时间段内，或时间待定。` : `${courses}: sections fall outside the required window or have unconfirmed times.`;
     case "busyBlock": return zh ? `${courses} 与“${event?.label || "固定日程"}”${event ? `（${event.start}–${event.end}）` : ""}重叠。` : `${courses} overlaps ${event?.label || "a commitment"}${event ? ` (${event.start}–${event.end})` : ""}.`;
-    case "fullSections": return zh ? `${courses} 的已满班次被“只使用有空位”排除。` : `${courses}: full sections are excluded by your open-seat filter.`;
+    case "fullSections": return zh ? `${courses} 的已满或余位未知班次被排除。` : `${courses}: your filter excludes full sections and those without confirmed seats.`;
     case "waitlistSeatUnavailable": return zh ? `${courses} 没有符合当前候补规则的班次。请核对余位或调整选定的候补课程。` : `${courses} has no section that meets your waitlist rule. Check its seat counts or change the waitlist course.`;
     case "fcSections": return zh ? `${courses} 有 FC 班次，需要参加 Freshman Connection 才能选择。` : `${courses} has FC sections reserved for Freshman Connection students.`;
     case "campusAreas": return zh ? `${courses} 的班次都在你选择的校园区域之外。` : `${courses}: its sections meet outside the parts of campus you chose.`;
@@ -82,7 +82,7 @@ export function repairText(repair: PlanRepair, blocks: BusyBlock[], language: La
     case "relaxWindow": return zh ? "将时间段改为偏好" : "Make the time window a preference";
     case "clearBuffer": return zh ? "将课间缓冲设为 0 分钟" : "Set the class buffer to 0 min";
     case "removeBlock": return zh ? `移除日程：${blocks.find((block) => block.id === repair.blockId)?.label || "固定日程"}` : `Remove commitment: ${blocks.find((block) => block.id === repair.blockId)?.label || "Commitment"}`;
-    case "allowFull": return zh ? "允许排入已满班次（需要候补或等余位）" : "Include full sections (waitlist or watch for seats)";
+    case "allowFull": return zh ? "允许已满或余位未知的班次" : "Include full sections or those with unknown seats";
     case "clearCampusAreas": return zh ? "取消校园区域限制" : "Allow classes anywhere on campus";
     case "unpin": {
       const from = pinned[repair.courseId!]?.split("-")[1];
@@ -107,7 +107,7 @@ function tradeOff(repair: PlanRepair, blocks: BusyBlock[], language: Language) {
     case "clearEarliest": return zh ? "可能会有比你设定更早的课。" : "You may have a class earlier than your cutoff.";
     case "allowDay": return zh ? `需要${dayLabel(repair.day!, language)}去上课。` : `You would have class on ${repair.day}.`;
     case "clearCampusAreas": return zh ? "有些课可能在你选的校区范围之外。" : "Some classes may be outside the parts of campus you chose.";
-    case "allowFull": return zh ? "会用到已满的班，要等空位或候补才能注册。" : "Uses full sections: you would need a seat to open or a waitlist spot.";
+    case "allowFull": return zh ? "有些班次已满或余位未知，注册前请在 Testudo 确认。" : "Check full or unconfirmed sections in Testudo before registering.";
     case "removeBlock": return zh ? `课会和“${label}”的时间重叠。` : `Classes may overlap ${label}.`;
     case "removeCourse": return zh ? `这学期不上 ${repair.courseId}。` : `You would not take ${repair.courseId} this term.`;
   }

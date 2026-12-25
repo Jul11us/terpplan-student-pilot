@@ -4,19 +4,22 @@
 
 import { storageKey } from "@/lib/demo";
 
-export const GRADE_POINTS = { "A+": 4, A: 4, "A-": 3.7, "B+": 3.3, B: 3, "B-": 2.7, "C+": 2.3, C: 2, "C-": 1.7, "D+": 1.3, D: 1, "D-": 0.7, F: 0 } as const;
-export type Grade = keyof typeof GRADE_POINTS;
-export const GRADES = Object.keys(GRADE_POINTS) as Grade[];
-export const validGrade = (value: unknown): value is Grade => typeof value === "string" && Object.hasOwn(GRADE_POINTS, value);
+export const GRADE_POINTS = { "A+": 4, A: 4, "A-": 3.7, "B+": 3.3, B: 3, "B-": 2.7, "C+": 2.3, C: 2, "C-": 1.7, "D+": 1.3, D: 1, "D-": 0.7, F: 0, XF: 0 } as const;
+type Scored = keyof typeof GRADE_POINTS;
+export const EXCLUDED = ["P", "S", "W", "I", "NGR", "EX"] as const;
+export type Grade = Scored | typeof EXCLUDED[number];
+const scored = (grade: string): grade is Scored => Object.hasOwn(GRADE_POINTS, grade);
+export const GRADES = Object.keys(GRADE_POINTS) as Scored[];
+export const validGrade = (value: unknown): value is Grade => typeof value === "string" && (scored(value) || EXCLUDED.some((item) => item === value));
 
 // grade "" : not guessed yet, so it counts nowhere but in "what do I still need".
-export type GpaCourse = { id: string; credits: number; grade: Grade | "" };
+export type GpaCourse = { id: string; credits: number; creditText?: string; grade: Grade | "" };
 export type GpaRecord = { gpa: number | null; credits: number };
 
 export function termGpa(courses: GpaCourse[]): GpaRecord {
-  const graded = courses.filter((course) => course.grade !== "" && course.credits > 0);
+  const graded = courses.filter((course) => scored(course.grade) && course.credits > 0);
   const credits = graded.reduce((sum, course) => sum + course.credits, 0);
-  const points = graded.reduce((sum, course) => sum + course.credits * GRADE_POINTS[course.grade as Grade], 0);
+  const points = graded.reduce((sum, course) => sum + course.credits * GRADE_POINTS[course.grade as Scored], 0);
   return { gpa: credits ? points / credits : null, credits };
 }
 
@@ -30,7 +33,7 @@ export type Needed =
   | { state: "none" } // no course is left without a grade
   | { state: "reached" } // the target holds even with an F in every open course
   | { state: "impossible"; best: number } // straight As end at `best`
-  | { state: "needed"; average: number; grade: Grade; credits: number };
+  | { state: "needed"; average: number; grade: Scored; credits: number };
 
 // What the courses without a guessed grade must average for the cumulative GPA to reach the target, and the
 // lowest grade that does it when every one of them gets the same.
@@ -42,35 +45,119 @@ export function neededAverage(target: number, before: GpaRecord, courses: GpaCou
   const average = (target * (known.credits + open) - points) / open;
   if (average <= 1e-9) return { state: "reached" };
   if (average > 4 + 1e-9) return { state: "impossible", best: (points + 4 * open) / (known.credits + open) };
-  const grade = [...GRADES].reverse().find((item) => GRADE_POINTS[item] >= average - 1e-9) ?? "A";
+  const grade = GRADES.filter((item) => item !== "XF").reverse().find((item) => GRADE_POINTS[item] >= average - 1e-9) ?? "A";
   return { state: "needed", average, grade, credits: open };
 }
 
 // Three decimals, cut rather than rounded, so 3.4999 never reads as having reached 3.5.
 export const showGpa = (value: number) => (Math.floor(value * 1000 + 1e-6) / 1000).toFixed(3);
 
-// What the number fields keep of what is typed: digits and one point, three decimals (what parseSavedGpa reads back).
-export const cleanDecimal = (value: string) => /^\d{0,3}(?:\.\d{0,3})?/.exec(value.replace(",", ".").replace(/[^\d.]/g, ""))![0];
-
+// Never turn an invalid paste such as -3.5 or 3.5/4 into a different valid number.
+export const cleanDecimal = (value: string) => value.trim().replace(",", ".");
+function decimal(text: string, max: number) {
+  const value = cleanDecimal(text);
+  return /^(?:\d{1,4}(?:\.\d{0,3})?|\.\d{1,3})$/.test(value) && Number(value) <= max ? Number(value) : null;
+}
+export function creditInput(raw: string) {
+  return { creditText: raw, credits: decimal(raw, 20) ?? 0 };
+}
 export const GPA_KEY = "terpplan:gpa";
 export const MAX_GPA_COURSES = 12;
-export type SavedGpa = { current: string; credits: string; target: string; courses: GpaCourse[] };
+export type SavedGpa = { current: string; credits: string; target: string; points?: string; courses: GpaCourse[] };
+export const courseKey = (value: string) => value.toUpperCase().replace(/\s/g, "");
+
+export function importCourses(manual: GpaCourse[], source: GpaCourse[], replace: boolean) {
+  const pending = new Map(source.map((course) => [courseKey(course.id), course]));
+  const removed: GpaCourse[] = [];
+  const merged = manual.flatMap((course) => {
+    const key = courseKey(course.id);
+    const incoming = pending.get(key);
+    if (incoming) {
+      pending.delete(key);
+      return !course.credits && !course.creditText && incoming.credits > 0 ? [{ ...course, credits: incoming.credits, creditText: undefined }] : [course];
+    }
+    if (!replace) return [course];
+    removed.push(course);
+    return [];
+  });
+  const courses = [...merged, ...pending.values()];
+  return { courses, removed, overflow: courses.length > MAX_GPA_COURSES };
+}
+
+// Try two different grades on larger vs smaller credit loads. Prefer the
+// smallest surplus, then the closest grades. This is an example, not an optimum.
+function mixedExample(courses: GpaCourse[], need: Extract<Needed, { state: "needed" }>) {
+  const open = courses.filter((c) => !c.grade).sort((a,b) => b.credits - a.credits);
+  const grades = GRADES.filter((g) => g !== "A+" && g !== "XF" && g !== "F");
+  let best = Infinity;
+  let example: GpaCourse[] = [];
+  let credits = 0;
+  for (let i = 1; i < open.length; i++) {
+    credits += open[i - 1].credits;
+    for (const first of grades) for (const second of grades) {
+      const a = GRADE_POINTS[first], b = GRADE_POINTS[second];
+      if (a === b || Math.min(a,b) >= need.average) continue;
+      const extra = a * credits + b * (need.credits - credits) - need.average * need.credits;
+      const rank = Math.round(extra * 1e9) + Math.abs(a-b) / 10;
+      if (extra < -1e-9 || rank >= best) continue;
+      best = rank;
+      example = open.map((c, j) => ({ ...c, id: c.id || "#" + (courses.indexOf(c) + 1), grade: j < i ? first : second }));
+    }
+  }
+  return example;
+}
+
+type Outcome = Needed | { state: "met" | "short"; difference: number };
+export function calculate(form: SavedGpa) {
+  const current = decimal(form.current, 4), credits = decimal(form.credits, 999);
+  const target = decimal(form.target, 4);
+  const points = decimal(form.points ?? "", 3996);
+  const hasHistory = !!(form.current || form.credits || form.points);
+  const badCurrent = hasHistory && current === null;
+  const badCredits = hasHistory && !credits;
+  const badPoints = !!form.points && (points === null || !credits || points > 4 * credits + 1e-9 || current === null || showGpa(points / credits) !== showGpa(current));
+  const before = { gpa: points !== null && credits ? points / credits : current, credits: credits ?? 0 };
+  const counted = (c: GpaCourse) => !c.grade || scored(c.grade);
+  const missing = form.courses.flatMap((c, i) => counted(c) && !(c.credits > 0 && c.credits <= 20) ? [i] : []);
+  const excluded = form.courses.filter((c) => !counted(c)).length;
+  const remaining = form.courses.filter((c) => !c.grade).reduce((sum,c) => sum + c.credits, 0);
+  const term = missing.length ? null : termGpa(form.courses);
+  const total = !term || badCurrent || badCredits || badPoints ? null : combinedGpa(before,term);
+  let need: Outcome | null = null;
+  if (total && target !== null) {
+    need = neededAverage(target, before, form.courses);
+    if (need.state === "none" && total.gpa !== null) {
+      const difference = target - total.gpa;
+      need = { state: difference > 1e-9 ? "short" : "met", difference: Math.abs(difference) };
+    }
+  }
+  return { badCurrent, badCredits, badPoints, badTarget: !!form.target && target === null, missing, remaining, excluded, term, total, need,
+    example: need?.state === "needed" ? mixedExample(form.courses, need) : [] };
+}
 
 export function parseSavedGpa(raw: unknown): SavedGpa | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
-  const text = (item: unknown) => typeof item === "string" && /^\d{0,3}(\.\d{0,3})?$/.test(item) ? item : "";
+  const text = (item: unknown) => typeof item === "string" && (value.version === 2 || /^\d{0,3}(\.\d{0,3})?$/.test(item)) ? item : "";
   const courses = (Array.isArray(value.courses) ? value.courses : []).flatMap((item): GpaCourse[] => {
     const course = item as Partial<GpaCourse> | null;
     if (!course || typeof course.id !== "string" || typeof course.credits !== "number" || !(course.credits >= 0 && course.credits <= 20)) return [];
-    return [{ id: course.id.slice(0, 40), credits: course.credits, grade: validGrade(course.grade) ? course.grade : "" }];
+    const amount = typeof course.creditText === "string" ? creditInput(course.creditText) : { credits: course.credits };
+    return [{ id: course.id.slice(0, 40), ...amount, grade: validGrade(course.grade) ? course.grade : "" }];
   }).slice(0, MAX_GPA_COURSES);
-  return { current: text(value.current), credits: text(value.credits), target: text(value.target), courses };
+  return { current: text(value.current), credits: text(value.credits), target: text(value.target), ...(value.points ? { points: text(value.points) } : {}), courses };
 }
 
-export function readGpa(): SavedGpa | null {
-  try { return parseSavedGpa(JSON.parse(window.localStorage.getItem(storageKey(GPA_KEY)) ?? "null")); } catch { return null; }
+export function readGpa() {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(storageKey(GPA_KEY)) ?? "null");
+    const snapshots: SavedGpa[] = Array.isArray(raw?.snapshots) ? raw.snapshots.slice(0,3).map(parseSavedGpa).filter(Boolean) : [];
+    return { form: parseSavedGpa(raw), snapshots };
+  } catch { return null; }
 }
-export function writeGpa(value: SavedGpa) {
-  try { window.localStorage.setItem(storageKey(GPA_KEY), JSON.stringify(value)); } catch { /* the page still works, it just will not remember */ }
+export function writeGpa(value: SavedGpa, snapshots: SavedGpa[]) {
+  try {
+    window.localStorage.setItem(storageKey(GPA_KEY), JSON.stringify({ ...value, version: 2, snapshots: snapshots.map((item) => ({ ...item, version: 2 })) }));
+    return true;
+  } catch { return false; }
 }

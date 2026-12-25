@@ -37,5 +37,11 @@ test("the calendar file has all-day events with an exclusive end, and alerts on 
   const ics = buildDaysIcs(TERM_DATES["202701"].map((item) => ({ uid: item.kind, date: item.date, end: item.end, summary: item.kind, description: "", alert: DEADLINES.has(item.kind) })), "Dates", new Date("2026-12-24T00:00:00Z"));
   assert.match(ics, /DTSTART;VALUE=DATE:20270314\r\nDTEND;VALUE=DATE:20270322/);
   assert.match(ics, /DTSTART;VALUE=DATE:20270209\r\nDTEND;VALUE=DATE:20270210/);
-  assert.equal(ics.match(/BEGIN:VALARM/g).length, 2 * 4);
+  assert.equal(ics.match(/BEGIN:VALARM/g).length, 2 * 5);
+});
+
+test("waitlist ranges and partial drop deadlines are specific to each term", () => {
+  assert.equal(TERM_DATES["202612"].find(d => d.kind === "waitlist").end, "2027-01-05");
+  assert.equal(TERM_DATES["202701"].find(d => d.kind === "waitlist").end, "2027-02-10");
+  assert.equal(TERM_DATES["202701"].find(d => d.kind === "drop80").date, "2027-02-09");
 });

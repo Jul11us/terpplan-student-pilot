@@ -1,5 +1,5 @@
 import { areaFor, buildingFor, sectionAreas, summarizeWalks, type CampusArea, CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
-import { isAsyncOnline } from "@/lib/meeting-time";
+import { isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
 import { isInstructorTba, normalizeProfessorName, type ProfessorSummary } from "@/lib/planetterp";
 import { normalizeBusyBlocks, validBuffer, type BusyBlock } from "@/lib/personal-schedule";
 import { shownScore } from "@/lib/score-display";
@@ -186,76 +186,11 @@ const WALK_MINUTE_PENALTY = 0.025;
 // than 10 minutes between back-to-back classes: each minute past 10, on each day it happens.
 const LONG_WALK_ALLOWANCE = 10;
 const LONG_WALK_PER_MINUTE = 0.1;
-const DAY_TOKENS: Array<[string, (typeof DAYS)[number]]> = [
-  ["MONDAY", "Mon"], ["MON", "Mon"], ["MO", "Mon"], ["M", "Mon"],
-  ["TUESDAY", "Tue"], ["TUES", "Tue"], ["TUE", "Tue"], ["TU", "Tue"],
-  ["WEDNESDAY", "Wed"], ["WED", "Wed"], ["WE", "Wed"], ["W", "Wed"],
-  ["THURSDAYS", "Thu"], ["THURSDAY", "Thu"], ["THURS", "Thu"], ["THUR", "Thu"], ["THU", "Thu"], ["TH", "Thu"],
-  ["FRIDAY", "Fri"], ["FRI", "Fri"], ["FR", "Fri"], ["F", "Fri"],
-  ["SATURDAY", "Sat"], ["SAT", "Sat"], ["SA", "Sat"],
-  ["SUNDAY", "Sun"], ["SUN", "Sun"], ["SU", "Sun"],
-  ["T", "Tue"],
-];
-
 export function sectionId(section: PlanSection, courseId: string) {
   return String(section.section_id || (section.number ? courseId + "-" + section.number : "")).trim().toUpperCase();
 }
 
-// The search reads the same few day and time strings many thousands of times, so each is parsed once.
-const parsedDays = new Map<string, string[]>();
-const parsedMinutes = new Map<string, number | null>();
-
-export function dayNames(raw: string | null | undefined) {
-  if (!raw) return [] as string[];
-  let days = parsedDays.get(raw);
-  if (!days) {
-    if (parsedDays.size > 2000) parsedDays.clear();
-    days = parseDayNames(raw);
-    parsedDays.set(raw, days);
-  }
-  return [...days];
-}
-
-function parseDayNames(raw: string) {
-  if (/^(TBA|TBD|ARRANGED)$/i.test(raw.trim())) return [] as string[];
-  const text = raw.toUpperCase().replace(/[^A-Z]/g, "");
-  const result: string[] = [];
-  for (let index = 0; index < text.length;) {
-    const match = DAY_TOKENS.find(([token]) => text.startsWith(token, index));
-    if (match) {
-      if (!result.includes(match[1])) result.push(match[1]);
-      index += match[0].length;
-    } else {
-      index += 1;
-    }
-  }
-  return result;
-}
-
-export function minutes(raw: string | null | undefined) {
-  if (!raw) return null;
-  let value = parsedMinutes.get(raw);
-  if (value === undefined) {
-    if (parsedMinutes.size > 2000) parsedMinutes.clear();
-    value = parseMinutes(raw);
-    parsedMinutes.set(raw, value);
-  }
-  return value;
-}
-
-function parseMinutes(raw: string) {
-  if (/tba|tbd/i.test(raw)) return null;
-  const match = raw.trim().match(/^(\d{1,2}):(\d{2})\s*([ap]m)?$/i);
-  if (!match) return null;
-  let hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (match[3]) {
-    if (hour === 12) hour = 0;
-    if (match[3].toLowerCase() === "pm") hour += 12;
-  }
-  if (hour > 23 || minute > 59) return null;
-  return hour * 60 + minute;
-}
+export { dayNames, minutes };
 
 function openSeatCount(section: PlanSection) {
   const value = section.open_seats;
@@ -426,7 +361,7 @@ function outsideCampusAreas(section: PlanSection, areas: Set<CampusArea>) {
 }
 
 function allowedBySeats(section: PlanSection, courseId: string, preference: ReturnType<typeof parsePrefs>, pinned: boolean) {
-  if (!preference.waitlistCourseId) return !preference.openSeatsOnly || pinned || !isFull(section);
+  if (!preference.waitlistCourseId) return !preference.openSeatsOnly || pinned || (openSeatCount(section) ?? 0) > 0;
   const open = openSeatCount(section);
   return open !== null && (open > 0 || courseId === preference.waitlistCourseId);
 }
@@ -469,14 +404,15 @@ function summarize(sections: ScheduledSection[], preferences: ReturnType<typeof 
       const end = minutes(meeting.end_time) as number;
       earliestStart = earliestStart === null ? start : Math.min(earliestStart, start);
       latestEnd = latestEnd === null ? end : Math.max(latestEnd, end);
-      if (preferences.earlyBefore !== null && start < preferences.earlyBefore) earlyCount += 1;
+      const days = dayNames(meeting.days);
+      if (preferences.earlyBefore !== null && start < preferences.earlyBefore) earlyCount += days.length;
       const duration = end - start;
-      knownMinutes += duration;
+      knownMinutes += duration * days.length;
       const inside = preferences.interval
         ? Math.max(0, Math.min(end, preferences.interval[1]) - Math.max(start, preferences.interval[0]))
         : duration;
-      insideMinutes += inside;
-      for (const day of dayNames(meeting.days)) {
+      insideMinutes += inside * days.length;
+      for (const day of days) {
         const list = byDay.get(day) ?? [];
         list.push([start, end]);
         byDay.set(day, list);
@@ -583,8 +519,9 @@ function ownPoints(section: ScheduledSection, preferences: ReturnType<typeof par
   for (const meeting of meetings) {
     if (!hasKnownTime(meeting)) continue;
     const start = minutes(meeting.start_time) as number, end = minutes(meeting.end_time) as number;
-    if (preferences.earlyBefore !== null && start < preferences.earlyBefore) early += 1;
-    if (preferences.interval) outside += end - start - Math.max(0, Math.min(end, preferences.interval[1]) - Math.max(start, preferences.interval[0]));
+    const occurrences = dayNames(meeting.days).length;
+    if (preferences.earlyBefore !== null && start < preferences.earlyBefore) early += occurrences;
+    if (preferences.interval) outside += occurrences * (end - start - Math.max(0, Math.min(end, preferences.interval[1]) - Math.max(start, preferences.interval[0])));
   }
   const unknownTime = hasUnknownTime(section);
   const unknown = (meetings.length ? meetings.filter((meeting) => !hasKnownTime(meeting) && !isAsyncOnline(meeting)).length : 1)
@@ -671,7 +608,7 @@ function searchOptions(
     const localScore = (section: ScheduledSection) => {
       const rated = section.instructorRatings.map((item) => item.averageRating).filter((item): item is number => item !== null);
       const rating = rated.length ? rated.reduce((sum, item) => sum + item, 0) / rated.length : 0;
-      const early = parsed.earlyBefore === null ? 0 : (section.meetings ?? []).filter((meeting) => hasKnownTime(meeting) && (minutes(meeting.start_time) as number) < parsed.earlyBefore!).length;
+      const early = parsed.earlyBefore === null ? 0 : (section.meetings ?? []).reduce((sum, meeting) => sum + (hasKnownTime(meeting) && minutes(meeting.start_time)! < parsed.earlyBefore! ? dayNames(meeting.days).length : 0), 0);
       const unknown = Number(hasUnknownTime(section)) + section.instructorRatings.filter((item) => !item.matched || item.averageRating === null).length;
       return rating + gpaPoints(section.instructorGpa, parsed.preferGpa) - 0.7 * early - 0.35 * unknown - (isFull(section) ? FULL_SECTION_PENALTY : 0);
     };
@@ -885,7 +822,7 @@ function diagnose(courses: PlanCourse[], preferences: PlanPreferences): PlanDiag
     for (const block of parsed.busyBlocks) if (meets.some((meeting) => overlaps(meeting, { days: block.days.join(" "), start_time: block.start, end_time: block.end }))) diagnoses.push({ code: "busyBlock", courseIds: [course.course_id], blockId: block.id });
     if (parsed.waitlistCourseId && selected.some((section) => !allowedBySeats(section, course.course_id, parsed, false))) {
       diagnoses.push({ code: "waitlistSeatUnavailable", courseIds: [course.course_id] });
-    } else if (parsed.openSeatsOnly && selected.some(isFull)) diagnoses.push({ code: "fullSections", courseIds: [course.course_id] });
+    } else if (parsed.openSeatsOnly && selected.some(section => (openSeatCount(section) ?? 0) === 0)) diagnoses.push({ code: "fullSections", courseIds: [course.course_id] });
     if (!parsed.includeFreshmanConnection && selected.some(isFreshmanConnection)) diagnoses.push({ code: "fcSections", courseIds: [course.course_id] });
     if (parsed.campusAreas.size && selected.some((section) => outsideCampusAreas(section, parsed.campusAreas))) diagnoses.push({ code: "campusAreas", courseIds: [course.course_id] });
     if (parsed.bufferMinutes && selected.some((section) => (section.meetings ?? []).some((meeting, index) => (section.meetings ?? []).slice(index + 1).some((other) => overlaps(meeting, other, parsed.bufferMinutes))))) diagnoses.push({ code: "bufferConflict", courseIds: [course.course_id] });

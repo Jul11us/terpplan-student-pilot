@@ -124,7 +124,7 @@ test("full and unknown seats are different, and open alternatives come first", (
   const result = replacementOptions([target, b], {}, {}, ["CMSC131-0101", "MATH140-0101"], "CMSC131");
   assert.equal(result.options.at(-1).selectedSections[0].section_id, "CMSC131-0301");
   assert.equal(result.options.find((o) => o.selectedSections[0].section_id === "CMSC131-0401").fullSectionIds.length, 0);
-  assert.equal(replacementOptions([target, b], {}, { openSeatsOnly: true }, ["CMSC131-0101", "MATH140-0101"], "CMSC131").total, 2);
+  assert.equal(replacementOptions([target, b], {}, { openSeatsOnly: true }, ["CMSC131-0101", "MATH140-0101"], "CMSC131").total, 1, "strict open-only must also exclude unconfirmed seats");
 });
 
 test("validates same-day intervals, weekdays, IDs, limits and buffers", () => {

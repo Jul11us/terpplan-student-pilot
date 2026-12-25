@@ -12,7 +12,7 @@ import { TERM_CALENDARS } from "@/lib/term-calendar";
 import { parseSavedState, readSavedState, STORAGE_KEY, writeOptionChoice, writeSavedState, type SavedPlanCourse } from "@/lib/saved-state";
 import { storageKey } from "@/lib/demo";
 import { formatSeatReadTime } from "@/lib/seat-time";
-import { isAsyncOnline } from "@/lib/meeting-time";
+import { clock24, isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
 import { buildingFor, CAMPUS_AREA_KEYS, mapsUrl, tightWalks } from "@/lib/campus-walk";
 import ProfessorDetailCard from "@/app/components/professor-card";
 import { optionHighlights } from "@/lib/option-highlights";
@@ -83,7 +83,7 @@ const copy = {
     areasLabel: "Campus areas",
     sortedNote: "Same options, in the order you chose. Options without a value for it come last.",
     optionSort: { best: "Best overall", fewestDays: "Fewest days on campus", latestStart: "Latest first class", fewestGaps: "Fewest gaps", highestRating: "Highest instructor rating", leastWalking: "Least walking" },
-    openOnly: "Only use sections with open seats", preferGpa: "Prefer instructors who give higher grades (PlanetTerp average GPA in the course)", avgGpa: "Avg GPA", fullIn: "Full", seatsUnknown: "Seats unknown", full: "Full", seat: "seat open", seatsOpen: "seats open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", noWaitlist: "nobody waitlisted yet",
+    openOnly: "Only use sections with confirmed open seats", preferGpa: "Prefer instructors who give higher grades (PlanetTerp average GPA in the course)", avgGpa: "Avg GPA", fullIn: "Full", seatsUnknown: "Seats unknown", full: "Full", seat: "seat open", seatsOpen: "seats open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", noWaitlist: "nobody waitlisted yet",
     waitlistCourse: "Course allowed to use a waitlist", waitlistDefault: "Use regular seat preferences", waitlistRule: "Only {course} may use a full section. Every other course must have a confirmed open seat.", waitlistCandidate: "Waitlist backup", checkTestudo: "Check waitlist availability in Testudo",
     waitlistOutcome: { shown: "The option tagged “Waitlist backup” below uses a full section of {course}.", noFull: "No section of {course} is full right now, so the options are the same as without this.", noFit: "The full sections of {course} do not fit with your other courses or preferences, so no option uses one." },
     windowHint: "Classes outside this window lower the ranking; tick the box to exclude them.",
@@ -115,7 +115,7 @@ const copy = {
     incompleteBody: "These courses could not be placed and are not in this schedule, its share link, calendar file, or registration checklist:",
     updating: "Updating options for your latest changes…", autoNote: "Options update automatically when you change courses or preferences.",
     staleOptions: "Your preferences changed since these options were generated. Generate again to apply them.",
-    pinnedNote: "Sections you required are kept even when they are full or Freshman Connection.",
+    pinnedNote: "Sections you required are kept even when full, seats are unknown or they are Freshman Connection.",
     onlyInstructors: "Only", minutes: "min", credits: "credits", credit: "credit", lecture: "Lecture", discussion: "Discussion", lab: "Lab",
     // Short forms for the narrow timetable blocks.
     lectureShort: "LEC", discussionShort: "DIS", labShort: "LAB",
@@ -166,7 +166,7 @@ const copy = {
     areasLabel: "校园区域",
     sortedNote: "方案不变，只是换了顺序。该指标没有数据的方案排在最后。",
     optionSort: { best: "综合最佳", fewestDays: "到校天数最少", latestStart: "第一节课最晚", fewestGaps: "课间空档最少", highestRating: "教师评分最高", leastWalking: "课间步行最少" },
-    openOnly: "只使用有空位的班次", preferGpa: "优先选给分高的老师（按 PlanetTerp 上该课的平均 GPA）", avgGpa: "平均 GPA", fullIn: "已满", seatsUnknown: "余位未知", full: "已满", seat: "个空位", seatsOpen: "个空位", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", noWaitlist: "还没有人候补",
+    openOnly: "只使用确认有空位的班次", preferGpa: "优先选给分高的老师（按 PlanetTerp 上该课的平均 GPA）", avgGpa: "平均 GPA", fullIn: "已满", seatsUnknown: "余位未知", full: "已满", seat: "个空位", seatsOpen: "个空位", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", noWaitlist: "还没有人候补",
     waitlistCourse: "允许候补的课程", waitlistDefault: "按常规余位偏好排课", waitlistRule: "仅 {course} 可以排入满班。其他课程必须有确认的空位。", waitlistCandidate: "候补备选 · 已满", checkTestudo: "去 Testudo 确认可否加入候补",
     waitlistOutcome: { shown: "下面标着“候补备选”的方案用的是 {course} 的满班。", noFull: "{course} 现在没有已满的班，所以方案和不设置时一样。", noFit: "{course} 的满班和其他课或你的偏好排不到一起，所以没有方案用到它。" },
     windowHint: "时间段外的课程会降低排名；勾选后会直接排除。",
@@ -198,7 +198,7 @@ const copy = {
     incompleteBody: "下面这些课没能排进来，不在这个方案里，也不会出现在分享链接、日历文件和选课清单中：",
     updating: "正在根据最新的改动更新方案…", autoNote: "修改课程或排课偏好后，方案会自动更新。",
     staleOptions: "排课偏好在生成这些方案后改过了。请重新生成，新的偏好才会生效。",
-    pinnedNote: "你指定的班次即使已满或属于 FC，也会保留在方案里。",
+    pinnedNote: "你指定的班次即使已满、余位未知或属于 FC，也会保留在方案里。",
     onlyInstructors: "只排", minutes: "分钟", credits: "学分", credit: "学分", lecture: "讲课", discussion: "讨论课", lab: "实验课",
     lectureShort: "讲课", discussionShort: "讨论课", labShort: "实验课",
     select: "查看此方案", calendar: "每周课表", unknown: "需要确认的时间", noUnknown: "所有班次均列出了上课时间。", useWeek: "设为我的一周", weekSaved: "已保存，打开“我的一周” →", weekHint: "“我的一周”按天列出每节课和楼的地图链接，没有网络也能看，每个学期分开保存。可以添加到手机主屏幕。", reportSchedule: "课表里有信息不对（时间、教室或地图链接）？告诉我们",
@@ -253,41 +253,22 @@ type Props = {
 // Day names as Testudo writes them, so meeting-time parsing reads personal commitments like classes.
 const BUSY_DAY_CODES: Record<string, string> = { Mon: "M", Tue: "Tu", Wed: "W", Thu: "Th", Fri: "F", Sat: "Sa", Sun: "Su" };
 
-export function dayNames(raw: string | null | undefined) {
-  if (!raw || /^(TBA|TBD|ARRANGED)$/i.test(raw.trim())) return [] as string[];
-  const text = raw.toUpperCase().replace(/[^A-Z]/g, "");
-  const tokens: Array<[string, string]> = [
-    ["MONDAY", "Mon"], ["MON", "Mon"], ["MO", "Mon"], ["TUESDAY", "Tue"], ["TUES", "Tue"], ["TUE", "Tue"], ["TU", "Tue"],
-    ["WEDNESDAY", "Wed"], ["WED", "Wed"], ["WE", "Wed"], ["THURSDAY", "Thu"], ["THURS", "Thu"], ["THUR", "Thu"], ["THU", "Thu"], ["TH", "Thu"],
-    ["FRIDAY", "Fri"], ["FRI", "Fri"], ["FR", "Fri"], ["SATURDAY", "Sat"], ["SAT", "Sat"], ["SA", "Sat"], ["SUNDAY", "Sun"], ["SUN", "Sun"], ["SU", "Sun"], ["M", "Mon"], ["T", "Tue"], ["W", "Wed"], ["F", "Fri"],
-  ];
-  const result: string[] = [];
-  for (let index = 0; index < text.length;) {
-    const match = tokens.find(([token]) => text.startsWith(token, index));
-    if (match) { if (!result.includes(match[1])) result.push(match[1]); index += match[0].length; }
-    else index += 1;
-  }
-  return result;
-}
+export { dayNames, minutes };
 
-export function minutes(raw: string | null | undefined) {
-  if (!raw || /tba|tbd/i.test(raw)) return null;
-  const match = raw.trim().match(/^(\d{1,2}):(\d{2})\s*([ap]m)?$/i);
-  if (!match) return null;
-  let hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (match[3]) { if (hour === 12) hour = 0; if (match[3].toLowerCase() === "pm") hour += 12; }
-  if (hour > 23 || minute > 59) return null;
-  return hour * 60 + minute;
-}
-
-export function displayClock(value: number) {
+export function displayClock(value: number, language: Language = "en") {
+  if (language === "zh") return clock24(value);
   const hour = Math.floor(value / 60);
   return (hour % 12 || 12) + ":" + String(value % 60).padStart(2, "0") + (hour < 12 ? "am" : "pm");
 }
 
 // Hour lines on the timetable: "9am", "12pm". Short enough not to be cut off when text is enlarged.
-function hourLabel(value: number) {
+function rangeTime(raw: string, language: Language) {
+  const value = minutes(raw);
+  return value === null ? raw : displayClock(value, language);
+}
+
+function hourLabel(value: number, language: Language) {
+  if (language === "zh") return clock24(value);
   const hour = Math.floor(value / 60);
   return (hour % 12 || 12) + (hour < 12 || hour === 24 ? "am" : "pm");
 }
@@ -427,10 +408,10 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
       <p className="text-xs font-semibold tracking-wide text-[#595959]">{entry.label}</p>
       <div className="mt-2 space-y-2">{entry.items.map((item) => <div key={item.key} className="relative flex w-full gap-3 rounded-lg border border-[#eeeeee] p-2.5 text-left">
         {/* The whole card opens the section swap; the building is a separate link on top of it. */}
-        <button type="button" disabled={!onSelectSection || personalIds.has(item.section.section_id)} onClick={() => onSelectSection?.(item.section)} aria-label={`${item.section.section_id} · ${displayClock(item.start)}–${displayClock(item.end)}`} className="absolute inset-0 rounded-lg enabled:hover:bg-[#f5f5f5]" />
+        <button type="button" disabled={!onSelectSection || personalIds.has(item.section.section_id)} onClick={() => onSelectSection?.(item.section)} aria-label={`${item.section.section_id} · ${displayClock(item.start, language)}–${displayClock(item.end, language)}`} className="absolute inset-0 rounded-lg enabled:hover:bg-[#f5f5f5]" />
         <span aria-hidden="true" className="pointer-events-none relative w-1 shrink-0 rounded-full" style={{ backgroundColor: accent(item.section.course_id) }} />
         <span className="pointer-events-none relative min-w-0 text-sm leading-5">
-          <strong className="block text-[#1f1f1f]">{displayClock(item.start)}–{displayClock(item.end)}</strong>
+          <strong className="block text-[#1f1f1f]">{displayClock(item.start, language)}–{displayClock(item.end, language)}</strong>
           <span className="block text-[#595959]">{personalIds.has(item.section.section_id) ? item.section.course_title : item.section.section_id}{!personalIds.has(item.section.section_id) && item.type ? ` · ${item.type}` : ""}</span>
           {!personalIds.has(item.section.section_id) && <RoomLink building={item.meeting.building} room={item.meeting.room} language={language} className="block w-fit text-[#595959]" />}
         </span>
@@ -441,7 +422,7 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
       {gridDays.map((day) => <div key={day} className="sticky top-0 z-10 border-l border-[#e2e2e2] bg-white p-3 text-center text-xs font-semibold text-[#595959]">{t.weekdays[DAYS.indexOf(day)]}</div>)}
       <div className="relative" style={{ height }}>
         {/* Labels sit centred on their hour line, except the first and last, which would be half hidden under the day header or past the bottom edge. */}
-        {Array.from({ length: (lastMinute - firstMinute) / 60 + 1 }, (_, index) => <span key={index} className={`absolute right-2 text-xs text-[#595959] ${index === 0 ? "translate-y-0.5" : index === (lastMinute - firstMinute) / 60 ? "-translate-y-full" : "-translate-y-1/2"}`} style={{ top: index * 60 * pixelsPerMinute }}>{hourLabel(firstMinute + index * 60)}</span>)}
+        {Array.from({ length: (lastMinute - firstMinute) / 60 + 1 }, (_, index) => <span key={index} className={`absolute right-2 text-xs text-[#595959] ${index === 0 ? "translate-y-0.5" : index === (lastMinute - firstMinute) / 60 ? "-translate-y-full" : "-translate-y-1/2"}`} style={{ top: index * 60 * pixelsPerMinute }}>{hourLabel(firstMinute + index * 60, language)}</span>)}
       </div>
       {gridDays.map((day) => <div key={day} className={columnClass} style={{ height }}>
         {sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting, index) => {
@@ -462,12 +443,12 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
           const sectionNumber = section.section_id.slice(section.course_id.length + 1) || section.section_id;
           const room = roomLabel(meeting.building, meeting.room, language);
           const personal = personalIds.has(section.section_id);
-          const title = (personal ? section.course_title : section.section_id) + " · " + displayClock(start) + "–" + displayClock(end) + (personal ? "" : " · " + room);
+          const title = (personal ? section.course_title : section.section_id) + " · " + displayClock(start, language) + "–" + displayClock(end, language) + (personal ? "" : " · " + room);
           return [<div key={section.section_id + "-" + day + "-" + index} className="class-block absolute inset-x-1 flex flex-col justify-center-safe overflow-hidden rounded-md border border-white/80 text-center text-xs leading-tight text-[#1f1f1f] shadow-sm" style={{ top: (clippedStart - firstMinute) * pixelsPerMinute, height: Math.max(30, (clippedEnd - clippedStart) * pixelsPerMinute), backgroundColor: colors.get(section.course_id), borderLeftColor: accent(section.course_id) }}>
             {/* The block opens the section swap; the building is a separate link on top of it. */}
             <button type="button" disabled={!onSelectSection || personal} onClick={() => onSelectSection?.(section)} title={title} aria-label={title} className="absolute inset-0 rounded-md enabled:hover:ring-2 enabled:hover:ring-inset enabled:hover:ring-[#8c8c8c]" />
             <div className="pointer-events-none relative px-1.5 py-1"><strong className="block truncate">{personal ? section.course_title : `${section.course_id} · ${sectionNumber}`}</strong>{/* Every block reads the same three lines: course, time, room · type. Enlarged text that does not fit
-                loses the last line first (the room is also in the tooltip and the list below). */}<span className="block truncate">{displayClock(start)}–{displayClock(end)}</span>{!personal && <span className="block truncate"><RoomLink building={meeting.building} room={meeting.room} language={language} />{shortType ? " · " + shortType : ""}</span>}</div>
+                loses the last line first (the room is also in the tooltip and the list below). */}<span className="block truncate">{displayClock(start, language)}–{displayClock(end, language)}</span>{!personal && <span className="block truncate"><RoomLink building={meeting.building} room={meeting.room} language={language} />{shortType ? " · " + shortType : ""}</span>}</div>
           </div>];
         }))}
       </div>)}
@@ -480,7 +461,7 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
     {online.size > 0 && <p className="border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#595959]">{t.onlineAsync} {[...online].join(", ")}</p>}
     {walks.length > 0 && <div className="border-t border-[#e2e2e2] bg-[#fff8d9] px-4 py-3 text-xs text-[#665000]">
       <p className="font-semibold">{t.walkTitle}</p>
-      <ul className="mt-1 list-disc space-y-1 pl-4">{walks.map((walk) => <li key={walk.day + walk.from.sectionId + walk.to.sectionId}>{fill(t.walkLine, { day: t.weekdays[DAYS.indexOf(walk.day as (typeof DAYS)[number])] ?? walk.day, from: walk.from.sectionId, fromBuilding: walk.from.building, end: displayClock(walk.from.end), to: walk.to.sectionId, toBuilding: walk.to.building, start: displayClock(walk.to.start), gap: walk.gapMinutes, walk: walk.walkMinutes })}</li>)}</ul>
+      <ul className="mt-1 list-disc space-y-1 pl-4">{walks.map((walk) => <li key={walk.day + walk.from.sectionId + walk.to.sectionId}>{fill(t.walkLine, { day: t.weekdays[DAYS.indexOf(walk.day as (typeof DAYS)[number])] ?? walk.day, from: walk.from.sectionId, fromBuilding: walk.from.building, end: displayClock(walk.from.end, language), to: walk.to.sectionId, toBuilding: walk.to.building, start: displayClock(walk.to.start, language), gap: walk.gapMinutes, walk: walk.walkMinutes })}</li>)}</ul>
       <p className="mt-2 text-xs text-[#665000]">{t.walkNote}</p>
     </div>}
   </div>;
@@ -561,6 +542,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     return () => window.removeEventListener("storage", onStorage);
   }, []);
   const [comparePlan, setComparePlan] = useState<string | null>(null);
+  const [baseline, setBaseline] = useState<Record<string,string>>({});
   const comparing = comparePlan === choiceKey;
   const setComparing = (on: boolean) => setComparePlan(on ? choiceKey : null);
   const [optionSort, setOptionSort] = useState<OptionSort>("best");
@@ -619,8 +601,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     writeSavedState({ preferences: { excludedDays, earliestStart, earlyBefore, windowStart, windowEnd, strictTime, openSeatsOnly, preferGpa, preferFewerDays, preferNearbyClasses, campusAreas, includeFreshmanConnection, busyBlocks, bufferMinutes } });
   }, [excludedDays, earliestStart, earlyBefore, windowStart, windowEnd, strictTime, openSeatsOnly, preferGpa, preferFewerDays, preferNearbyClasses, campusAreas, includeFreshmanConnection, busyBlocks, bufferMinutes]);
   useEffect(() => {
-    onPreferencesChange?.({ excludedDays, earliestStart, windowStart, windowEnd, strictTime, busyBlocks, campusAreas });
-  }, [onPreferencesChange, excludedDays, earliestStart, windowStart, windowEnd, strictTime, busyBlocks, campusAreas]);
+    onPreferencesChange?.({ excludedDays, earliestStart, windowStart, windowEnd, strictTime, busyBlocks, campusAreas, bufferMinutes });
+  }, [onPreferencesChange, excludedDays, earliestStart, windowStart, windowEnd, strictTime, busyBlocks, campusAreas, bufferMinutes]);
   // Results belong to the course list and term they were generated for; hide them once either changes.
   const requestKey = useMemo(() => planKey(courses, term), [courses, term]);
   // Preferences only mark results as out of date: the options stay visible with a notice to regenerate.
@@ -815,9 +797,9 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     if (!onChosenChange) return;
     if (!chosen || !canUseChosen) { onChosenChange(null); return; }
     // Personal commitments are taken time too; only their days and times are passed on, never their names.
-    const busyMeetings = busyBlocks.map((block) => ({ days: block.days.map((day) => BUSY_DAY_CODES[day] ?? "").join(""), start_time: block.start, end_time: block.end }));
-    onChosenChange({ term, planKey: requestKey, sectionIds: chosen.selectedSections.map((section) => section.section_id), meetings: [...chosen.selectedSections.flatMap((section) => section.meetings ?? []), ...busyMeetings] });
-  }, [chosen, canUseChosen, term, requestKey, onChosenChange, busyBlocks]);
+    const busyMeetings = busyBlocks.map((block) => ({ personal: true, days: block.days.map((day) => BUSY_DAY_CODES[day] ?? "").join(""), start_time: block.start, end_time: block.end }));
+    onChosenChange({ term, bufferMinutes, planKey: requestKey, sectionIds: chosen.selectedSections.map((section) => section.section_id), meetings: [...chosen.selectedSections.flatMap((section) => section.meetings ?? []), ...busyMeetings] });
+  }, [chosen, canUseChosen, term, requestKey, onChosenChange, busyBlocks, bufferMinutes]);
   const shareSchedule = async () => {
     if (!chosen || !canUseChosen) return;
     const url = window.location.origin + sharePath(term, chosen.selectedSections.map((section) => section.section_id), language, chosenMissing);
@@ -906,7 +888,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         {/* A time no class meets at (a slip of the time picker, like 02:06) quietly filters everything, so it is pointed out. */}
         {([[t.earliest, earliestStart, setEarliestStart], [`${t.window} · ${t.start}`, windowStart, setWindowStart], [`${t.window} · ${t.end}`, windowEnd, setWindowEnd]] as const)
           .filter(([, value]) => value && (value < "06:00" || value > "23:00"))
-          .map(([field, value, clear]) => <p key={field} role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs text-[#665000]">⚠ {fill(t.oddTime, { field, time: displayClock(minutes(value) ?? 0) })}<button type="button" onClick={() => clear("")} className="font-semibold underline underline-offset-2">{t.clearTime}</button></p>)}
+          .map(([field, value, clear]) => <p key={field} role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs text-[#665000]">⚠ {fill(t.oddTime, { field, time: displayClock(minutes(value) ?? 0, language) })}<button type="button" onClick={() => clear("")} className="font-semibold underline underline-offset-2">{t.clearTime}</button></p>)}
         <div className="mt-4">
           <label className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#595959]">{t.earlyLabel}
             <select value={earlyBefore} onChange={(event) => setEarlyBefore(event.target.value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-1.5 text-sm text-[#1f1f1f]">
@@ -992,7 +974,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       {prefsChanged && windowValid && <p role="status" className="mt-3 rounded-xl border border-[#e2e2e2] bg-[#f5f5f5] px-4 py-3 text-sm text-[#315c43]">{t.updating}</p>}
       {prefsChanged && !windowValid && <p role="status" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">{t.staleOptions}</p>}
       {comparing && options.length > 1 && chosen ?
-        <OptionComparison options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
+        <OptionComparison relativeTo={baseline[choiceKey] ?? ""} setRelativeTo={key => setBaseline(old => ({...old, [choiceKey]: key}))} options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
           language={language} preview={replacementRequired} ready={ready} onPick={option => {
             if (option !== chosen) pickOption(option);
             setComparing(false);
@@ -1013,7 +995,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
                 <span className="result-score" id={`option-score-${options.indexOf(option)}`}>{t.score} <b>{formatScore(option.score)}</b></span>
               </span>
               <span className="result-metrics">
-                <span>{zh ? "最早–最晚" : "Earliest–latest"}<b>{incomplete || !option.earliestStart || !option.latestEnd ? "—" : `${option.earliestStart.replace(/:00| ?[ap]m/gi, "")}–${option.latestEnd.replace(":00", "")}`}</b></span>
+                <span>{zh ? "最早–最晚" : "Earliest–latest"}<b>{incomplete || !option.earliestStart || !option.latestEnd ? "—" : `${rangeTime(option.earliestStart, language)}–${rangeTime(option.latestEnd, language)}`}</b></span>
                 <span>{zh ? "每周空档" : "Gaps/wk"}<b>{incomplete ? "—" : duration(option.gapMinutes, zh)}</b></span>
                 <span>{zh ? "每周步行" : "Walk/wk"}<b>{incomplete ? "—" : duration(option.walkMinutes, zh)}</b></span>
               </span>
@@ -1047,10 +1029,10 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           {chosen.totalCredits > 0 && <span>{chosen.totalCredits} {chosen.totalCredits === 1 ? t.credit : t.credits}</span>}
           <span>{t.rating} {chosen.professorRating === null ? "—" : chosen.professorRating.toFixed(2) + " / 5"}</span>
           {chosen.averageGpa != null && <span>{t.avgGpa} {chosen.averageGpa.toFixed(2)}</span>}
-          {chosen.timeFitPercent != null && <span>{t.fit} {Math.round(chosen.timeFitPercent)}%</span>}
+          {chosen.timeFitPercent != null && !chosen.unknownSectionIds.length && !chosenMissing.length && <span>{t.fit} {Number(chosen.timeFitPercent.toFixed(2))}%</span>}
           {chosen.unknownSectionIds.length === 0 && !chosenMissing.length && <>
             <span>{t.days} {chosen.campusDays.length}</span>
-            {chosen.earliestStart && chosen.latestEnd && <span>{chosen.earliestStart} – {chosen.latestEnd}</span>}
+            {chosen.earliestStart && chosen.latestEnd && <span>{rangeTime(chosen.earliestStart, language)} – {rangeTime(chosen.latestEnd, language)}</span>}
           </>}
           {chosen.tightWalkCount > 0 && <span className="seat-warning">{t.tightWalks} {chosen.tightWalkCount} {t.times}</span>}
         </div>
@@ -1105,7 +1087,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           const type = kind ? t[kind] : null;
           const days = dayNames(meeting.days).map((day) => t.weekdays[DAYS.indexOf(day as (typeof DAYS)[number])] ?? day);
           if (isAsyncOnline(meeting)) return (type ? type + " · " : "") + t.onlineNoTime;
-          return start === null || end === null || !days.length ? (language === "zh" ? "时间待定" : "Time TBA") : (type ? type + " · " : "") + days.join(" ") + " " + displayClock(start) + "–" + displayClock(end) + " · " + roomLabel(meeting.building, meeting.room, language);
+          return start === null || end === null || !days.length ? (language === "zh" ? "时间待定" : "Time TBA") : (type ? type + " · " : "") + days.join(" ") + " " + displayClock(start, language) + "–" + displayClock(end, language) + " · " + roomLabel(meeting.building, meeting.room, language);
         }) : [language === "zh" ? "时间待定" : "Time TBA"]).map((line, index) => <li key={index}>{line}</li>)}</ul>
         {/* Each instructor in the chosen schedule opens the same details card as in course search. An
             instructor PlanetTerp has no page for keeps a plain name, since a card would have nothing in it. */}

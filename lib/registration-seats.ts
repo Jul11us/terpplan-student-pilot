@@ -18,9 +18,9 @@ export type Alternative = { section: string; open: number; saved: boolean; meeti
 export type LiveCourse = { courseId: string; state: SeatState; open: number | null; alternatives: Alternative[]; unchecked: string[] };
 
 const DAY_CODES: Record<string, string> = { Mon: "M", Tue: "Tu", Wed: "W", Thu: "Th", Fri: "F", Sat: "Sa", Sun: "Su" };
-export const busyMeetings = (blocks: BusyBlock[]): MeetingTime[] => blocks.map((block) => ({ days: block.days.map((day) => DAY_CODES[day] ?? "").join(""), start_time: block.start, end_time: block.end }));
+export const busyMeetings = (blocks: BusyBlock[]): MeetingTime[] => blocks.map((block) => ({ personal: true, days: block.days.map((day) => DAY_CODES[day] ?? "").join(""), start_time: block.start, end_time: block.end }));
 
-export function liveRegistration(day: Pick<RegistrationDay, "courses">, seats: Record<string, SeatSummary | undefined>, busy: BusyBlock[] = []): LiveCourse[] {
+export function liveRegistration(day: Pick<RegistrationDay, "courses">, seats: Record<string, SeatSummary | undefined>, busy: BusyBlock[] = [], bufferMinutes = 0): LiveCourse[] {
   const slotOf = (courseId: string, section: string) => seats[courseId]?.slots?.find((slot) => slot.id === `${courseId}-${section}`);
   return day.courses.map((course) => {
     const slots = seats[course.courseId]?.slots;
@@ -37,7 +37,7 @@ export function liveRegistration(day: Pick<RegistrationDay, "courses">, seats: R
       const saved = new Set(course.backups.map((backup) => backup.section));
       alternatives = (slots ?? []).flatMap((slot) => {
         const section = slot.id?.slice(course.courseId.length + 1);
-        return section && section !== course.section && (slot.open ?? 0) > 0 && sectionFit(slot.meetings, rest) === "fits"
+        return section && section !== course.section && (slot.open ?? 0) > 0 && sectionFit(slot.meetings, rest, bufferMinutes) === "fits"
           ? [{ section, open: slot.open!, saved: saved.has(section), meetings: slot.meetings }] : [];
       }).sort((a, b) => Number(b.saved) - Number(a.saved) || b.open - a.open || a.section.localeCompare(b.section)).slice(0, MAX_ALTERNATIVES);
     }

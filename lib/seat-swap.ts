@@ -3,7 +3,7 @@
 // same check picks the sections worth watching ("only sections that fit my schedule").
 // Registration itself always happens in Testudo.
 
-import { hasUnknownTime, isOnlineOnly, meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
+import { internalConflict, hasUnknownTime, isOnlineOnly, meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
 
 export type SectionFit = "fits" | "conflict" | "unknown";
 export type Opening = { courseId: string; sectionId: string; term: string };
@@ -39,14 +39,14 @@ export function scheduleWithout(schedule: MeetingTime[], sectionMeetings: Meetin
 
 // Whether a section can join the schedule: no clash with any class or personal commitment. Online work
 // with no set time always fits; a section whose time is not listed cannot be checked.
-export function sectionFit(meetings: MeetingTime[], schedule: MeetingTime[]): SectionFit {
+export function sectionFit(meetings: MeetingTime[], schedule: MeetingTime[], bufferMinutes = 0): SectionFit {
   if (isOnlineOnly(meetings)) return "fits";
   if (hasUnknownTime(meetings)) return "unknown";
-  return meetingsConflict(meetings, schedule) ? "conflict" : "fits";
+  return internalConflict(meetings, bufferMinutes) || meetingsConflict(meetings, schedule, bufferMinutes) ? "conflict" : "fits";
 }
 
 // The sections worth watching for a schedule: the ones that fit (time-unknown sections are left out, since
 // an alert for them could not be acted on without checking first).
-export function fittingSections<T extends { meetings?: MeetingTime[] | null }>(sections: T[], schedule: MeetingTime[]) {
-  return sections.filter((section) => sectionFit(section.meetings ?? [], schedule) === "fits");
+export function fittingSections<T extends { meetings?: MeetingTime[] | null }>(sections: T[], schedule: MeetingTime[], bufferMinutes = 0) {
+  return sections.filter((section) => sectionFit(section.meetings ?? [], schedule, bufferMinutes) === "fits");
 }

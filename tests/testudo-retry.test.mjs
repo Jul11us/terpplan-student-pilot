@@ -45,3 +45,9 @@ test("background reading makes one try", async (t) => {
   await assert.rejects(testudoHtml("/x", null), /502/);
   assert.equal(calls.length, 1);
 });
+
+test("a definitive 404 is not retried", async (t) => {
+  const calls = answers(t, status(404), ok("unexpected"));
+  await assert.rejects(testudoHtml("/x", 5000), /404/);
+  assert.equal(calls.length, 1);
+});

@@ -1,4 +1,5 @@
-import { hasUnknownTime, meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
+import { sectionFit } from "./seat-swap";
+import { type MeetingTime } from "@/lib/meeting-time";
 import type { SectionSlot } from "@/lib/seat-summary";
 
 // Filters for the course search results list. They work on the results already loaded (the first 40
@@ -16,12 +17,13 @@ export const filtersActive = (filters: ResultFilters) => filters.openSeats || fi
 // With openOnly, full sections do not count.
 export type ScheduleFit = { fit: number; tba: number };
 
-export function scheduleFit(slots: SectionSlot[], schedule: MeetingTime[], openOnly = false): ScheduleFit {
+export function scheduleFit(slots: SectionSlot[], schedule: MeetingTime[], openOnly = false, bufferMinutes = 0): ScheduleFit {
   let fit = 0, tba = 0;
   for (const slot of slots) {
-    if (openOnly && slot.open !== null && slot.open <= 0) continue;
-    if (hasUnknownTime(slot.meetings)) tba += 1;
-    else if (!meetingsConflict(slot.meetings, schedule)) fit += 1;
+    if (openOnly && (slot.open ?? 0) <= 0) continue;
+    const status = sectionFit(slot.meetings, schedule, bufferMinutes);
+    if (status === "unknown") tba += 1;
+    if (status === "fits") fit += 1;
   }
   return { fit, tba };
 }
@@ -53,9 +55,9 @@ export function filterResults<T extends { course_id: string; credits?: string }>
     }
     if (!creditsMatch(course.credits, filters.credits)) return false;
     if (filters.openSeats) {
-      // Still loading (undefined) or unreadable (null) stays: only a known count of zero is "no seats".
+      // A strict open-seat filter requires a confirmed positive count.
       const seats = seatsOf(course.course_id);
-      if (seats && (!seats.sections || seats.openSeats <= 0)) return false;
+      if (!seats?.sections || !(seats.openSeats > 0)) return false;
     }
     if (filters.prereqsMet) {
       const needs = needsOf(course.course_id);

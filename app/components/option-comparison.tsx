@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { coursePalette, duration, sectionChanges, weekPreviews } from "@/lib/schedule-overview";
 import { isAsyncOnline, meetingDays, meetingMinutes } from "@/lib/meeting-time";
+import { weekLoad } from "@/lib/week-load";
 import { shownScore } from "@/lib/score-display";
 import { optionKey } from "@/lib/option-sort";
 import type { ScheduleOption, ScheduledSection } from "@/lib/planner";
@@ -62,13 +63,14 @@ function observeWidth(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-export function OptionComparison({ options: ranked, original, chosen, courseIds, language, preview, ready, onPick }: {
+export function OptionComparison({ relativeTo, setRelativeTo, options: ranked, original, chosen, courseIds, language, preview, ready, onPick }: {
+  relativeTo: string; setRelativeTo: (key: string) => void;
   options: ScheduleOption[]; original: ScheduleOption[]; chosen: ScheduleOption; courseIds: string[];
   language: Language; preview: boolean; ready: boolean; onPick: (option: ScheduleOption) => void;
 }) {
   const zh = language === "zh";
   const [changesOnly, setChangesOnly] = useState(true);
-  const [relativeTo, setRelativeTo] = useState("");
+
   const compact = useSyncExternalStore(observeWidth, () => compactScreen().matches, () => false);
   const [target, setTarget] = useState("");
   const reference = ranked.find(option => optionKey(option) === relativeTo) ?? chosen;
@@ -92,6 +94,7 @@ export function OptionComparison({ options: ranked, original, chosen, courseIds,
     { title: zh ? "最早上课" : "First start", values: time(o => meetingMinutes(o.earliestStart)), show: clock, difference: period },
     { title: zh ? "最晚下课" : "Last finish", values: time(o => meetingMinutes(o.latestEnd)), show: clock, difference: period },
     { title: zh ? "每周空档" : "Weekly gaps", values: time(o => o.gapMinutes), show: period },
+    { title: zh ? "最长单次空档" : "Longest gap", values: time(o => Math.max(0, ...weekLoad(o.selectedSections).days.map(d => d.longestGap))), show: period },
     { title: zh ? "每周步行估计" : "Est. weekly walk", values: time(o => o.walkMinutes), show: period },
     { title: zh ? "赶场次数" : "Tight walks", values: time(o => o.tightWalkCount), show: String },
     { title: zh ? "教师评分" : "Instructor rating", values: options.map(o => rounded(o.professorRating)), show: decimal },
@@ -100,11 +103,12 @@ export function OptionComparison({ options: ranked, original, chosen, courseIds,
   const unknownSeats = options.map(option => option.selectedSections.filter(section => section.open_seats == null || !/^\d+$/.test(String(section.open_seats).trim())).length);
   if (unknownSeats.some(Boolean)) metrics.push({ title: zh ? "余位未知" : "Unknown seats", values: unknownSeats, show: String });
   if (options.some(o => o.averageGpa != null)) metrics.push({ title: zh ? "平均 GPA" : "Avg. GPA", values: options.map(o => rounded(o.averageGpa)), show: decimal });
-  if (options.some(o => o.timeFitPercent != null)) metrics.push({ title: zh ? "时段匹配" : "Time fit", values: options.map(o => o.timeFitPercent == null ? null : Math.round(o.timeFitPercent)), show: n => Math.round(n) + "%", difference: n => Math.round(n) + (zh ? " 个百分点" : " pp") });
+  if (options.some(o => o.timeFitPercent != null)) metrics.push({ title: zh ? "时段匹配" : "Time fit", values: time(o => o.timeFitPercent == null ? null : rounded(o.timeFitPercent)), show: n => n + "%", difference: n => Number(n.toFixed(2)) + (zh ? " 个百分点" : " pp") });
   const visible = metrics.filter(row => !changesOnly || new Set(row.values.map(n => n == null ? "—" : row.show(n))).size > 1);
   const courses = sections.filter(row => !changesOnly || row.changed);
   return <div className="option-compare">
     <div className="compare-controls">
+      {relativeTo && ranked.some(o => optionKey(o) === relativeTo) && <button type="button" className="col-span-full justify-self-start text-xs underline" onClick={() => setRelativeTo("")}>{zh ? "跟随当前选择" : "Use selected option"}</button>}
       <label>{zh ? "对比基准" : "Compare against"}
         <select value={optionKey(reference)} onChange={e => {
           if (e.target.value === optionKey(second)) setTarget(optionKey(reference));

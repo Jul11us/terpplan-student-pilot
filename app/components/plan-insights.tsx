@@ -1,4 +1,5 @@
 import type { CreditMeter as CreditMeterData } from "@/lib/plan-credits";
+import { clock24 } from "@/lib/meeting-time";
 import { historicalGpaSummary, weekLoad, WEEK_DAYS } from "@/lib/week-load";
 import type { ScheduledSection } from "@/lib/planner";
 
@@ -69,13 +70,17 @@ export function WeekLoadChart({ sections, language }: { sections: ScheduledSecti
   return <div className={`mb-3 grid gap-3 ${gpa ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : ""}`}>
     <div className="rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h5 className="text-xs font-semibold text-[#404040]">{t.weekLoad}</h5><span className="text-xs text-[#595959]">{fill(t.total, { h: hours(load.totalClassMinutes) })}</span></div>
-      <ul className="mt-3 space-y-1.5">{load.days.map((day) => <li key={day.day} className="grid grid-cols-[2.5rem_minmax(0,1fr)_7.5rem] items-center gap-2 text-xs">
+      <ul className="mt-3 space-y-1.5">{load.days.map((day) => <li key={day.day} className="grid grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,8.5rem)] items-center gap-2 text-xs">
         <span className={day.day === load.busiest ? "font-semibold text-[#404040]" : "text-[#595959]"}>{label(day.day)}</span>
         <span className="flex h-2.5 overflow-hidden rounded-full bg-[#eeeeee]" aria-hidden="true">
           <span className="h-full bg-[#8c8c8c]" style={{ width: `${(day.classMinutes / scale) * 100}%` }} />
           <span className="h-full bg-[repeating-linear-gradient(45deg,#cfd8d3_0,#cfd8d3_3px,transparent_3px,transparent_6px)]" style={{ width: `${(day.gapMinutes / scale) * 100}%` }} />
         </span>
         <span className="text-right tabular-nums text-[#595959]">{day.classMinutes ? `${hours(day.classMinutes)} ${t.hours}${day.gapMinutes ? ` · ${t.gap} ${hours(day.gapMinutes)} ${t.hours}` : ""}` : t.noClasses}</span>
+        {day.first !== null && day.last !== null && <span className="col-span-2 col-start-2 -mt-1 flex flex-wrap justify-between gap-1 tabular-nums text-[#595959]">
+          <span>{clock24(day.first)}–{clock24(day.last)}</span>
+          {day.longestGap >= 120 && <strong className="text-[#875200]">{language === "zh" ? "最长空档 " : "Longest gap "}{day.longestGap} {language === "zh" ? "分钟" : "min"}</strong>}
+        </span>}
       </li>)}</ul>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#595959]">
         {load.busiest && <span>{fill(t.busiest, { day: label(load.busiest) })}</span>}

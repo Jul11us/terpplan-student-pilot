@@ -9,6 +9,7 @@ export type OptionSort = "best" | "fewestDays" | "latestStart" | "fewestGaps" | 
 export const OPTION_SORTS: OptionSort[] = ["best", "fewestDays", "latestStart", "fewestGaps", "highestRating", "leastWalking"];
 
 type SortableOption = {
+  unknownSectionIds?: string[];
   campusDays: string[];
   earliestStart: string | null;
   gapMinutes: number;
@@ -21,7 +22,8 @@ type SortableOption = {
 export function sortOptions<T extends SortableOption>(options: T[], sort: OptionSort): T[] {
   if (sort === "best") return options;
   const value = (option: T): number | null => {
-    if (sort === "fewestDays") return option.campusDays.length || null;
+    if (sort !== "highestRating" && option.unknownSectionIds?.length) return null;
+    if (sort === "fewestDays") return option.campusDays.length || (option.unknownSectionIds ? 0 : null);
     if (sort === "latestStart") return meetingMinutes(option.earliestStart);
     if (sort === "fewestGaps") return option.gapMinutes;
     // Zero walking is a real answer (one building, or everything online), not a missing value.

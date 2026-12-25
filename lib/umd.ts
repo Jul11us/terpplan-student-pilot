@@ -111,7 +111,7 @@ function numberClassText(source: string, className: string) {
 
 // Testudo usually answers in a fraction of a second but now and then leaves one request hanging while others go
 // through, which used to drop that course from a schedule. A request with no answer after this long gets one
-// second try beside it, and the first good answer wins; a request that fails outright is tried again at once.
+// second try beside it, and the first good answer wins; a transient failure is tried again at once.
 // null: one try only, for background reading that comes back to what failed on its own.
 export const TESTUDO_SECOND_TRY_MS = 2_500;
 const TESTUDO_TIMEOUT_MS = 10_000;
@@ -119,8 +119,10 @@ const TESTUDO_TIMEOUT_MS = 10_000;
 export async function testudoHtml(path: string, secondTryMs: number | null = TESTUDO_SECOND_TRY_MS) {
   const stop = new AbortController();
   const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(TESTUDO_TIMEOUT_MS)]);
+  let retryable = true;
   const read = async () => {
     const response = await fetch(`${TESTUDO}${path}`, { headers: { accept: "text/html" }, signal });
+    if (response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status)) retryable = false;
     if (!response.ok) throw new Error(`Testudo returned ${response.status}.`);
     return response.text();
   };
@@ -128,7 +130,7 @@ export async function testudoHtml(path: string, secondTryMs: number | null = TES
   let timer: ReturnType<typeof setTimeout> | undefined;
   const first = read();
   // Starts when the first try fails or has kept us waiting; a first try that succeeds in time ends the race before.
-  const second = new Promise<void>((resolve) => { timer = setTimeout(resolve, secondTryMs); first.catch(() => resolve()); }).then(read);
+  const second = new Promise<void>((resolve) => { timer = setTimeout(resolve, secondTryMs); first.catch(() => resolve()); }).then(() => retryable ? read() : first);
   try {
     return await Promise.any([first, second]);
   } catch (error) {

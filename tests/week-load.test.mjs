@@ -34,6 +34,7 @@ test("week load sums class time per day, merges overlaps and measures gaps", () 
   ]);
   assert.deepEqual(load.days.map((day) => day.day), ["Mon", "Tue", "Wed", "Thu", "Fri"]);
   const monday = load.days[0];
+  assert.equal(monday.longestGap, 190);
   assert.equal(monday.classMinutes, 50 + 90);
   assert.equal(monday.gapMinutes, (14.5 - 9) * 60 - 140);
   assert.equal(load.days[4].classMinutes, 50);

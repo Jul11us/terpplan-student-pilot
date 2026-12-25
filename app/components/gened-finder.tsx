@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GEN_ED_CATEGORIES, genEdCoverage, TWO_COURSE_CODES } from "@/lib/gened-categories";
-import { hasUnknownTime, isAsyncOnline, isOnlineOnly, meetingDays, meetingMinutes, meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
+import { internalConflict, hasUnknownTime, isAsyncOnline, isOnlineOnly, meetingDays, meetingMinutes, meetingsConflict, type MeetingTime } from "@/lib/meeting-time";
 import { formatSeatReadTime } from "@/lib/seat-time";
 import { courseSet, unmetRequirements } from "@/lib/prereq-check";
 import type { PrereqNode } from "@/lib/programs";
@@ -51,7 +51,7 @@ function isHonorsCourse(course: GenEdCourse, list: GenEdCourse[]) {
 // A course's Gen Ed requirements as groups (lists cached before groups existed fall back to one per code).
 const groupsOf = (course: GenEdCourse) => course.genEdGroups?.length ? course.genEdGroups : course.genEd.map((code) => [code]);
 
-export type ReferenceSchedule = { term: string; planKey: string; sectionIds: string[]; meetings: MeetingTime[] };
+export type ReferenceSchedule = { bufferMinutes: number; term: string; planKey: string; sectionIds: string[]; meetings: MeetingTime[] };
 
 // The sections a course can be taken in: no Freshman Connection section, open seats when asked for, and the step 02
 // preferences when they are followed.
@@ -304,6 +304,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
     return { courses, seatCheckedAt: times[0] ?? null };
   }, [loadedAll, neededKeys, lists, matchAll, requirements]);
   const referenceForTerm = reference?.term === term ? reference : null;
+  const bufferMinutes = fitsOnly ? (referenceForTerm?.bufferMinutes ?? preferences?.bufferMinutes ?? 0) : 0;
   // Listings of one class among this term's loaded courses: the class key for the sets, and the other numbers.
   const listings = useMemo(() => {
     const loaded = new Map<string, GenEdCourse>();
@@ -327,16 +328,16 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
     && (!twoForOne || groupsOf(course).length >= 2)
     // Courses in the plan count as "same term" for prerequisites that allow it, as in the planner.
     && (!prereqsMet || !canCheckPrereqs || unmetRequirements(course.pr, takenSet, planSet).length === 0)).map((course) => {
-    const usable = usableSections(course, openOnly, prefsOn);
+    const usable = usableSections(course, openOnly, prefsOn).filter(section => !internalConflict(section.meetings ?? [], bufferMinutes));
     // Sections without a set time cannot be checked, so they are counted apart rather than called "fitting".
     const tba = usable.filter((section) => hasUnknownTime(section.meetings ?? []));
     const fitting = usable.filter((section) => !hasUnknownTime(section.meetings ?? [])
-      && (!fitsOnly || !referenceForTerm || !meetingsConflict(section.meetings ?? [], referenceForTerm.meetings)));
+      && (!fitsOnly || !referenceForTerm || !meetingsConflict(section.meetings ?? [], referenceForTerm.meetings, bufferMinutes)));
     // How many of the selected categories this one course would satisfy at once.
     const matched = genEdCoverage(requirementGroups(groupsOf(course)), requirements);
     return { course, matched, fitting: fitting.length, online: fitting.filter((section) => isOnlineOnly(section.meetings ?? [])).length, tba: tba.length, taken: takenAs(course, takenIds) };
   // Courses already taken go last.
-  }).sort((a, b) => Number(Boolean(a.taken)) - Number(Boolean(b.taken)) || Number(b.fitting > 0) - Number(a.fitting > 0) || b.matched - a.matched || Number(b.tba > 0) - Number(a.tba > 0) || a.course.course_id.localeCompare(b.course.course_id)), [current, openOnly, prefsOn, fitsOnly, referenceForTerm, requirements, hideHonors, noPrereq, lowerLevel, twoForOne, prereqsMet, canCheckPrereqs, takenSet, takenIds, planSet]);
+  }).sort((a, b) => Number(Boolean(a.taken)) - Number(Boolean(b.taken)) || Number(b.fitting > 0) - Number(a.fitting > 0) || b.matched - a.matched || Number(b.tba > 0) - Number(a.tba > 0) || a.course.course_id.localeCompare(b.course.course_id)), [current, openOnly, prefsOn, fitsOnly, referenceForTerm, bufferMinutes, requirements, hideHonors, noPrereq, lowerLevel, twoForOne, prereqsMet, canCheckPrereqs, takenSet, takenIds, planSet]);
   const baseShown = useMemo(() => baseRows.filter((row) => row.fitting > 0 || row.tba > 0 || (!fitsOnly && !openOnly)), [baseRows, fitsOnly, openOnly]);
   // Averages are fetched for the default-order list, so re-sorting by them never triggers more lookups.
   const gpaIds = useMemo(() => baseShown.slice(0, GPA_LOOKUP_LIMIT).map((row) => row.course.course_id), [baseShown]);
@@ -374,8 +375,8 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
         // Another listing of a plan course, or one credited only once together with it, adds nothing.
         if (!ignorePlan && [...(listing?.others ?? []), ...(course.creditOnlyFor ?? [])].some((id) => planIds.has(id))) return [];
       }
-      const usable = usableSections(course, openOnly, prefsOn);
-      const known = usable.filter((section) => !hasUnknownTime(section.meetings ?? []) && (!fitsOnly || ignorePlan || !referenceForTerm || !meetingsConflict(section.meetings ?? [], referenceForTerm.meetings)));
+      const usable = usableSections(course, openOnly, prefsOn).filter(section => !internalConflict(section.meetings ?? [], bufferMinutes));
+      const known = usable.filter((section) => !hasUnknownTime(section.meetings ?? []) && (!fitsOnly || ignorePlan || !referenceForTerm || !meetingsConflict(section.meetings ?? [], referenceForTerm.meetings, bufferMinutes)));
       const timeless = usable.filter((section) => hasUnknownTime(section.meetings ?? []));
       if (!known.length && !timeless.length && !inPlan) return [];
       sectionsOf.set(course.course_id, [...known, ...timeless]);
@@ -383,10 +384,10 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
       // A good average GPA, then open to anyone (no prerequisite or restriction, 100-200 level), then a section
       // with a set time over one still to be announced.
       const score = (gpa[course.course_id] ?? 3) - (course.hasPrerequisite || course.hasRestriction ? 0.6 : 0) - (/^[12]$/.test(course.course_id.charAt(4)) ? 0 : 0.3) + (known.length ? 0.3 : 0);
-      return [{ id: course.course_id, groups: groupsOf(course), score, sections: sections.length ? sections : [[]], inPlan, sameAs: listing?.key, notWith: course.creditOnlyFor ?? [] }];
+      return [{ id: course.course_id, bufferMinutes, groups: groupsOf(course), score, sections: sections.length ? sections : [[]], inPlan, sameAs: listing?.key, notWith: course.creditOnlyFor ?? [] }];
     });
     return { candidates, sectionsOf };
-  }, [poolCourses, hideHonors, noPrereq, lowerLevel, prereqsMet, canCheckPrereqs, takenSet, takenIds, planSet, planCourseIds, ignorePlan, listings, openOnly, prefsOn, fitsOnly, referenceForTerm, gpa]);
+  }, [poolCourses, hideHonors, noPrereq, lowerLevel, prereqsMet, canCheckPrereqs, takenSet, takenIds, planSet, planCourseIds, ignorePlan, listings, openOnly, prefsOn, fitsOnly, referenceForTerm, bufferMinutes, gpa]);
   const candidates = pool.candidates;
   const genEdPlan = useMemo(() => poolCourses ? planGenEds(needs, candidates) : null, [poolCourses, needs, candidates]);
   // Averages for the courses the sets are made from: the ones that count for the most needs come first.

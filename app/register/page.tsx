@@ -61,6 +61,7 @@ export default function RegisterPage() {
   const [copied, setCopied] = useState("");
   const [failed, setFailed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [buffer, setBuffer] = useState(0);
   const [busy, setBusy] = useState<BusyBlock[]>([]);
   // The last answer about seats, for the term and courses it was asked for.
   const [live, setLive] = useState<{ key: string; seats: Record<string, SeatSummary>; failed: boolean } | null>(null);
@@ -109,7 +110,9 @@ export default function RegisterPage() {
     setLanguage(readLanguage());
     load();
     setDemo(isDemo());
-    setBusy(normalizeBusyBlocks(readSavedState().preferences?.busyBlocks ?? []));
+    const preferences = readSavedState().preferences;
+    setBusy(normalizeBusyBlocks(preferences?.busyBlocks ?? []));
+    setBuffer(preferences?.bufferMinutes ?? 0);
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     return subscribeRegistrationDay(load);
@@ -136,7 +139,7 @@ export default function RegisterPage() {
     setSaveFailed(!registrationDayIsSaved());
   };
   const seats = live?.key === seatsKey ? live.seats : {};
-  const liveCourses = day ? liveRegistration(day, seats, busy) : [];
+  const liveCourses = day ? liveRegistration(day, seats, busy, buffer) : [];
   // The oldest of the readings, so the time shown is never fresher than one of the counts.
   const readAt = formatSeatReadTime(Object.values(seats).flatMap((item) => item.readAt ?? []).sort()[0], language);
   const timesOf = (item: Alternative) => item.meetings.map((meeting) => isAsyncOnline(meeting) ? t.online : `${meeting.days} ${meeting.start_time}–${meeting.end_time}`).join(" · ");
