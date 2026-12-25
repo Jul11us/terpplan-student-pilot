@@ -611,6 +611,15 @@ test("options that are nearly the same week come with the reason, and with a set
   // The promise holds: with the setting loosened, that week is offered.
   const changed = applyRepair([moved, ...fixed], { busyBlocks: [job] }, tight.similar.loosen[0]);
   assert.ok(generateOptions(changed.courses, {}, changed.preferences).options.some((option) => option.selectedSections.some((item) => item.section_id === "CMSC131-0103")));
+  // The only time with seats cannot be used, so the reason names the course it clashes with.
+  const busy = course("CMSC351", [at("CMSC351-0401", "12:00", "12:50"), at("CMSC351-0201", "14:00", "14:50", 0)]);
+  const blocked = generateOptions([busy, course("CMSC330", [at("CMSC330-0204", "12:00", "12:50")])], {}, {});
+  assert.equal(blocked.options[0].selectedSections.find((item) => item.course_id === "CMSC351").section_id, "CMSC351-0201");
+  assert.deepEqual(blocked.similar.oneTime, [{ courseId: "CMSC351", fullTimes: 1, unused: ["CMSC330"] }, { courseId: "CMSC330", fullTimes: 0 }]);
+  // No single course is to blame here: each of the other two leaves the time free in one of its sections.
+  const pair = (id) => course(id, [at(`${id}-0101`, "12:00", "12:50"), at(`${id}-0201`, "16:00", "16:50")]);
+  const squeezed = generateOptions([busy, pair("MATH140"), pair("ENGL101")], {}, {});
+  assert.deepEqual(squeezed.similar.oneTime, [{ courseId: "CMSC351", fullTimes: 1, unused: [] }]);
   // A single course has nothing to be alike with, and an incomplete schedule has its own explanation.
   assert.equal(generateOptions([fixed[1]], {}, {}).similar, undefined);
   assert.equal(generateOptions([a, course("HIST200", [])], {}, {}).similar, undefined);

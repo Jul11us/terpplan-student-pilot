@@ -131,9 +131,10 @@ export type PlannerResult = {
 };
 
 // Why some of the options are nearly the same week. `oneTime`: courses with a single meeting time left among
-// the sections with a seat, and how many other times are full. `loosen`: settings that rule out a clearly
+// the sections with a seat, and how many other times are full. `unused`: every option has a full section of the
+// course instead; the ids are the courses that always clash with the time that has seats, if any. `loosen`: settings that rule out a clearly
 // different week which is about as good; each was checked by finding such a week.
-export type SimilarReason = { oneTime: Array<{ courseId: string; fullTimes: number }>; loosen: PlanRepair[] };
+export type SimilarReason = { oneTime: Array<{ courseId: string; fullTimes: number; unused?: string[] }>; loosen: PlanRepair[] };
 
 export type PlanDiagnosis = {
   code: "excludedDay" | "earliestStart" | "timeWindow" | "busyBlock" | "fullSections" | "waitlistSeatUnavailable" | "fcSections" | "sectionFilters" | "courseConflict" | "bufferConflict" | "combinationConflict" | "campusAreas";
@@ -1096,7 +1097,11 @@ function similarReason(courses: PlanCourse[], ratings: Record<string, ProfessorS
     const eligible = eligibleSections(course, parsed);
     const open = new Set(eligible.filter((section) => !isFull(section)).map(timesOf));
     if (open.size !== 1 || open.has("")) return [];
-    return [{ courseId: course.course_id, fullTimes: new Set(eligible.map(timesOf).filter((time) => time && !open.has(time))).size }];
+    const fullTimes = new Set(eligible.map(timesOf).filter((time) => time && !open.has(time))).size;
+    if (options.some((option) => option.selectedSections.some((section) => section.course_id === course.course_id && open.has(timesOf(section))))) return [{ courseId: course.course_id, fullTimes }];
+    const seated = eligible.find((section) => !isFull(section))!;
+    const unused = courses.filter((other) => other !== course && eligibleSections(other, parsed).every((section) => conflicts(seated, section, parsed.bufferMinutes))).map((other) => other.course_id);
+    return [{ courseId: course.course_id, fullTimes, unused }];
   });
 
   const loosen: PlanRepair[] = [];

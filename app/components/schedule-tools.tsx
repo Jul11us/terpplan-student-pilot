@@ -122,12 +122,16 @@ function previewTime(meeting: { days: string; start: string; end: string }, zh: 
 // Under options that are nearly the same week: what keeps them alike, and which setting would change that.
 export function SimilarOptions({ single: only, reason, blocks, pinned, language, disabled, onRepair }: { single: boolean; reason: SimilarReason; blocks: BusyBlock[]; pinned: Record<string, string | undefined>; language: Language; disabled: boolean; onRepair: (repair: PlanRepair) => void }) {
   const zh = language === "zh";
-  const full = reason.oneTime.filter((item) => item.fullTimes > 0).map((item) => item.courseId);
+  const full = reason.oneTime.filter((item) => item.fullTimes > 0 && !item.unused).map((item) => item.courseId);
   const single = reason.oneTime.filter((item) => !item.fullTimes).map((item) => item.courseId);
+  const unused = reason.oneTime.flatMap((item) => item.unused ? [{ courseId: item.courseId, clash: item.unused }] : []);
   const title = only ? (zh ? "为什么只有一种课表？" : "Why is there only one option?") : (zh ? "为什么有些课表比较像？" : "Why are some options alike?");
   return <section aria-label={title} className="mt-3 rounded-xl border border-[#e2e2e2] bg-[#f5f5f5] px-4 py-3 text-sm text-[#404040]">
     <h4 className="font-semibold text-[#1f1f1f]">{title}</h4>
     {full.length > 0 && <p className="mt-1">{zh ? `${full.join("、")} 只有一种上课时间还有空位，其他时间都满了。` : `${full.join(", ")}: only one meeting time still has seats; the others are full.`}</p>}
+    {unused.map(({ courseId, clash }) => <p key={courseId} className="mt-1">{zh
+      ? `${courseId} 只有一种上课时间还有空位，${clash.length ? `但和 ${clash.join("、")} 时间冲突` : "但这里的课表没有用到它"}，所以排的是已满的班次。`
+      : `${courseId}: only one meeting time still has seats, ${clash.length ? `but it conflicts with ${clash.join(", ")}` : "but no option here uses it"}, so a full section is shown.`}</p>)}
     {single.length > 0 && <p className="mt-1">{zh ? `按你现在的设置，${single.join("、")} 只有一种上课时间可选。` : `${single.join(", ")}: only one meeting time fits your current settings.`}</p>}
     {reason.loosen.length > 0 ? <>
       <p className="mt-1">{zh ? "如果下面的限制可以放宽，就能排出上课时间明显不同、分数也接近的课表：" : "Loosening a setting below allows a week at clearly different hours with a similar score:"}</p>
