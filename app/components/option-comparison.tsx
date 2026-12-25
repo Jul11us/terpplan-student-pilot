@@ -117,6 +117,9 @@ export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRel
     .sort((a,b) => Number(b.sort === sort) - Number(a.sort === sort));
   const courses = sections.filter(row => !changesOnly || row.changed);
   return <div className="option-compare">
+    <p className="compare-pick">{preview ? (zh?"预览中":"Preview") : (zh?"当前保存对象":"Saving")} · <b>{title(chosen)}</b>
+      {!options.includes(chosen) && <span>{zh?" · 不在下方两列，选用后再保存":" · Outside this pair. Choose a column to change it."}</span>}</p>
+    {!options.includes(chosen) && <div className="flex flex-wrap gap-2">{options.map(o=><button key={optionKey(o)} type="button" disabled={!ready} className="min-h-11 rounded-lg border px-3 text-sm font-semibold" onClick={()=>onPick(o)}>{preview ? (zh?"预览":"Preview ") : (zh?"改用":"Use ")}{title(o)}</button>)}</div>}
     <div className="compare-controls">
       {relativeTo && ranked.some(o => optionKey(o) === relativeTo) && <button type="button" className="col-span-full justify-self-start text-xs underline" onClick={() => setRelativeTo("")}>{zh ? "跟随当前选择" : "Use selected option"}</button>}
       <label>{zh ? "对比基准" : "Compare against"}
@@ -138,6 +141,7 @@ export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRel
       {options.map((o,i) => {
         if (o === reference) return null;
         const changes = differenceSummary(reference,o,zh,partial[i] || partial[baseIndex]);
+        if (o.fullSectionIds.length || reference.fullSectionIds.length) changes.unshift([reference,o].filter(v=>v.fullSectionIds.length).map(v=>title(v)+(zh?" 需候补":" needs waitlist")).join(", "));
         return <p key={optionKey(o)}><b>{title(o)} {zh ? "对比" : "vs"} {title(reference)}</b> · {changes.join(" · ") || (zh ? "课程和班次相同" : "Same sections")}</p>;
       })}
     </div>

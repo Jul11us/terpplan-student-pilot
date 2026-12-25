@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { registrationCourses, registrationDayIsSaved, saveRegistrationSchedule } from "@/lib/registration-day";
+import { useState } from "react";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
 
 type Language = "en" | "zh";
@@ -57,11 +56,10 @@ const copy = {
 const sectionNumber = (section: ChecklistSection) => section.section_id.slice(section.course_id.length + 1) || section.section_id;
 const isFull = (section: ChecklistSection) => section.open_seats !== null && section.open_seats !== undefined && section.open_seats !== "" && Number(section.open_seats) === 0;
 
-export default function RegistrationChecklist({ option, others, missingCourseIds = [], language, termName = "", term = "" }: ChecklistProps) {
+export default function RegistrationChecklist({ option, others, missingCourseIds = [], language, term = "" }: ChecklistProps) {
   const t = copy[language];
   const [copied, setCopied] = useState("");
   const [failed, setFailed] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   // How fast each course filled in earlier terms: the ones that go first sit next to their numbers here.
   const risks = useFillRisks(term ? option.selectedSections.map((section) => section.course_id) : [], term);
 
@@ -80,22 +78,11 @@ export default function RegistrationChecklist({ option, others, missingCourseIds
     .filter((section) => !chosenIds.has(section.section_id))
     .map((section) => [section.section_id, section])).values()];
   const allText = option.selectedSections.map((section) => `${section.course_id} ${sectionNumber(section)}`).join("\n");
-  // The chosen option is kept for /register whenever it changes (ticks for the same term and section stay), so the
-  // registration-day page and its link on the home page are always up to date.
-  const saveKey = JSON.stringify([term, option.selectedSections.map((section) => [section.section_id, section.open_seats]), others.map((other) => other.selectedSections.map((section) => section.section_id)), missingCourseIds]);
-  const saveSchedule = () => {
-    if (!term) return;
-    const courses = registrationCourses(option.selectedSections, others.map((other) => other.selectedSections));
-    saveRegistrationSchedule({ term, termName, savedAt: new Date().toISOString(), courses, missing: missingCourseIds });
-    setSaveFailed(!registrationDayIsSaved());
+  // Only an explicit action in the save panel writes a registration list.
+  const openRegistrationDay = () => {
+    document.getElementById("save-registration")?.scrollIntoView({block:"center"});
+    document.getElementById("save-registration")?.focus({preventScroll:true});
   };
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    saveSchedule();
-    // saveKey stands for the option, the other options and the missing courses.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saveKey, termName]);
-  const openRegistrationDay = () => { window.open("/register", "_blank", "noopener"); };
   const chip = (key: string, text: string) => <button type="button" onClick={() => void write(key, text)} title={t.copy} className="rounded-md border border-[#d4d4d4] bg-[#fafafa] px-2 py-1 font-mono text-xs font-semibold text-[#1f1f1f] hover:bg-white">{copied === key ? `✓ ${t.copied}` : text}</button>;
 
   return <section className="mt-6 rounded-xl border border-[#d4d4d4] bg-[#f5f5f5] p-4 sm:p-5">
@@ -103,7 +90,7 @@ export default function RegistrationChecklist({ option, others, missingCourseIds
       <div><h4 className="font-semibold">{t.title}</h4><p className="mt-1 text-xs leading-5 text-[#595959]">{t.intro}</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void write("all", allText)} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
-        <button type="button" onClick={openRegistrationDay} disabled={saveFailed} title={t.dayHint} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-60">{t.dayButton} ↗</button>
+        <button type="button" onClick={openRegistrationDay} title={t.dayHint} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-60">{language==="zh"?"管理选课清单":"Manage registration list"} ↑</button>
       </div>
     </div>
     {missingCourseIds.length > 0 && <p role="alert" className="mt-3 rounded-lg border border-[#f0bcc4] bg-[#fdeef0] px-3 py-2 text-xs font-medium text-[#a50f22]">{t.missing} {missingCourseIds.join(", ")}</p>}
@@ -121,7 +108,6 @@ export default function RegistrationChecklist({ option, others, missingCourseIds
     <ul className="mt-1.5 space-y-1 text-xs leading-5 text-[#595959]">{t.tips.map(([text, link, label]) => <li key={link}>• {text} <a href={LINKS[link]} target="_blank" rel="noreferrer" className="font-medium text-[#c4122a] underline underline-offset-2">{label} ↗</a></li>)}</ul>
     </details>
     <p className="mt-3 text-xs leading-5 text-[#595959]">{t.confirm}</p>
-    {saveFailed && <p role="alert" className="mt-2 text-xs leading-5 text-[#665000]">{t.saveFailed} <button type="button" onClick={saveSchedule} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
     {failed && <p role="alert" className="mt-2 text-xs text-[#a50f22]">{t.copyFailed}</p>}
   </section>;
 }

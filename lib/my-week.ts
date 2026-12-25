@@ -37,6 +37,8 @@ export type MyWeek = {
   termName: string;
   savedAt: string;
   classes: WeekClass[];
+  missing?: string[];
+  planSlot?: "A" | "B";
   // Sections with online work or a time still to be announced, which have no place on the grid.
   unscheduled: string[];
   // Optional for old saved/account copies. Timed rows and the ID list above remain compatible with them.
@@ -94,6 +96,8 @@ export function parseMyWeek(value: unknown): MyWeek | null {
   }) : undefined;
   return {
     term: record.term,
+    ...(record.planSlot==="A" || record.planSlot==="B" ? {planSlot:record.planSlot} : {}),
+    ...(Array.isArray(record.missing) && record.missing.length ? {missing:record.missing.filter((id):id is string=>typeof id==="string" && /^[A-Z]{4}\d{3}[A-Z0-9]{0,5}$/.test(id)).slice(0,10)} : {}),
     termName: text(record.termName) ?? record.term,
     savedAt: text(record.savedAt) ?? "",
     classes: uniqueClasses(classes),
@@ -178,6 +182,33 @@ export function writeMyWeek(week: MyWeek) {
   const saved = writeMyWeeks({ ...readMyWeeks(), [week.term]: week });
   if (saved) markLocalChange();
   return saved;
+}
+
+// Restore only the save that the student is undoing. A newer edit always wins.
+export function undoWeekSave(saved: MyWeek, before: MyWeeks) {
+  const weeks = readMyWeeks();
+  if (weeks[saved.term]?.savedAt !== saved.savedAt) return false;
+  delete weeks[saved.term];
+  if (!writeMyWeeks({...before,...weeks})) return false;
+  markLocalChange();
+  return true;
+}
+
+export const WEEK_DRAFT_KEY = "terpplan:week-drafts";
+export function readWeekDrafts(): MyWeeks {
+  try { return parseMyWeeks(JSON.parse(window.localStorage.getItem(storageKey(WEEK_DRAFT_KEY)) ?? "null")); }
+  catch { return {}; }
+}
+export function writeWeekDraft(week: MyWeek) {
+  try {
+    window.localStorage.setItem(storageKey(WEEK_DRAFT_KEY),JSON.stringify({weeks:newest({...readWeekDrafts(),[week.term]:week})}));
+    return true;
+  } catch { return false; }
+}
+
+export function weekDiff(week:MyWeek, ids:string[]) {
+  const oldIds = weekSections(week).map(s=>s.sectionId);
+  return [...new Set([...oldIds.filter(id=>!ids.includes(id)),...ids.filter(id=>!oldIds.includes(id))].map(id=>id.split("-")[0]))];
 }
 
 // The week /week opens on: the first saved term whose classes are not over yet (the one in session, else the next

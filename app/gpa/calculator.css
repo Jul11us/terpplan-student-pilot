@@ -27,3 +27,55 @@
   .gpa #gpa-editor li { column-gap:.3rem }
   .gpa #gpa-editor .gpa-import button { width:100% }
 }
+
+.gpa-toggle { display:flex; gap:.15rem; padding:.25rem; border-radius:.9rem; background:#eee }
+.gpa-toggle button { flex:1; min-width:0; min-height:2.75rem; padding:.4rem .15rem; border-radius:.7rem; font-weight:600; color:#535353; font-size:.875rem }
+.gpa-toggle button[aria-pressed=true] { background:#242424; color:white }
+.gpa-switch { margin:0 0 1rem; max-width:34rem }
+.gpa-source { font-size:.875rem; margin:0 0 .8rem; color:#555; overflow-wrap:anywhere }
+.gpa-import summary { cursor:pointer; font-size:.9rem; font-weight:600; line-height:1.5; overflow-wrap:anywhere }
+.gpa-import summary::marker { color:#ad1129 }
+.gpa-import[open] summary { margin-bottom:1rem }
+.gpa-caution { margin-block:.75rem; padding:.65rem .8rem; font-size:.875rem; line-height:1.5; border-radius:.75rem; background:#fff6df; color:#694000; overflow-wrap:anywhere }
+.gpa :is(.draft-row, .tool-panel) { min-width:0; overflow-wrap:anywhere }
+.draft-row { display:flex; flex-wrap:wrap; align-items:center }
+.gpa-insight { display:grid; gap:1rem; max-width:46rem; font-size:.9rem; font-variant-numeric:tabular-nums }
+.gpa-insight p, .forecast-matrix p { color:#535353; line-height:1.6; font-size:.875rem }
+.gpa-insight [role=alert] { color:#9f172a }
+.impact-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:.85rem; gap:.45rem; border-radius:.8rem; background:#f5f5f5; align-items:end }
+.impact-summary b { display:block; font-size:clamp(1.1rem,5.2vw,1.55rem); line-height:2.75rem; margin-top:.25rem }
+.gpa-insight :is(select,input) { background:white; color:#222; display:block; min-height:2.75rem; width:100%; border-radius:.6rem; border:1px solid #ccc; margin-top:.25rem; padding-inline:.5rem; font-size:1rem }
+.impact-course { display:grid; gap:.4rem; padding-block:.75rem; font-size:.875rem }
+.impact-course>div { display:flex; flex-wrap:wrap; gap:.3rem; justify-content:space-between; align-items:center; color:#616161 }
+.impact-course b { color:#242424 }
+.impact-course strong { font-size:1.1rem }
+.impact-bar { overflow:hidden; background:#f2f2f2; border-radius:1rem; height:.4rem }
+[data-sign="1"] { color:#166449 }
+[data-sign="-1"] { color:#ae1026 }
+.impact-bar i { display:block; height:100%; border-radius:1rem; background:currentColor }
+.graduation-grid { display:grid; gap:1rem; align-items:start; grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr)) }
+.graduation-report { display:grid; gap:.35rem; border-radius:.9rem; padding:1rem; background:#222; color:#fff }
+.graduation-report b { font-size:1.45rem; line-height:1.35 }
+.graduation-report label { border-top:1px solid #ffffff55; margin-top:.5rem; padding-top:.6rem; display:flex; justify-content:space-between; align-items:center; gap:.4rem }
+.graduation-report select { width:5rem }
+.forecast-matrix { margin-top:.9rem; font-size:.8rem; font-variant-numeric:tabular-nums }
+.forecast-matrix :is(div,button) { width:100%; display:grid; grid-template-columns:1fr 3rem 3.3rem 3.5rem; text-align:right; align-items:center; padding:.25rem; min-height:2.75rem; border-bottom:1px solid #eee }
+.forecast-matrix span:first-child { text-align:left; font-weight:600 }
+.forecast-matrix button[aria-pressed=true] { background:#f8eeef; color:#901327; border-radius:.5rem }
+@media(max-width:39.99rem) {
+  .gpa .gpa-compact li { grid-template-columns:minmax(0,1fr) 3.5rem 4.5rem 2.5rem; gap:.3rem; padding-block:.55rem }
+  .gpa .gpa-compact label:nth-child(3) { grid-column:auto; grid-row:auto }
+  .gpa .gpa-compact label { font-size:.77rem; white-space:nowrap }
+  .gpa .gpa-compact label span { display:block; text-overflow:ellipsis; overflow:hidden }
+  .gpa #gpa-editor .gpa-compact :is(input,select) { padding-inline:.3rem }
+  .gpa .gpa-compact .gpa-catalog { display:none }
+  .gpa .gpa-toggle button { font-size:.8rem }
+  .gpa>div.mx-auto { padding-inline:.75rem; padding-top:1rem }
+  .gpa .tool-panel { padding: .85rem }
+  .gpa-insight { gap:.75rem }
+  .impact-summary { font-size:.8rem; padding:.55rem }
+}
+@media(max-width:22rem) {
+  .gpa .gpa-compact li { grid-template-columns:minmax(0,1fr) 3rem 4rem 2.2rem }
+  .gpa .gpa-toggle button { font-size:.75rem }
+}

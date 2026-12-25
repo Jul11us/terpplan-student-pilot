@@ -23,6 +23,8 @@ export type RegistrationDay = {
   savedAt: string;
   courses: RegistrationCourse[];
   missing: string[];
+  filters?: Record<string,{pinnedSectionId?:string; excludedSectionIds?:string[]}>;
+  planSlot?: "A" | "B";
   // The term, course and section the student ticked off, as registrationCourseKey values.
   done: string[];
 };
@@ -154,6 +156,17 @@ export function writeRegistrationDay(value: RegistrationDay) {
 
 // A newly chosen schedule keeps completion only for the same term and exact sections. Read the latest
 // browser copy here too, since a registration tab may have checked off another course in the meantime.
+export function registrationDifference(previous:RegistrationDay | null,next:Pick<RegistrationDay,"term"|"courses">) {
+  if (!previous) return [];
+  const labels = [...new Set([...previous.courses,...next.courses].map(c=>c.courseId))];
+  return labels.flatMap(code=>{
+    const from = previous.courses.find(c=>c.courseId===code)?.section;
+    const to = next.courses.find(c=>c.courseId===code)?.section;
+    const checked = from && previous.done.includes(registrationCourseKey(previous.term,code,from));
+    return from===to && previous.term===next.term ? [] : [{code,from,to,checked:Boolean(checked)}];
+  });
+}
+
 export function saveRegistrationSchedule(value: Omit<RegistrationDay, "done">) {
   const previous = readRegistrationDay();
   const matching = new Set(value.courses.map((course) => registrationCourseKey(value.term, course.courseId, course.section)));

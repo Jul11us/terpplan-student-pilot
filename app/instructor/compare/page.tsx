@@ -122,6 +122,8 @@ const format: Record<CompareMetric, (value: number) => string> = {
 
 export default function CompareInstructorsPage() {
   const [language, setLanguage] = useState<Language>("en");
+  const [pin,setPin]=useState("");
+  const [peer,setPeer]=useState("");
   useDocumentLanguage(language);
   // null until the address has been read, so nothing is fetched or written back before that.
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -180,8 +182,12 @@ export default function CompareInstructorsPage() {
 
   const shown = names.map((name) => cards[cardKey(name, course)] ?? null);
   // While a grading comparison is still on its way, that row is shown without a lead.
-  const pending = leniencyPending(shown);
-  const ranked = compareProfessors(shown);
+  const base=names.includes(pin)?pin:names[0];
+  const other=names.find(n=>n===peer && n!==base) ?? names.find(n=>n!==base);
+  const visibleColumns=pin && names.includes(pin) && names.length>2 && other ? [names.indexOf(base),names.indexOf(other)] : names.map((_,i)=>i);
+  const visibleCards=visibleColumns.map(i=>shown[i]);
+  const pending = leniencyPending(visibleCards);
+  const ranked = compareProfessors(visibleCards);
   const comparison = pending ? { ...ranked, rows: ranked.rows.map((row) => row.metric === "leniency" ? { ...row, close: false, cells: row.cells.map((cell) => ({ ...cell, lead: false })) } : row) } : ranked;
   const display = (index: number) => shown[index]?.matched ? shown[index]!.name : names[index];
   const leads = comparison.rows.flatMap((row) => row.metric === "reviews" || row.metric === "rating" ? [] : row.cells.flatMap((cell, index) => cell.lead ? [{ metric: row.metric as Exclude<CompareMetric, "reviews" | "rating">, index }] : []));
@@ -279,17 +285,27 @@ export default function CompareInstructorsPage() {
         {names.length > 1 && allIn && <section className="mt-6">
           <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.standsOut}</h2>
           {leads.length
-            ? <ul className="mt-2 flex flex-wrap gap-2">{leads.map((item) => <li key={item.metric} className="rounded-xl border border-[#d4d4d4] bg-white px-3 py-2 text-sm"><span className="text-xs text-[#595959]">{t.lead[item.metric]}</span><span className="block font-semibold text-[#404040]">{display(item.index)}</span></li>)}</ul>
+            ? <ul className="mt-2 flex flex-wrap gap-2">{leads.map((item) => <li key={item.metric} className="rounded-xl border border-[#d4d4d4] bg-white px-3 py-2 text-sm"><span className="text-xs text-[#595959]">{t.lead[item.metric]}</span><span className="block font-semibold text-[#404040]">{display(visibleColumns[item.index])}</span></li>)}</ul>
             : <p className="mt-2 text-sm leading-6 text-[#595959]">{t.nothing}</p>}
         </section>}
 
         <section className="mt-6">
           <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.table}</h2>
-          <div className="mt-2 overflow-x-auto rounded-2xl border border-[#e2e2e2] bg-white">
-            <table className="w-full border-collapse text-left text-sm">
+          {names.length>1 && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span>{names.length} {language==="zh"?"位老师 · 可左右滑动":"instructors · Swipe to compare"}</span>
+            {names.length>2 && <><button className="min-h-11 rounded-lg border px-3" onClick={()=>{setPin(pin && names.includes(pin) ? "" : names[0]);setPeer("");}}>{pin && names.includes(pin)?(language==="zh"?"查看全部":"Show all"):(language==="zh"?"固定一位对比":"Pin a pair")}</button>
+            {pin && names.includes(pin) && <div className="grid w-full min-w-0 grid-cols-2 gap-2">
+              <label>{language==="zh"?"固定老师":"Pinned"}<select className="block h-11 w-full min-w-0 rounded-lg border bg-white px-2" value={base} onChange={e=>{if(other===e.target.value)setPeer(base);setPin(e.target.value);}}>{names.map((n,i)=><option key={n} value={n}>{display(i)}</option>)}</select></label>
+              <label>{language==="zh"?"对比老师":"Compare"}<select className="block h-11 w-full min-w-0 rounded-lg border bg-white px-2" value={other} onChange={e=>setPeer(e.target.value)}>{names.map((n,i)=>n!==base&&<option key={n} value={n}>{display(i)}</option>)}</select></label>
+              <p className="col-span-2 text-xs">{language==="zh"?"最高、最低标记仍按全部已选老师计算。":"Highlights refer to all selected instructors."}</p>
+            </div>}</>}
+          </div>}
+          <div key={pin+other} className="mt-2 overflow-x-auto rounded-2xl border border-[#e2e2e2] bg-white">
+            <table className={"w-full border-collapse text-left text-sm "+(pin && names.includes(pin) ? "table-fixed [&_th]:min-w-0 [&_td]:px-1 [&_th]:px-1 [&_th]:w-auto [&_td]:[overflow-wrap:anywhere] [&_th]:[overflow-wrap:anywhere]" : "")}>
               <thead><tr className="border-b border-[#eeeeee] align-top">
                 <th scope="col" className={`${FIRST_COLUMN} w-[7.5rem] min-w-[7.5rem] text-[#595959] sm:w-44`}>{t.metric}</th>
-                {names.map((name, index) => {
+                {visibleColumns.map(index => {
+                  const name=names[index];
                   const card = shown[index];
                   return <th key={name} scope="col" className="min-w-[8rem] px-3 py-3 font-semibold text-[#1f1f1f] sm:px-4">
                     {display(index)}
@@ -301,7 +317,8 @@ export default function CompareInstructorsPage() {
               </tr></thead>
               <tbody>{comparison.rows.map((row) => <tr key={row.metric} className="border-b border-[#eeeeee] align-top last:border-0">
                 <th scope="row" className={`${FIRST_COLUMN} text-[#595959]`}>{t.rows[row.metric]}{row.close && <span className="mt-0.5 block font-normal text-[#595959]">{t.close}</span>}</th>
-                {row.cells.map((cell, index) => {
+                {visibleColumns.map((index,position) => {
+                  const cell=row.cells[position];
                   const card = shown[index];
                   const scope = course && row.metric === "gpa" ? card?.gpa?.scope : undefined;
                   const basis = row.metric === "leniency" && cell.value !== null ? card?.leniency : undefined;

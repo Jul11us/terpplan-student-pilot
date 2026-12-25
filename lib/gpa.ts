@@ -5,7 +5,7 @@
 import { storageKey } from "@/lib/demo";
 
 export const GRADE_POINTS = { "A+": 4, A: 4, "A-": 3.7, "B+": 3.3, B: 3, "B-": 2.7, "C+": 2.3, C: 2, "C-": 1.7, "D+": 1.3, D: 1, "D-": 0.7, F: 0, XF: 0 } as const;
-type Scored = keyof typeof GRADE_POINTS;
+export type Scored = keyof typeof GRADE_POINTS;
 export const EXCLUDED = ["P", "S", "W", "I", "NGR", "EX"] as const;
 export type Grade = Scored | typeof EXCLUDED[number];
 const scored = (grade: string): grade is Scored => Object.hasOwn(GRADE_POINTS, grade);
@@ -13,7 +13,7 @@ export const GRADES = Object.keys(GRADE_POINTS) as Scored[];
 export const validGrade = (value: unknown): value is Grade => typeof value === "string" && (scored(value) || EXCLUDED.some((item) => item === value));
 
 // grade "" : not guessed yet, so it counts nowhere but in "what do I still need".
-export type GpaCourse = { id: string; credits: number; creditSource?: "catalog" | "week" | "manual"; creditText?: string; grade: Grade | "" };
+export type GpaCourse = { id: string; trial?: boolean; priorGrade?: Grade; credits: number; creditSource?: "catalog" | "week" | "manual"; creditText?: string; grade: Grade | "" };
 export type GpaRecord = { gpa: number | null; credits: number };
 
 export function termGpa(courses: GpaCourse[]): GpaRecord {
@@ -54,7 +54,7 @@ export const showGpa = (value: number) => (Math.floor(value * 1000 + 1e-6) / 100
 
 // Never turn an invalid paste such as -3.5 or 3.5/4 into a different valid number.
 export const cleanDecimal = (value: string) => value.trim().replace(",", ".");
-function decimal(text: string, max: number) {
+export function decimal(text: string, max: number) {
   const value = cleanDecimal(text);
   return /^(?:\d{1,4}(?:\.\d{0,3})?|\.\d{1,3})$/.test(value) && Number(value) <= max ? Number(value) : null;
 }
@@ -63,7 +63,8 @@ export function creditInput(raw: string) {
 }
 export const GPA_KEY = "terpplan:gpa";
 export const MAX_GPA_COURSES = 12;
-export type SavedGpa = { name?: string; source?: string; lookupTerm?: string; current: string; credits: string; target: string; points?: string; courses: GpaCourse[] };
+export type SavedGpa = { name?: string; draftKey?: string; draftName?: string; missingCourses?: string[];
+  graduation?: { goal: string; remaining: string; after: boolean; expected: Scored }; source?: string; lookupTerm?: string; current: string; credits: string; target: string; points?: string; courses: GpaCourse[] };
 export const courseKey = (value: string) => value.toUpperCase().replace(/\s/g, "");
 
 export function importCourses(manual: GpaCourse[], source: GpaCourse[], replace: boolean) {
@@ -121,31 +122,40 @@ export function reconcileCredits(c: GpaCourse, info: CreditInfo | null | undefin
   return { ...c, credits: info.max === info.credits ? info.credits : 0, creditSource: "catalog" };
 }
 export function changeCourseId(c: GpaCourse, id: string): GpaCourse {
-  if (courseKey(c.id) === courseKey(id) || (!/^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && c.creditText !== undefined)) return { ...c, id };
-  return { ...c, id, credits: 0, creditText: undefined, creditSource: undefined };
+  if (courseKey(c.id) === courseKey(id)) return { ...c, id };
+  const changing = /^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && !!c.grade;
+  const reset = changing ? { grade:"" as const, priorGrade:c.grade || undefined, trial:undefined } : {};
+  if (!/^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && c.creditText !== undefined) return { ...c, ...reset, id };
+  return { ...c, ...reset, id, credits: 0, creditText: undefined, creditSource: undefined };
 }
 
 export function fillTarget(courses: GpaCourse[], common: Grade, example: GpaCourse[]) {
   const open = courses.map((c,i) => ({ c, i })).filter(({c}) => !c.grade).sort((a,b) => b.c.credits - a.c.credits);
   const grades = new Map(open.map(({i}, j) => [i, example[j]?.grade || common]));
-  return courses.map((c,i) => ({ ...c, grade: grades.get(i) ?? c.grade }));
+  return courses.map((c,i) => c.grade ? c : { ...c, grade: grades.get(i) ?? common, trial:true, priorGrade:undefined });
 }
 
-export const draftId = (form: SavedGpa) => form.source || "manual";
-export function sourceDraft(current: SavedGpa, drafts: Record<string, SavedGpa>, source: string, incoming: GpaCourse[]): SavedGpa {
+export function resetTrials(courses:GpaCourse[]):GpaCourse[] {
+  return courses.map(c=>c.trial ? {...c,grade:"",trial:undefined} : c);
+}
+export const draftId = (form: SavedGpa) => form.source==="mixed" && form.draftKey ? form.draftKey : form.source || "manual";
+export function mixedDraft(form:SavedGpa):SavedGpa {
+  return {...form,source:"mixed",draftName:undefined,draftKey:"mixed:"+crypto.randomUUID()};
+}
+export function sourceDraft(current: SavedGpa, drafts: Record<string, SavedGpa>, source: string, incoming: GpaCourse[], missingCourses?: string[]): SavedGpa {
   const term = source.split(":")[0];
   const previous = current.source === source ? current : drafts[source];
   // Reconcile a changed plan by code so retained courses keep their grades.
   // Never copy a grade from the other plan into a new independent forecast.
   if (previous) {
-    return { ...previous, courses: importCourses(previous.courses, incoming, true).courses };
+    return { ...previous, missingCourses, courses: importCourses(previous.courses, incoming, true).courses };
   }
   const { current: gpa, credits, target, points } = current;
-  return { source, lookupTerm: term, current: gpa, credits, target, points, courses: incoming.map(c=>({...c,grade:""})) };
+  return { source, missingCourses, lookupTerm: term, current: gpa, credits, target, points, courses: incoming.map(c=>({...c,grade:""})) };
 }
 
 export function projectGrades(form: SavedGpa, grade: Grade): SavedGpa {
-  return { ...form, courses: form.courses.map(c => c.grade ? c : { ...c, grade }) };
+  return { ...form, courses: form.courses.map(c => c.grade ? c : { ...c, grade, trial:true, priorGrade:undefined }) };
 }
 
 type Outcome = Needed | { state: "met" | "short"; difference: number };
@@ -184,10 +194,19 @@ export function parseSavedGpa(raw: unknown): SavedGpa | null {
     const course = item as Partial<GpaCourse> | null;
     if (!course || typeof course.id !== "string" || typeof course.credits !== "number" || !(course.credits >= 0 && course.credits <= 20)) return [];
     const amount = typeof course.creditText === "string" ? creditInput(course.creditText) : { credits: course.credits };
-    return [{ id: course.id.slice(0, 40), ...amount, ...(["week","catalog","manual"].includes(course.creditSource ?? "") ? { creditSource: course.creditSource } : {}), grade: validGrade(course.grade) ? course.grade : "" }];
+    return [{ id: course.id.slice(0, 40), ...amount,
+      ...(course.trial===true && validGrade(course.grade) ? {trial:true} : {}),
+      ...(validGrade(course.priorGrade) && !course.grade ? {priorGrade:course.priorGrade} : {}), ...(["week","catalog","manual"].includes(course.creditSource ?? "") ? { creditSource: course.creditSource } : {}), grade: validGrade(course.grade) ? course.grade : "" }];
   }).slice(0, MAX_GPA_COURSES);
   const source = typeof value.source === "string" && /^(?:\d{6}:(?:A|B|week)|mixed|manual)$/.test(value.source) ? value.source : "";
+  const plan = value.graduation as Partial<NonNullable<SavedGpa["graduation"]>> | undefined;
+  const graduation = plan && typeof plan.goal==="string" && typeof plan.remaining==="string" && typeof plan.expected==="string" && scored(plan.expected)
+    ? { goal:plan.goal, remaining:plan.remaining, after:plan.after===true, expected:plan.expected } : undefined;
   return { ...(source ? {source} : {}), ...(typeof value.name === "string" ? {name:value.name.slice(0,40)} : {}),
+    ...(graduation ? {graduation} : {}),
+    ...(source==="mixed" && typeof value.draftKey==="string" && /^mixed:[a-f0-9-]{36}$/.test(value.draftKey) ? {draftKey:value.draftKey} : {}),
+    ...(source==="mixed" && typeof value.draftName==="string" ? {draftName:value.draftName.slice(0,40)} : {}),
+    ...(Array.isArray(value.missingCourses) ? {missingCourses:value.missingCourses.filter((id):id is string=>typeof id==="string").slice(0,12)} : {}),
     ...(typeof value.lookupTerm === "string" && /^\d{6}$/.test(value.lookupTerm) ? {lookupTerm:value.lookupTerm} : {}),
     current: text(value.current), credits: text(value.credits), target: text(value.target), ...(value.points ? { points: text(value.points) } : {}), courses };
 }

@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
 import Link from "next/link";
 import { buildingFor, mapsUrl } from "@/lib/campus-walk";
-import { applyWeekChanges, classesOn, compareWeek, dayOf, pickWeekTerm, readMyWeeks, weekCredits, weekFromSections, weekSections, WEEK_DAYS, writeMyWeek, type MyWeeks, type UnscheduledKind, type WeekChange, type WeekClass } from "@/lib/my-week";
+import { readWeekDrafts, weekDiff, applyWeekChanges, classesOn, compareWeek, dayOf, pickWeekTerm, readMyWeeks, weekCredits, weekFromSections, weekSections, WEEK_DAYS, writeMyWeek, type MyWeeks, type UnscheduledKind, type WeekChange, type WeekClass } from "@/lib/my-week";
 import { roomLabel } from "@/lib/room";
-import type { MeetingTime } from "@/lib/meeting-time";
-import { readLanguage, writeSavedState } from "@/lib/saved-state";
+import { clock24, type MeetingTime } from "@/lib/meeting-time";
+import { readSavedState, readLanguage, writeSavedState } from "@/lib/saved-state";
 import { formatTermName } from "@/lib/seat-trends";
 import { dayGaps, type Gap } from "@/lib/study-gaps";
 import { readSyncMeta } from "@/lib/sync-meta";
-import { isDemo } from "@/lib/demo";
+import { isDemo, leaveDemo } from "@/lib/demo";
 import { TERM_CALENDARS, termEnded, termInSession } from "@/lib/term-calendar";
 import { PlanSync } from "@/app/components/plan-sync";
 import { FinalExamsCard } from "@/app/components/final-exams-card";
@@ -64,7 +64,8 @@ const copy = {
 // After the account's copy replaced this device's, the page starts over from it (one function, so sync does not restart).
 const reloadPage = () => window.location.reload();
 
-const clock = (value: number) => {
+const clock = (value:number,language:Language) => {
+  if(language==="zh")return clock24(value);
   const hour = Math.floor(value / 60), minute = value % 60;
   return `${hour % 12 || 12}:${String(minute).padStart(2, "0")}${hour < 12 ? "am" : "pm"}`;
 };
@@ -74,7 +75,7 @@ function ClassRow({ item, language, highlight = false }: { item: WeekClass; lang
   const building = buildingFor(item.building);
   return <li className={`flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 ${highlight ? "border-[#8c8c8c] bg-[#eeeeee]" : "border-[#e2e2e2] bg-white"}`}>
     <div className="min-w-0 text-sm">
-      <p className="font-semibold text-[#1f1f1f]">{clock(item.start)}–{clock(item.end)}</p>
+      <p className="font-semibold text-[#1f1f1f]">{clock(item.start,language)}–{clock(item.end,language)}</p>
       <p className="mt-0.5 text-[#595959]">{item.courseId}{item.kind ? ` · ${item.kind}` : ""} <span className="text-[#595959]">· {item.courseTitle}</span></p>
       <p className="mt-0.5 text-xs text-[#595959]">{roomLabel(item.building, item.room, language)}{building ? ` · ${building.name}` : ""}</p>
     </div>
@@ -116,6 +117,10 @@ export default function MyWeekPage() {
   // Every saved term's week, and the one on screen (the term in session, else the next to start).
   const [weeks, setWeeks] = useState<MyWeeks | undefined>(undefined);
   const [selected, setSelected] = useState("");
+  const [drafts,setDrafts] = useState<MyWeeks>({});
+  const [preview,setPreview] = useState(false);
+  const [demo,setDemo] = useState(false);
+  const [picks,setPicks] = useState<Record<string,string[]>>({});
   const [now, setNow] = useState(() => new Date());
   const [changes, setChanges] = useState<WeekChange[]>([]);
   const [justUpdated, setJustUpdated] = useState(false);
@@ -123,13 +128,23 @@ export default function MyWeekPage() {
   const [lookedUp, setLookedUp] = useState<Record<string, number>>({});
   // A device that has synced with an account before keeps My week in step with it here too.
   const [syncing, setSyncing] = useState(false);
-  const week = weeks === undefined ? undefined : weeks[selected] ?? null;
+  const week = weeks === undefined ? undefined : (preview ? drafts : weeks)[selected] ?? null;
+  const ids = week && week.planSlot ? picks[week.term+":"+week.planSlot] : undefined;
+  const different = week && ids?.length ? weekDiff(week,ids) : [];
   useEffect(() => {
     const load = window.setTimeout(() => {
       setLanguage(readLanguage());
       const saved = readMyWeeks();
       setWeeks(saved);
-      setSelected(pickWeekTerm(saved) ?? "");
+      const savedDrafts=readWeekDrafts();
+      const params=new URL(window.location.href).searchParams;
+      const term=params.get("term") || pickWeekTerm(saved) || pickWeekTerm(savedDrafts) || "";
+      const openDraft=!!savedDrafts[term] && (params.has("draft") || !saved[term]);
+      setDrafts(savedDrafts);
+      setPreview(openDraft);
+      setDemo(isDemo());
+      setPicks(readSavedState().chosen ?? {});
+      setSelected(openDraft || saved[term] ? term : pickWeekTerm(saved) ?? "");
       setSyncing(Boolean(readSyncMeta().account) && !isDemo());
     }, 0);
     // "Next class" and "in N min" follow the clock.
@@ -137,7 +152,7 @@ export default function MyWeekPage() {
     return () => { window.clearTimeout(load); window.clearInterval(tick); };
   }, []);
   useEffect(() => {
-    if (!week || !navigator.onLine) return;
+    if (preview || !week || !navigator.onLine) return;
     let cancelled = false;
     const sections = weekSections(week);
     const courses = [...new Set(sections.map((item) => item.courseId))];
@@ -162,20 +177,20 @@ export default function MyWeekPage() {
       }
     })).then((entries) => { if (!cancelled) setChanges(compareWeek(week, Object.fromEntries(entries.flat()))); });
     return () => { cancelled = true; };
-  }, [week]);
+  }, [week,preview]);
   const updateWeek = () => {
     if (!week) return;
     const next = applyWeekChanges(week, changes);
     if (writeMyWeek(next)) { setWeeks((current) => ({ ...current, [next.term]: next })); setJustUpdated(true); }
   };
-  const chooseTerm = (term: string) => { setSelected(term); setChanges([]); setJustUpdated(false); };
+  const chooseTerm = (term: string) => { setSelected(term); setPreview(!weeks?.[term]); setChanges([]); setJustUpdated(false); };
 
   const t = copy[language];
   // The week on screen, or the term being registered for when there is none (or its dates are over), else the next with dates ahead. Waits for the
   // saved weeks, so the server and client HTML match.
   const datesTerm = weeks === undefined ? null : week && upcomingDates(week.term, now).length ? week.term : upcomingDates(REGISTRATION_TERM, now).length ? REGISTRATION_TERM : nextDatedTerm(now);
   const describeMeetings = (classes: WeekClass[], unscheduled: UnscheduledKind[]) => [
-    ...classes.map((item) => `${item.days.map((day) => t.days[day as keyof typeof t.days].slice(0, 3)).join(" ")} ${clock(item.start)}–${clock(item.end)} · ${roomLabel(item.building, item.room, language)}`),
+    ...classes.map((item) => `${item.days.map((day) => t.days[day as keyof typeof t.days].slice(0, 3)).join(" ")} ${clock(item.start,language)}–${clock(item.end,language)} · ${roomLabel(item.building, item.room, language)}`),
     ...unscheduled.map((kind) => kind === "async" ? t.asyncTime : kind === "tba" ? t.tbaTime : t.unknownTime),
   ].join("; ") || t.tbaTime;
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
@@ -193,7 +208,7 @@ export default function MyWeekPage() {
   const todayGaps = dayGaps(todays) as Array<Gap & { from: WeekClass; to: WeekClass }>;
   const shownDays = WEEK_DAYS.filter((day) => (day !== "Sat" && day !== "Sun") || (week && classesOn(week, day).length));
   const savedDate = week?.savedAt ? new Date(week.savedAt).toLocaleDateString(language === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric" }) : "";
-  const savedTerms = Object.keys(weeks ?? {}).sort();
+  const savedTerms = [...new Set([...Object.keys(weeks ?? {}),...Object.keys(drafts)])].sort();
   const load = week ? weekCredits(week, Object.fromEntries(Object.entries(lookedUp).filter(([key]) => key.startsWith(week.term + ":")).map(([key, credits]) => [key.slice(week.term.length + 1), credits]))) : null;
 
   return <main lang={language} className="tool-page week">
@@ -201,8 +216,15 @@ export default function MyWeekPage() {
     <div className="mx-auto max-w-[76rem] px-5 pb-12 pt-6 sm:px-8 tool-narrow">
       <PlanSync active={syncing} language={language} onApplied={reloadPage} />
       <ToolHeading icon="calendar" label={language === "zh" ? "课表" : "Schedule"} title={t.title} action={["/rooms", language === "zh" ? "找空教室" : "Find a room"]} />
+      {demo && <div className="my-3 rounded-xl bg-[#fff6df] px-4 text-sm">{language==="zh"?"示例模式 · 本周课表仅供试用":"Demo mode · Sample week"} <button className="min-h-11 font-semibold underline" onClick={leaveDemo}>{language==="zh"?"退出示例":"Leave sample"}</button></div>}
       {savedTerms.length > 1 && <div role="group" aria-label={t.terms} className="mt-3 flex flex-wrap gap-2">{savedTerms.map((term) => <button key={term} type="button" aria-pressed={term === selected} onClick={() => chooseTerm(term)}
         className={`min-h-8 rounded-full border px-3 text-xs font-semibold ${term === selected ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#595959] hover:bg-[#f5f5f5]"}`}>{termName(term)}</button>)}</div>}
+      {drafts[selected] && <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
+        <strong>{preview ? (language==="zh"?"本机草稿":"Local draft") : t.title}</strong>
+        {(!preview || weeks?.[selected]) && <button className="min-h-11 rounded-lg border bg-white px-3" onClick={()=>{setPreview(!preview);setChanges([]);}}>{preview?t.title:(language==="zh"?"查看草稿":"View draft")}</button>}
+      </div>}
+      {!!week?.missing?.length && <p role="alert" className="my-2 rounded-xl bg-[#fff6df] p-3 text-sm text-amber-900">{language==="zh"?"部分课表 · 未排入 ":"Partial week · Missing "}{week.missing.join(", ")}</p>}
+      {!!different.length && <p className="my-2 text-sm">{language==="zh"?"与计划 "+week?.planSlot+" 的班次差异":"Changes from Plan "+week?.planSlot} · {different.join(", ")} <a href="/plan" className="underline">{t.plan} →</a></p>}
       {week && <p className="mt-2 text-xs text-[#595959]">{t.saved.replace("{term}", termName(week.term)).replace("{date}", savedDate)}</p>}
       {/* What the week adds up to. A course whose credits are not known (saved before they were kept, and offline) is named, not counted as 0. */}
       {load && load.courses.length > 0 && <section aria-label={t.courses} className="mt-3">
@@ -210,8 +232,8 @@ export default function MyWeekPage() {
         <ul className="mt-1.5 flex flex-wrap gap-1.5">{load.courses.map((course) => <li key={course.courseId}><a href={`/course/${course.courseId}`} className="inline-flex items-baseline gap-1.5 rounded-lg border border-[#e2e2e2] bg-white px-2 py-1 text-xs hover:border-[#c4122a]"><span className="font-semibold text-[#404040]">{course.courseId}</span>{course.credits !== null && <span className="text-[#595959]">{t.credits(course.credits)}</span>}</a></li>)}</ul>
       </section>}
       {week === null && <div className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5"><p className="text-sm leading-6 text-[#595959]">{t.empty}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/plan#import" className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white">{t.emptyImport}</Link><Link href="/plan" className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040]">{t.emptyButton}</Link></div></div>}
-      {week && <a className="mt-3 flex min-h-11 items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-[#b11026]" href={"/gpa?source="+week.term+"%3Aweek"}>{language==="zh"?"用本周课表算 GPA":"Estimate GPA from my week"}<span>↗</span></a>}
-      {week && changes.length > 0 && <section role="status" className="mt-5 rounded-2xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-[#665000]">
+      {week && !preview && <a className="mt-3 flex min-h-11 items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-[#b11026]" href={"/gpa?source="+week.term+"%3Aweek"}>{language==="zh"?"用本周课表算 GPA":"Estimate GPA from my week"}<span>↗</span></a>}
+      {week && !preview && changes.length > 0 && <section role="status" className="mt-5 rounded-2xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-[#665000]">
         <h2 className="text-sm font-semibold">⚠ {t.changesTitle}</h2>
         <ul className="mt-2 space-y-2 text-xs leading-5">{changes.map((change) => <li key={change.sectionId}>
           <p className="font-semibold text-[#665000]">{change.sectionId}</p>

@@ -20,7 +20,7 @@ import { optionKey, OPTION_SORTS, sortOptions, type OptionSort } from "@/lib/opt
 import "./schedule-results.css";
 import { OptionComparison } from "./option-comparison";
 import { ToolIcon } from "./tool-heading";
-import { coursePalette, duration } from "@/lib/schedule-overview";
+import { coursePalette, duration, sectionChanges } from "@/lib/schedule-overview";
 import { oneCourseChanges, optionRisks, shortClock, shortDuration } from "@/lib/schedule-decisions";
 import { formatScore } from "@/lib/score-display";
 import { PRESET_KEYS, presetActive, togglePreset, type PresetFields, type PresetKey } from "@/lib/schedule-presets";
@@ -28,7 +28,7 @@ import { planKey } from "@/lib/plan-key";
 import { optionSectionIds, savedOptionSections } from "@/lib/option-choice";
 import { commitCurrentOption, optionCommitKey, optionSelection, requestPreferences, storedOptionContext, type OptionPreview } from "@/lib/option-confirmation";
 import { sharePath } from "@/lib/shared-schedule";
-import { weekFromSections, writeMyWeek } from "@/lib/my-week";
+import ScheduleDestinations from "./schedule-destinations";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
 import type { CourseTeacher, ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, WaitlistOutcome } from "@/lib/planner";
@@ -551,8 +551,6 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const [error, setError] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
-  // Which option was last saved as "My week", so the button can say so until another option is chosen.
-  const [weekSavedFor, setWeekSavedFor] = useState("");
   // This panel only mounts after the page has loaded in the browser, so it can read saved preferences directly.
   const [savedPreferences] = useState(() => readSavedState().preferences);
   const [excludedDays, setExcludedDays] = useState<string[]>(savedPreferences?.excludedDays ?? []);
@@ -632,7 +630,6 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const savedMatch = selection.match;
   // Reasons are worked out on the planner's own order (where the first option is the balanced one), then
   // looked up by option, so changing the sort never moves a reason onto a different schedule.
-  const changeFor = useMemo(() => new Map(oneCourseChanges(options).map((change, index) => [optionKey(options[index]), change])), [options]);
   const highlightFor = useMemo(() => new Map(optionHighlights(options).map((list, index) => [optionKey(options[index]), list])), [options]);
   const sortedOptions = useMemo(() => sortOptions(options, optionSort), [options, optionSort]);
   // The score details belong to the displayed option in this result set.
@@ -716,6 +713,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const chosen = selection.option;
   const zh = language === "zh";
   const optionTitle = (option: ScheduleOption) => t.option + " " + (options.indexOf(option) + 1);
+  const reference = options.find(o=>optionKey(o)===baseline[choiceKey]) ?? chosen;
+  const compareTo = reference ? options.indexOf(reference)+1 : 0;
   const replacementRequired = selection.replacementRequired;
   const ready = upToDate && !loading && windowValid && !error;
   const canUseChosen = Boolean(chosen && ready && !replacementRequired);
@@ -754,7 +753,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const chosenMissing = chosen ? missingFrom(chosen) : [];
   const riskFor = (option: ScheduleOption) => optionRisks(option, term, prereqNeeds, zh);
   const risks = chosen ? riskFor(chosen) : null;
-  const riskList = risks && risks.notices.length > 0 ? <div className="risk-strip">
+  const riskList = risks && (risks.notices.length > 0 || chosenMissing.length > 0) ? <div className="risk-strip">
+    {!!chosenMissing.length && <strong>{zh?"未排入 ":"Not scheduled "}{chosenMissing.join(", ")}</strong>}
     {risks.notices.map(n => <span key={n}>{n}</span>)}
     {risks.exams > 0 && <a href="#plan-exams">{zh ? "核对考试时间" : "Review exams"} ↓</a>}
   </div> : null;
@@ -1009,12 +1009,14 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             const key = optionKey(option);
             const active = option === chosen;
             const reasons = highlightFor.get(key) ?? [];
-            const change = changeFor.get(key);
+            const change = reference && reference !== option ? oneCourseChanges([reference,option])[1] : null;
+            const diffCount = reference && reference!==option ? sectionChanges([reference,option],scheduleRequest.courseIds).filter(r=>r.changed).length : 0;
             const flags = riskFor(option);
             const missing = missingFrom(option);
             const incomplete = missing.length > 0 || option.unknownSectionIds.length > 0;
             return <button key={key} type="button" disabled={!ready} aria-pressed={active}
               aria-label={optionTitle(option)} aria-describedby={`option-data-${options.indexOf(option)} option-score-${options.indexOf(option)} option-change-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
+              {!!option.fullSectionIds.length && <span className="waitlist-label">{zh?"已满 · 需候补":"Full · Waitlist"}</span>}
               <span className="result-name">
                 <strong>{optionTitle(option)}</strong>
                 {active && <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none"><circle cx="8" cy="8" r="8" fill="#1f1f1f" /><path d="M4 8l2.6 2.6L12 5" stroke="white" strokeWidth="1.7"/></svg>}
@@ -1037,16 +1039,18 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
                 <span>{zh ? "每周空档" : "Gaps/wk"}<b>{incomplete ? "—" : duration(option.gapMinutes, zh)}</b></span>
                 <span>{zh ? "每周步行" : "Walk/wk"}<b>{incomplete ? "—" : duration(option.walkMinutes, zh)}</b></span>
               </span>
-              {change && <span className="result-change" id={`option-change-${options.indexOf(option)}`}>
-                {zh ? "与" : "Same as "}{optionTitle(options[change.from])}{zh ? " 相比，只换了 " : " except "}<b>{change.courseId}</b>{zh && " 的班次"}
-              </span>}
+              <span className="result-change" id={`option-change-${options.indexOf(option)}`}>
+                {reference===option ? (zh ? "对比基准" : "Baseline") : diffCount>0 ? <>
+                  {zh?"比":"vs "}{compareTo} · <b>{change ? change.courseId : diffCount+(zh?" 门不同":" changes")}</b>
+                </> : null}
+              </span>
               <span className="result-tags" id={`option-summary-${options.indexOf(option)}`}>
                 {flags.exams > 0 && <span className="seat-warning">{zh ? "期末风险" : "Exam risk"} {flags.exams}</span>}
                 {flags.checks > 0 && <span className="seat-warning">{zh ? "先修" : "Prereqs"} {flags.checks}</span>}
                 {!incomplete && reasons.map(reason => <span key={reason}>{t.highlight[reason]}</span>)}
                 {missing.length > 0 && <span className="seat-warning">{t.incompleteTag} {missing.join(", ")}</span>}
                 {option.unknownSectionIds.length > 0 && <span className="seat-warning">{zh ? "时间待定" : "Time TBA"}</span>}
-                {option.fullSectionIds.length > 0 && <span className="seat-warning">{waitlistCourseId ? t.waitlistCandidate : t.fullIn} {option.fullSectionIds.join(", ")}</span>}
+                {option.fullSectionIds.length > 0 && <span className="seat-warning">{option.fullSectionIds.join(", ")}</span>}
               </span>
             </button>;
           })}
@@ -1065,7 +1069,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             onClick={() => setScoreHelpFor(scoreHelp === optionKey(chosen) ? null : { requestKey, key: optionKey(chosen) })}>
             {t.scoreHow}
           </button>
-          {canUseChosen && <a href="#schedule-save">{zh ? "保存与分享" : "Save & share"}</a>}
+          {canUseChosen && <a href="#schedule-save">{zh ? "保存课表 " : "Save #"}{options.indexOf(chosen)+1}</a>}
         </div>
         {scoreHelp === optionKey(chosen) && <ScoreBreakdown option={chosen} language={language} />}
         <div className="week-summary">
@@ -1087,23 +1091,20 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             buttons, with what each does folded away under it. Notes that follow a click (the share link, My week
             saved) take their own line after the buttons. */}
         {canUseChosen && (() => {
-          const weekKey = requestKey + "|" + chosen.selectedSections.map((section) => section.section_id).join(",");
           const button = "rounded-lg border border-[#8c8c8c] px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]";
           const colon = language === "zh" ? "：" : ": ";
           return <div id="schedule-save" className="mb-3 mt-5 rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
             <h4 className="font-semibold">{t.saveTitle}</h4>
-            {riskList}
+            <ScheduleDestinations plannedCredits={creditsLabel} key={choiceKey+optionKey(chosen)+chosenMissing.join()} option={chosen} others={options.filter(o=>o!==chosen)}
+              slot={choiceKey.endsWith(":B")?"B":"A"} title={optionTitle(chosen)} risks={risks?.notices ?? []} zh={zh} missing={chosenMissing} term={term} termName={termName}
+              filters={Object.fromEntries(courses.map(c=>[c.courseId,{pinnedSectionId:c.pinnedSectionId,excludedSectionIds:c.excludedSectionIds}]))} />
             {chosenMissing.length===0 && <a className="plan-gpa-link" href={gpaLink}>{zh ? "用这份课表算 GPA" : "Estimate GPA for this schedule"} <span>↗</span></a>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <CalendarExport compact key={chosen.selectedSections.map((section) => section.section_id).join("|")} sections={chosen.selectedSections} term={term} termName={termName} language={language} incomplete={chosenMissing.length > 0} />
               <PrintSchedule compact option={chosen} busyBlocks={busyBlocks} request={{ ...scheduleRequest, selectedSectionIds: chosen.selectedSections.map((item) => item.section_id) }} termName={termName} language={language} canLoadBackups={!loading && upToDate && chosenMissing.length === 0} />
               <button type="button" onClick={() => void shareSchedule()} className={button}>{shareCopied ? "✓ " + t.shareCopied : t.shareSchedule}</button>
               <ShareImage sections={chosen.selectedSections} busyBlocks={busyBlocks} term={term} language={language} path={sharePath(term, chosen.selectedSections.map((section) => section.section_id), language, chosenMissing)} buttonClass={button} />
-              <button type="button" onClick={() => { if (writeMyWeek(weekFromSections(chosen.selectedSections, term, termName))) { setWeekSavedFor(weekKey); countUse("week"); } }} className={button}>{weekSavedFor === weekKey ? "✓ " : ""}{t.useWeek}</button>
-              {/* The registration checklist below keeps this schedule saved for /register. */}
-              <a href="/register" target="_blank" rel="noreferrer" className={button}>{t.registerView}</a>
               {shareUrl && <div className="order-last basis-full"><label htmlFor="share-schedule-url" className="text-xs font-medium text-[#595959]">{shareCopied ? t.shareReady : t.shareCopyFailed}</label><input id="share-schedule-url" readOnly value={shareUrl} onFocus={(event) => event.target.select()} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-[#fafafa] px-3 py-2 text-xs text-[#404040]" /><p className="mt-1 text-xs leading-5 text-[#595959]">{t.shareCompare}</p></div>}
-              {weekSavedFor === weekKey && <a href="/week" className="order-last basis-full py-1 text-xs font-semibold text-[#c4122a] hover:underline">{t.weekSaved}</a>}
             </div>
             <details className="mt-3 text-xs leading-5 text-[#595959]">
               <summary className="min-h-6 cursor-pointer font-medium text-[#595959]">{t.saveHelp}</summary>
@@ -1157,7 +1158,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       <button type="button" onClick={()=>{if (options.length>1) setComparing(!comparing); jump(options.length>1?"plan-picker":"schedule-results");}}>
         {options.length>1 ? (comparing ? (zh?"看课表":"Timetable") : (zh?"对比课表":"Compare")) : (zh?"看结果":"Results")}
       </button>
-      {canUseChosen ? <button type="button" onClick={()=>jump("schedule-save")}>{zh?"保存与分享":"Save & share"}</button> :
+      {canUseChosen && chosen ? <button type="button" onClick={()=>jump("schedule-save")}>{zh?"保存课表 ":"Save #"}{options.indexOf(chosen)+1}</button> :
         <button type="button" onClick={onBack}>{zh?"找课程":"Courses"}</button>}
     </nav>}
   </section>;

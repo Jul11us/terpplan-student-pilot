@@ -11,7 +11,9 @@ import { countUse } from "@/lib/usage";
 import { isDemo, leaveDemo } from "@/lib/demo";
 import { readSavedState } from "@/lib/saved-state";
 import { normalizeBusyBlocks, type BusyBlock } from "@/lib/personal-schedule";
-import { isAsyncOnline } from "@/lib/meeting-time";
+import { isAsyncOnline, meetingDays, meetingMinutes, clock24 } from "@/lib/meeting-time";
+import {readMyWeeks,weekDiff,type MyWeek} from "@/lib/my-week";
+import type { SectionPreferences } from "@/lib/section-preferences";
 import type { SeatSummary } from "@/lib/seat-summary";
 import { formatSeatReadTime } from "@/lib/seat-time";
 import { LIVE_SEATS_MS, liveRegistration, type Alternative } from "@/lib/registration-seats";
@@ -23,13 +25,13 @@ type Language = "en" | "zh";
 const copy = {
   en: {
     sample: "Sample courses", sampleNote: "These come from the sample schedule, not your own plan.", leaveSample: "Leave sample", home: "Back to planner", eyebrow: "Registration day", title: (term: string) => `Register for ${term}`,
-    none: "Nothing saved yet. Build a schedule in TerpPlan, then open \"Registration-day view\" from the registration checklist under the timetable.", goPlan: "Go to the planner",
+    none: "Build a schedule, then choose Create registration list in Save and share.", goPlan: "Go to the planner",
     noTime: "Add your registration date and time on the TerpPlan home page to see a countdown here.",
     testudo: "Open Testudo", copyAll: "Copy all", copied: "Copied", copyFailed: "Copy failed. Select the text and copy it manually.",
     registered: "Registered", full: "Full", backups: "If it is full, try:", noBackups: "No backup section in your other options.",
     progress: (done: number, total: number) => `${done} of ${total} registered`,
     missing: "Not placed in this schedule, so not listed:",
-    saved: (when: string) => `Saved from TerpPlan ${when}. Schedule changes update this list; changing a section clears its registered mark.`,
+    saved: (when: string) => `List saved ${when}. Viewing your planner keeps this list intact. A new section needs a new check mark.`,
     confirm: "Seats can go between two readings; confirm each section in Testudo. TerpPlan cannot register you.",
     seats: (n: number) => `${n} open`, gone: "Not listed now", seatsRead: (when: string) => `Seats read ${when}. Updates every minute while this page is open.`, seatsFailed: "Live seats could not be read. What you see is from when you saved.", refresh: "Refresh seats", refreshing: "Reading…",
     openNow: "Open now and fits your list:", noneOpen: "No open section fits the rest of your list right now.", use: "Use this one", useNote: "Only this list changes, not your planner.", unchecked: (ids: string) => `Not checked against ${ids}: no meeting time is known.`, backupTag: "your backup", online: "Online, no set time",
@@ -37,13 +39,13 @@ const copy = {
   },
   zh: {
     sample: "这是示例课程", sampleNote: "它们来自示例课表，不是你自己的选课清单。", leaveSample: "退出示例", home: "返回排课", eyebrow: "选课当天", title: (term: string) => `${term} 选课`,
-    none: "还没有保存选课清单。先在 TerpPlan 排好课，再在课表下方的选课清单里点“打开‘选课当天’页面”。", goPlan: "去排课",
+    none: "请先排好课，在“保存与分享”中点“生成选课清单”。", goPlan: "去排课",
     noTime: "在 TerpPlan 首页顶部填上你的注册日期和时间，这里就会显示倒计时。",
     testudo: "打开 Testudo", copyAll: "全部复制", copied: "已复制", copyFailed: "复制失败，请手动选中文字复制。",
     registered: "已注册", full: "已满", backups: "满了的话可以试：", noBackups: "其他方案里没有这门课的备选班次。",
     progress: (done: number, total: number) => `已注册 ${done} / ${total} 门`,
     missing: "这些课没能排进这个方案，所以不在清单里：",
-    saved: (when: string) => `清单保存于 ${when}。课表改动会同步到这里；更换班次后需重新勾选已注册。`,
+    saved: (when: string) => `清单保存于 ${when}。浏览排课不会更改清单，换班后请重新勾选。`,
     confirm: "两次读取之间余位可能变化，请在 Testudo 中确认每个班次。TerpPlan 不能替你注册。",
     seats: (n: number) => `${n} 个空位`, gone: "目前查不到", seatsRead: (when: string) => `余位读取于 ${when}，页面打开时每分钟更新。`, seatsFailed: "暂时读不到实时余位，下面是你保存清单时的情况。", refresh: "刷新余位", refreshing: "正在读取…",
     openNow: "现在有空位、也放得进清单的班次：", noneOpen: "暂时没有放得进清单的空位班次。", use: "换成这个", useNote: "只改这份清单，不改排课页。", unchecked: (ids: string) => `没能和 ${ids} 核对冲突：不知道上课时间。`, backupTag: "你的备选", online: "线上，无固定时间",
@@ -63,6 +65,8 @@ export default function RegisterPage() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [buffer, setBuffer] = useState(0);
   const [busy, setBusy] = useState<BusyBlock[]>([]);
+  const [week,setWeek]=useState<MyWeek>();
+  const [rules,setRules]=useState<SectionPreferences>();
   // The last answer about seats, for the term and courses it was asked for.
   const [live, setLive] = useState<{ key: string; seats: Record<string, SeatSummary>; failed: boolean } | null>(null);
   const [reading, setReading] = useState(false);
@@ -102,6 +106,7 @@ export default function RegisterPage() {
     const load = () => {
       const saved = readRegistrationDay();
       setDay(saved);
+      setWeek(saved ? readMyWeeks()[saved.term] : undefined);
       const persisted = registrationDayIsSaved();
       setSaveFailed(!persisted);
       if (persisted) setReminder(saved ? savedReminder(saved.termName) : { date: "", time: "" });
@@ -111,11 +116,14 @@ export default function RegisterPage() {
     load();
     setDemo(isDemo());
     const preferences = readSavedState().preferences;
+    setRules(preferences);
     setBusy(normalizeBusyBlocks(preferences?.busyBlocks ?? []));
     setBuffer(preferences?.bufferMinutes ?? 0);
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-    return subscribeRegistrationDay(load);
+    const unsubscribe=subscribeRegistrationDay(load);
+    window.addEventListener("focus",load);
+    return ()=>{unsubscribe();window.removeEventListener("focus",load);};
   }, []);
 
   const write = async (key: string, text: string) => {
@@ -139,10 +147,20 @@ export default function RegisterPage() {
     setSaveFailed(!registrationDayIsSaved());
   };
   const seats = live?.key === seatsKey ? live.seats : {};
-  const liveCourses = day ? liveRegistration(day, seats, busy, buffer) : [];
+  const differences=week && day && week.term===day.term ? weekDiff(week,day.courses.map(c=>c.courseId+"-"+c.section)) : [];
+  const liveCourses = day ? liveRegistration(day, seats, busy, buffer,rules) : [];
   // The oldest of the readings, so the time shown is never fresher than one of the counts.
   const readAt = formatSeatReadTime(Object.values(seats).flatMap((item) => item.readAt ?? []).sort()[0], language);
-  const timesOf = (item: Alternative) => item.meetings.map((meeting) => isAsyncOnline(meeting) ? t.online : `${meeting.days} ${meeting.start_time}–${meeting.end_time}`).join(" · ");
+  const zh=language==="zh";
+  const dayNames:Record<string,string>={Mon:"一",Tue:"二",Wed:"三",Thu:"四",Fri:"五",Sat:"六",Sun:"日"};
+  const timesOf = (item: Alternative) => [...new Set(item.meetings.map(m=>{
+    if(isAsyncOnline(m)) return t.online;
+    const start=meetingMinutes(m.start_time),end=meetingMinutes(m.end_time);
+    if(start===null||end===null)return "TBA";
+    const days=meetingDays(m.days).map(d=>zh?"周"+dayNames[d]:d).join(" ");
+    return days+" "+(zh?clock24(start)+"–"+clock24(end):m.start_time+"–"+m.end_time);
+  }))].join(" · ");
+  const reasonText = {day:zh?"避开的星期":"Excluded day",early:zh?"早于最早上课时间":"Earlier start",window:zh?"超出限定时段":"Outside time window",area:zh?"超出指定区域":"Outside area",excluded:zh?"曾排除此班":"Excluded section",pinned:zh?"与指定班次不同":"Different pinned section",busy:zh?"固定日程冲突":"Commitment conflict"};
   const retrySave = () => {
     const latest = readRegistrationDay();
     if (latest) writeRegistrationDay(latest);
@@ -160,6 +178,9 @@ export default function RegisterPage() {
       {saveFailed && <p role="alert" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-xs leading-5 text-[#665000]">{t.saveFailed} <button type="button" onClick={retrySave} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
       {loaded && !day && <div className="mt-4 rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-4"><p className="text-sm leading-6 text-[#595959]">{t.none}</p><Link href="/plan" className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-[#e21833] px-4 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.goPlan} →</Link></div>}
       {day && <>
+        {day.planSlot && <p className="text-sm">{zh?"清单来自计划 ":"List from Plan "}{day.planSlot}</p>}
+        {!!differences.length && <p className="my-2 text-sm">{zh?"与我的一周班次不同":"Different from My week"} · {differences.join(", ")} <a className="underline" href={"/week?term="+day.term}>{zh?"查看周课表":"See week"} →</a></p>}
+        {day.missing.length>0 && <p role="alert" className="mt-3 rounded-xl bg-[#fff3d5] p-3 text-sm text-[#784411]">{t.missing} {day.missing.join(", ")}</p>}
         <div className="mt-4 rounded-2xl border border-[#e2e2e2] bg-white p-4">
           {reminder.date && reminder.time ? <RegistrationCountdown date={reminder.date} time={reminder.time} language={language} large /> : <p className="text-xs text-[#595959]">{t.noTime}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -191,12 +212,19 @@ export default function RegisterPage() {
               {now.alternatives.length ? <><p className="font-semibold">{t.openNow}</p><ul className="mt-2 space-y-2">{now.alternatives.map((item) => <li key={item.section} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {chip(`${course.courseId}:${item.section}`, item.section)}<span className="font-semibold">{t.seats(item.open)}</span>{item.saved && <span>· {t.backupTag}</span>}<span className="min-w-0 flex-1 basis-40">{timesOf(item)}</span>
                 <button type="button" onClick={() => swapSection(course.courseId, course.section, item.section)} className="rounded-md border border-[#8c8c8c] bg-white px-2 py-1 font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.use}</button>
-              </li>)}</ul><p className="mt-2">{t.useNote}{now.unchecked.length > 0 && ` ${t.unchecked(now.unchecked.join(", "))}`}</p></> : <p>{t.noneOpen}</p>}
+              </li>)}</ul><p className="mt-2">{t.useNote}{now.unchecked.length > 0 && ` ${t.unchecked(now.unchecked.join(", "))}`}</p></> : <p>{now.relaxed.length ? (zh?"当前没有符合全部偏好的空位。":"No opening meets all preferences.") : t.noneOpen}</p>}
+              {!!now.relaxed.length && <details className="mt-2 border-t border-amber-300 pt-2">
+                <summary className="cursor-pointer py-2 font-semibold">{zh?"需放宽限制的班次":"Requires relaxing preferences"} ({now.relaxed.length})</summary>
+                <p>{zh?"这些班次不符合你的排课偏好，请核对时间再换班。":"Check these times before overriding a preference."} {t.useNote} {now.unchecked.length ? t.unchecked(now.unchecked.join(", ")) : ""}</p>
+                {now.relaxed.map(item=><div key={item.section} className="my-2 rounded-lg bg-white p-3">
+                  <b>{item.section} · {t.seats(item.open)} · {reasonText[item.reason!]}</b><p>{timesOf(item)}</p>
+                  <button className="mt-2 min-h-11 rounded-lg border px-2 font-semibold" onClick={()=>swapSection(course.courseId,course.section,item.section)}>{zh?"仅在清单中改为 ":"Override for this list · "}{item.section}</button>
+                </div>)}
+              </details>}
             </div>}
-            {!done && !(replace && now.alternatives.length) && <div className="mt-3 border-t border-[#eeeeee] pt-2 text-xs text-[#595959]">{course.backups.length ? <><span>{t.backups}</span> <span className="mt-1 flex flex-wrap gap-1.5">{course.backups.map((backup) => <span key={backup.section} className="inline-flex items-center gap-1">{chip(`${course.courseId}:${backup.section}`, backup.section)}{backup.full && <span className="text-xs font-semibold text-[#c4122a]">{t.full}</span>}</span>)}</span></> : t.noBackups}</div>}
+            {!done && !replace && <div className="mt-3 border-t border-[#eeeeee] pt-2 text-xs text-[#595959]">{course.backups.length ? <><span>{t.backups}</span> <span className="mt-1 flex flex-wrap gap-1.5">{course.backups.map((backup) => <span key={backup.section} className="inline-flex items-center gap-1">{chip(`${course.courseId}:${backup.section}`, backup.section)}{backup.full && <span className="text-xs font-semibold text-[#c4122a]">{t.full}</span>}</span>)}</span></> : t.noBackups}</div>}
           </li>;
         })}</ol>
-        {day.missing.length > 0 && <p className="mt-3 rounded-lg border border-[#f0bcc4] bg-[#fdeef0] px-3 py-2 text-xs text-[#a50f22]">{t.missing} {day.missing.join(", ")}</p>}
         <p className="mt-4 text-xs leading-5 text-[#595959]">{t.confirm} {!saveFailed && t.saved(when)}</p>
       </>}
     </div>

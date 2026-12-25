@@ -22,7 +22,7 @@ const PICK_TIMES = Array.from({ length: 31 }, (_, index) => 7 * 60 + index * 30)
 const copy = {
   en: {
     home: "Back to planner", eyebrow: (term: string) => `College Park · ${term} class schedule`, title: "Find an empty classroom",
-    intro: "Classrooms with nothing booked, how long until the next booking, and which are closest to you. Good for studying between classes.",
+    intro: "Find gaps in classroom schedules. A room with no listed booking may still be locked or in use.",
     now: "Now", pick: "Pick a time", day: "Day", time: "Time",
     days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
     search: "Search a building (name or code)", minFree: "Free for",
@@ -31,7 +31,7 @@ const copy = {
     nearClass: (near: NearClass, time: string) => `Nearest to ${near.at.building} first, where ${near.when === "in" ? `you're in ${near.at.courseId}` : near.when === "after" ? `${near.at.courseId} ended at ${time}` : `${near.at.courseId} starts at ${time}`}`,
     nearClassOff: "Don't sort this way", lockLegend: "Department or rarely used room: may be locked",
     locationFailed: "Your location could not be read. Allow location for this site, or search a building instead.",
-    summary: (rooms: number, buildings: number) => `${rooms} rooms in ${buildings} buildings have nothing booked`,
+    summary: (rooms: number, buildings: number) => `${rooms} rooms in ${buildings} buildings have no listed booking`,
     at: (time: string) => `at ${time}`,
     walk: (minutes: number) => `~${minutes} min walk`, counts: (free: number, busy: number) => `${free} free · ${busy} in use`,
     map: "Map", freeUntil: (time: string) => `free till ${time}`, restOfDay: "free the rest of the day", left: (text: string) => `(${text})`,
@@ -54,7 +54,7 @@ const copy = {
   },
   zh: {
     home: "返回排课", eyebrow: (term: string) => `College Park · ${term}课表`, title: "找空教室",
-    intro: "这个时段没有任何预约的教室、能空到几点，以及离你最近的是哪些。适合课间找地方自习。",
+    intro: "查看课表和已获取的活动预约，寻找附近的自习教室。未发现预约的教室也可能已上锁或正在使用。",
     now: "现在", pick: "选时间", day: "星期", time: "时间",
     days: ["周一", "周二", "周三", "周四", "周五"],
     search: "搜索楼名或代码", minFree: "至少空",
@@ -63,10 +63,10 @@ const copy = {
     nearClass: (near: NearClass, time: string) => `按离 ${near.at.building} 远近排序：${near.when === "in" ? `你正在这里上 ${near.at.courseId}` : near.when === "after" ? `${near.at.courseId} ${time} 在这里下课` : `${near.at.courseId} ${time} 在这里上课`}`,
     nearClassOff: "不按这个排序", lockLegend: "系里的教室或很少排课的教室，可能上锁",
     locationFailed: "读取不到你的位置。请允许本网站使用定位，或者直接搜索楼名。",
-    summary: (rooms: number, buildings: number) => `${buildings} 栋楼共 ${rooms} 间教室没有预约`,
+    summary: (rooms: number, buildings: number) => `${buildings} 栋楼共 ${rooms} 间教室未发现预约`,
     at: (time: string) => `（${time}）`,
     walk: (minutes: number) => `步行约 ${minutes} 分钟`, counts: (free: number, busy: number) => `${free} 间空 · ${busy} 间在使用`,
-    map: "地图", freeUntil: (time: string) => `空到 ${time}`, restOfDay: "今天没有其他预约了", left: (text: string) => `· 还有 ${text}`,
+    map: "地图", freeUntil: (time: string) => `空到 ${time}`, restOfDay: "今天未发现其他预约", left: (text: string) => `· 还有 ${text}`,
     seats: (n: number) => `约 ${n} 座`, rare: "很少排课，可能上锁", department: "系里的教室，可能上锁",
     live: (rooms: number, ago: string) => `${rooms} 间公共教室已结合 UMD 25Live 的考试和活动预约（${ago}更新）。`, liveAgo: (minutes: number) => minutes < 1 ? "刚刚" : `${minutes} 分钟前`,
     pickNote: "选时间时按每周课表计算；考试和活动只知道今天的。",
@@ -225,9 +225,9 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
       {notes.map((note) => <p key={note} className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-2.5 text-xs leading-5 text-[#665000]">{note}</p>)}
 
       {!clock ? <p className="mt-6 text-sm text-[#595959]">…</p> : <>
-        <p className="mt-5 text-xs text-[#595959]" aria-live="polite">{t.summary(freeRooms, list.length)} {t.at(`${mode === "pick" ? t.days[pickDay] + " " : ""}${clockLabel(minute, language)}`)}</p>
         {bookings && live?.syncedAt ? <p className="mt-1 text-xs text-[#315c43]">{t.live(bookings.size, t.liveAgo(Math.max(0, Math.round((nowMs - Date.parse(live.syncedAt)) / 60_000))))}</p>
-          : mode === "pick" && <p className="mt-1 text-xs text-[#595959]">{t.pickNote}</p>}
+          : <p className="mt-1 text-xs text-[#595959]">{mode==="pick" ? t.pickNote : language==="zh"?"目前仅按课表判断，尚未确认考试和活动预约。":"Class schedule only. Exams and events are unverified."}</p>}
+        <p className="mt-5 text-xs text-[#595959]" aria-live="polite">{t.summary(freeRooms, list.length)} {t.at(`${mode === "pick" ? t.days[pickDay] + " " : ""}${clockLabel(minute, language)}`)}</p>
         {nearClass && <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-[#404040]"><span className="font-semibold">📍 {t.nearClass(nearClass, clockLabel(nearClass.when === "after" ? nearClass.at.end : nearClass.at.start, language))}</span><button type="button" onClick={() => setNearClassOff(true)} className="text-xs font-medium text-[#c4122a] hover:underline">{t.nearClassOff}</button></p>}
         {list.some((entry) => entry.free.some((item) => item.room.rare || item.room.liveId === null)) && <p className="mt-1 text-xs text-[#595959]">🔒 {t.lockLegend}</p>}
         {list.length ? <ul className="mt-3 space-y-3">{list.slice(0, buildingsShown).map((entry) => {
