@@ -162,7 +162,7 @@ function writeAuditHandoff(value: AuditCourses | null) {
 }
 
 const statusStyle: Record<CourseStatus | "none" | "open", string> = {
-  done: "bg-[#eaf4ec] text-[#367047]", inProgress: "bg-[#eef2f7] text-[#455d78]", planned: "bg-[#fff8e8] text-[#745424]", none: "bg-[#f2f0eb] text-[#5d6561]", open: "bg-[#fff0ec] text-[#8c352c]",
+  done: "bg-[#eaf4ec] text-[#367047]", inProgress: "bg-[#eef2f7] text-[#455d78]", planned: "bg-[#fff8d9] text-[#665000]", none: "bg-[#eeeeee] text-[#595959]", open: "bg-[#fdeef0] text-[#a50f22]",
 };
 
 export default function ProgramExplorerPage() {
@@ -346,19 +346,19 @@ export default function ProgramExplorerPage() {
     const fact = facts[code];
     const missing = unmetPrereqs(code);
     const average = gpa[code];
-    return <li key={code} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#ebe8e1] bg-white px-3 py-2 text-xs">
+    return <li key={code} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e2e2e2] bg-white px-3 py-2 text-xs">
       <div className="min-w-0">
-        <p><span className="font-semibold text-[#202728]">{code}</span> <span className="text-[#606966]">{fact?.n ?? ""}</span></p>
-        <p className="mt-0.5 text-[11px] text-[#646c68]">
+        <p><span className="font-semibold text-[#1f1f1f]">{code}</span> <span className="text-[#595959]">{fact?.n ?? ""}</span></p>
+        <p className="mt-0.5 text-xs text-[#595959]">
           {fact ? t.creditsItem(fact.c) : ""}
           {typeof average === "number" ? ` · GPA ${average.toFixed(2)}` : ""}
-          {currentMajor?.has(code) ? <span className="ml-1.5 rounded bg-[#eef2f7] px-1.5 py-0.5 text-[10px] font-medium text-[#455d78]">{t.inMajor}</span> : null}
-          {statusLabel ? null : missing.length ? <span className="ml-1.5 text-[#8c453b]">· {t.needs}: {missing.join(", ")}</span> : <span className="ml-1.5 text-[#367047]">· {t.readyNow}</span>}
+          {currentMajor?.has(code) ? <span className="ml-1.5 rounded bg-[#eef2f7] px-1.5 py-0.5 text-xs font-medium text-[#455d78]">{t.inMajor}</span> : null}
+          {statusLabel ? null : missing.length ? <span className="ml-1.5 text-[#c4122a]">· {t.needs}: {missing.join(", ")}</span> : <span className="ml-1.5 text-[#367047]">· {t.readyNow}</span>}
         </p>
       </div>
-      {statusLabel ? <span className="text-[11px] font-medium text-[#536d64]">{statusLabel}</span> : <div className="flex items-center gap-2">
-        <button type="button" onClick={() => addToPlan(code)} disabled={plan.ids.includes(code) || plan.ids.length >= 10} className="rounded-md border border-[#536d64] px-2 py-1 text-[11px] font-semibold text-[#273c38] disabled:opacity-50">{plan.ids.includes(code) ? t.added : plan.ids.length >= 10 ? t.full : t.add}</button>
-        <a href={`https://app.testudo.umd.edu/soc/search?courseId=${code}&termId=${plan.term}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium text-[#a34a39] hover:underline">{t.testudo} ↗</a>
+      {statusLabel ? <span className="text-xs font-medium text-[#8c8c8c]">{statusLabel}</span> : <div className="flex items-center gap-2">
+        <button type="button" onClick={() => addToPlan(code)} disabled={plan.ids.includes(code) || plan.ids.length >= 10} className="rounded-md border border-[#8c8c8c] px-2 py-1 text-xs font-semibold text-[#404040] disabled:opacity-50">{plan.ids.includes(code) ? t.added : plan.ids.length >= 10 ? t.full : t.add}</button>
+        <a href={`https://app.testudo.umd.edu/soc/search?courseId=${code}&termId=${plan.term}`} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#c4122a] hover:underline">{t.testudo} ↗</a>
       </div>}
     </li>;
   };
@@ -374,92 +374,92 @@ export default function ProgramExplorerPage() {
     const statusText = (status: CourseStatus) => status === "done" ? t.done : status === "inProgress" ? t.inProgress : t.planned;
     // The section name is shown only where it changes, not on every card.
     const showSection = item.section && item.section !== progress?.items[position - 1]?.item.section;
-    return <article key={index} className="rounded-xl border border-[#e3e0d8] bg-[#fbfaf8] p-4">
-      {showSection && <p className="text-[10px] font-semibold uppercase tracking-[.1em] text-[#9a5040]">{item.section}</p>}
+    return <article key={index} className="rounded-xl border border-[#e2e2e2] bg-[#fafafa] p-4">
+      {showSection && <p className="text-xs font-semibold  text-[#c4122a]">{item.section}</p>}
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
-        <p className="text-sm font-semibold leading-5">{title}{item.credits ? <span className="ml-2 text-xs font-normal text-[#646c68]">{t.creditsItem(item.credits)}</span> : null}</p>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusStyle[badge[0] as keyof typeof statusStyle]}`}>{badge[1]}</span>
+        <p className="text-sm font-semibold leading-5">{title}{item.credits ? <span className="ml-2 text-xs font-normal text-[#595959]">{t.creditsItem(item.credits)}</span> : null}</p>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusStyle[badge[0] as keyof typeof statusStyle]}`}>{badge[1]}</span>
       </div>
       {result.met.length > 0 && <ul className="mt-2 space-y-1.5">{result.met.map((entry) => entry.option.map((code) => courseRow(code, statusText(entry.status))))}</ul>}
-      {result.open && <label className="mt-2 flex items-center gap-2 text-xs text-[#59635f]"><input type="checkbox" checked={result.complete} onChange={(event) => {
+      {result.open && <label className="mt-2 flex items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={result.complete} onChange={(event) => {
         const nextDone = new Set(doneItems);
         if (event.target.checked) nextDone.add(index); else nextDone.delete(index);
         setManualDone((value) => ({ ...value, [targetSlug]: [...nextDone] }));
       }} />{t.markDone}</label>}
       {!result.complete && !result.open && result.suggestions.length > 0 && <>
-        {item.kind === "choose" && <p className="mt-3 text-[11px] font-medium text-[#5d6561]">{t.options}</p>}
+        {item.kind === "choose" && <p className="mt-3 text-xs font-medium text-[#595959]">{t.options}</p>}
         <ul className="mt-1.5 space-y-1.5">{(showAll ? result.suggestions : result.suggestions.slice(0, 5)).flatMap((option) => option.map((code) => courseRow(code)))}</ul>
-        {result.suggestions.length > 5 && <button type="button" onClick={() => setExpanded((value) => { const next = new Set(value); if (next.has(index)) next.delete(index); else next.add(index); return next; })} className="mt-2 text-xs font-medium text-[#536d64] underline underline-offset-2">{showAll ? t.showFewer : t.showAll(result.suggestions.length)}</button>}
+        {result.suggestions.length > 5 && <button type="button" onClick={() => setExpanded((value) => { const next = new Set(value); if (next.has(index)) next.delete(index); else next.add(index); return next; })} className="mt-2 text-xs font-medium text-[#8c8c8c] underline underline-offset-2">{showAll ? t.showFewer : t.showAll(result.suggestions.length)}</button>}
       </>}
     </article>;
   };
 
-  const stat = (label: string, value: string, detail: string) => <div className="rounded-xl border border-[#e3e0d8] bg-white p-4"><p className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#646c68]">{label}</p><p className="mt-1 font-serif text-2xl text-[#202728]">{value}</p><p className="mt-1 text-xs text-[#5d6561]">{detail}</p></div>;
+  const stat = (label: string, value: string, detail: string) => <div className="rounded-xl border border-[#e2e2e2] bg-white p-4"><p className="text-xs font-semibold tracking-[.08em] text-[#595959]">{label}</p><p className="mt-1 font-serif text-2xl text-[#1f1f1f]">{value}</p><p className="mt-1 text-xs text-[#595959]">{detail}</p></div>;
 
   return <main lang={language} className="tool-page minor">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="minor" />
-    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 sm:px-8">
+    <div className="mx-auto max-w-[76rem] px-5 pb-16 pt-10 sm:px-8">
       <ToolHeading icon="layers" label={language === "zh" ? "学位规划" : "Degree planning"} title={t.title} action={["/roadmap", language === "zh" ? "四年规划" : "4-year plan"]}>{t.intro}</ToolHeading>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6">
+        <section className="rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5 sm:p-6">
           <h2 className="font-serif text-2xl">01 · {t.yourCourses}</h2>
-          {audit ? <p className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#edf3ef] px-4 py-3 text-sm text-[#315c43]">{t.fromAudit(audit.completed.length, audit.inProgress.length)}<button type="button" onClick={() => { setAudit(null); writeAuditHandoff(null); }} className="text-xs font-medium text-[#8c453b] hover:underline">{t.clearAudit}</button></p>
-            : <label className={`mt-4 flex w-full items-center gap-3 rounded-xl border border-[#d9d6ce] bg-white p-3 text-sm ${reading ? "opacity-60" : "cursor-pointer hover:border-[#a34a39]"} focus-within:ring-2 focus-within:ring-[#a34a39]/30`}>
+          {audit ? <p className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#eeeeee] px-4 py-3 text-sm text-[#404040]">{t.fromAudit(audit.completed.length, audit.inProgress.length)}<button type="button" onClick={() => { setAudit(null); writeAuditHandoff(null); }} className="text-xs font-medium text-[#c4122a] hover:underline">{t.clearAudit}</button></p>
+            : <label className={`mt-4 flex w-full items-center gap-3 rounded-xl border border-[#d4d4d4] bg-white p-3 text-sm ${reading ? "opacity-60" : "cursor-pointer hover:border-[#c4122a]"} focus-within:ring-2 focus-within:ring-[#c4122a]/30`}>
               <input type="file" accept="application/pdf,.pdf" aria-label={t.upload} disabled={reading} onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ""; }} className="sr-only" />
-              <span className="shrink-0 rounded-lg bg-[#273c38] px-3 py-2 font-semibold text-white">📋 {t.upload}</span>
-              {reading && <span className="text-xs text-[#5d6561]">{t.reading}</span>}
+              <span className="shrink-0 rounded-lg bg-[#e21833] px-3 py-2 font-semibold text-white">📋 {t.upload}</span>
+              {reading && <span className="text-xs text-[#595959]">{t.reading}</span>}
             </label>}
-          {auditError && <p role="alert" className="mt-3 rounded-xl bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]">{auditError}</p>}
-          <label className="mt-4 block text-xs font-medium text-[#5d6561]">{t.manual}
-            <textarea value={manualText} onChange={(event) => { setManualText(event.target.value); savePrefs({ manual: event.target.value }); }} rows={2} placeholder={t.manualHint} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm" />
+          {auditError && <p role="alert" className="mt-3 rounded-xl bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{auditError}</p>}
+          <label className="mt-4 block text-xs font-medium text-[#595959]">{t.manual}
+            <textarea value={manualText} onChange={(event) => { setManualText(event.target.value); savePrefs({ manual: event.target.value }); }} rows={2} placeholder={t.manualHint} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm" />
           </label>
-          {plan.all.length > 0 && <label className="mt-3 flex items-center gap-2 text-xs text-[#59635f]"><input type="checkbox" checked={includePlan} onChange={(event) => setIncludePlan(event.target.checked)} />{t.includePlan(plan.all.length)}</label>}
-          <p className="mt-4 rounded-xl bg-[#edf3ef] px-4 py-3 text-xs leading-5 text-[#315c43]">{t.privacy}</p>
+          {plan.all.length > 0 && <label className="mt-3 flex items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={includePlan} onChange={(event) => setIncludePlan(event.target.checked)} />{t.includePlan(plan.all.length)}</label>}
+          <p className="mt-4 rounded-xl bg-[#eeeeee] px-4 py-3 text-xs leading-5 text-[#404040]">{t.privacy}</p>
         </section>
 
-        <section className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-6">
+        <section className="rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5 sm:p-6">
           <h2 className="font-serif text-2xl">02 · {t.programs}</h2>
-          {listError && <p role="alert" className="mt-3 text-sm text-[#8c352c]">{t.loadError}</p>}
-          <div role="tablist" className="mt-4 inline-flex rounded-lg border border-[#dedbd3] bg-[#f2f0eb] p-1 text-xs font-medium">
-            {(["minor", "major"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => { setMode(value); setQuery(""); savePrefs({ mode: value }); }} className={`rounded-md px-3 py-1.5 ${mode === value ? "bg-white text-[#202728] shadow-sm" : "text-[#5d6561] hover:text-[#202728]"}`}>{value === "minor" ? t.modeMinor : t.modeMajor}</button>)}
+          {listError && <p role="alert" className="mt-3 text-sm text-[#a50f22]">{t.loadError}</p>}
+          <div role="tablist" className="mt-4 inline-flex rounded-lg border border-[#d4d4d4] bg-[#eeeeee] p-1 text-xs font-medium">
+            {(["minor", "major"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => { setMode(value); setQuery(""); savePrefs({ mode: value }); }} className={`rounded-md px-3 py-1.5 ${mode === value ? "bg-white text-[#1f1f1f] shadow-sm" : "text-[#595959] hover:text-[#1f1f1f]"}`}>{value === "minor" ? t.modeMinor : t.modeMajor}</button>)}
           </div>
-          <label className="mt-4 block text-xs font-medium text-[#5d6561]">{mode === "minor" ? t.minor : t.second}
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === "minor" ? t.search : t.searchMajor} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm" />
-            <select value={targetSlug} onChange={(event) => chooseTarget(event.target.value)} className="mt-2 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm">
+          <label className="mt-4 block text-xs font-medium text-[#595959]">{mode === "minor" ? t.minor : t.second}
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === "minor" ? t.search : t.searchMajor} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm" />
+            <select value={targetSlug} onChange={(event) => chooseTarget(event.target.value)} className="mt-2 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm">
               <option value="">{mode === "minor" ? t.chooseMinor : t.chooseSecond}</option>
               {filteredChoices.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
             </select>
           </label>
-          <label className="mt-4 block text-xs font-medium text-[#5d6561]">{mode === "minor" ? t.major : t.currentMajor}
-            <select value={majorSlug} onChange={(event) => { setMajorSlug(event.target.value); savePrefs({ major: event.target.value }); }} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm">
+          <label className="mt-4 block text-xs font-medium text-[#595959]">{mode === "minor" ? t.major : t.currentMajor}
+            <select value={majorSlug} onChange={(event) => { setMajorSlug(event.target.value); savePrefs({ major: event.target.value }); }} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm">
               <option value="">{t.noMajor}</option>
               {(list?.majors ?? []).map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
             </select>
           </label>
-          <label className="mt-4 block text-xs font-medium text-[#5d6561]">{t.semesters}
-            <select value={semesters} onChange={(event) => { const next = Number(event.target.value); setSemesters(next); savePrefs({ semesters: next }); }} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm">
+          <label className="mt-4 block text-xs font-medium text-[#595959]">{t.semesters}
+            <select value={semesters} onChange={(event) => { const next = Number(event.target.value); setSemesters(next); savePrefs({ semesters: next }); }} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
-          {sameMajor && <p role="alert" className="mt-3 rounded-xl bg-[#fff0ec] px-4 py-3 text-xs text-[#8c352c]">{t.sameMajor}</p>}
+          {sameMajor && <p role="alert" className="mt-3 rounded-xl bg-[#fdeef0] px-4 py-3 text-xs text-[#a50f22]">{t.sameMajor}</p>}
         </section>
       </div>
 
-      {targetSlug && !current && <p role="status" className="mt-6 text-sm text-[#5d6561]">{programError ? t.loadError : t.loading}</p>}
-      {current && progress && workload && <section className="mt-6 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5 sm:p-7">
+      {targetSlug && !current && <p role="status" className="mt-6 text-sm text-[#595959]">{programError ? t.loadError : t.loading}</p>}
+      {current && progress && workload && <section className="mt-6 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5 sm:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="font-serif text-2xl">03 · {current.program.name}</h2>
-          <a href={current.program.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#a34a39] hover:underline">{t.catalog} ↗</a>
+          <a href={current.program.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#c4122a] hover:underline">{t.catalog} ↗</a>
         </div>
-        {current.program.intro && <p className="mt-2 text-xs leading-5 text-[#5d6561]">{current.program.intro}</p>}
-        {current.program.apply && <div className="mt-4 rounded-xl border border-[#ecd9a8] bg-[#fff8e8] p-3 text-xs leading-5 text-[#745424]"><p className="font-semibold">{t.applyTitle}</p><p className="mt-1">“{current.program.apply}”</p><p className="mt-1">{t.gatewayNote}</p>{current.program.applyUrl && <a href={current.program.applyUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-medium text-[#8c453b] underline underline-offset-2">{t.applyLink} ↗</a>}</div>}
-        {current.program.blocks.length > 1 && <div className="mt-4 rounded-xl border border-[#e3e0d8] bg-white p-3">
-          <p className="text-xs font-semibold text-[#48534f]">{t.parts}</p>
-          <p className="mt-0.5 text-[11px] text-[#646c68]">{t.partsHint}</p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">{current.program.blocks.map((block, index) => <label key={index} className="inline-flex items-center gap-2 text-xs text-[#48534f]"><input type="checkbox" checked={selectedBlocks.has(index)} onChange={() => toggleBlock(index)} />{block.title || t.core}{block.total ? <span className="text-[#646c68]">· {t.creditsItem(block.total)}</span> : null}</label>)}</div>
+        {current.program.intro && <p className="mt-2 text-xs leading-5 text-[#595959]">{current.program.intro}</p>}
+        {current.program.apply && <div className="mt-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-3 text-xs leading-5 text-[#665000]"><p className="font-semibold">{t.applyTitle}</p><p className="mt-1">“{current.program.apply}”</p><p className="mt-1">{t.gatewayNote}</p>{current.program.applyUrl && <a href={current.program.applyUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-medium text-[#c4122a] underline underline-offset-2">{t.applyLink} ↗</a>}</div>}
+        {current.program.blocks.length > 1 && <div className="mt-4 rounded-xl border border-[#e2e2e2] bg-white p-3">
+          <p className="text-xs font-semibold text-[#595959]">{t.parts}</p>
+          <p className="mt-0.5 text-xs text-[#595959]">{t.partsHint}</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">{current.program.blocks.map((block, index) => <label key={index} className="inline-flex items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={selectedBlocks.has(index)} onChange={() => toggleBlock(index)} />{block.title || t.core}{block.total ? <span className="text-[#595959]">· {t.creditsItem(block.total)}</span> : null}</label>)}</div>
         </div>}
-        {progress.partial && <div className="mt-4 rounded-xl border border-[#f0d0c6] bg-[#fff0ec] p-3 text-xs leading-5 text-[#8c352c]"><p className="font-semibold">{t.partialTitle}</p><p className="mt-1">{current.program.items.length ? t.partial : t.noTable}</p></div>}
+        {progress.partial && <div className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] p-3 text-xs leading-5 text-[#a50f22]"><p className="font-semibold">{t.partialTitle}</p><p className="mt-1">{current.program.items.length ? t.partial : t.noTable}</p></div>}
 
         {progress.items.length > 0 && <>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -470,42 +470,42 @@ export default function ProgramExplorerPage() {
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <div className={`rounded-xl border p-4 ${workload.level === "heavy" ? "border-[#f0d0c6] bg-[#fff6f3]" : workload.level === "moderate" ? "border-[#ecd9a8] bg-[#fffbf1]" : "border-[#cddbd1] bg-[#f4f8f5]"}`}>
-              <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{t.load}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${workload.level === "heavy" ? "bg-[#f7d9d0] text-[#8c352c]" : workload.level === "moderate" ? "bg-[#f6e7bf] text-[#745424]" : "bg-[#d9eadf] text-[#315c43]"}`}>{t.level[workload.level]}</span></div>
-              <p className="mt-2 text-sm text-[#48534f]">{workload.lowPerSemester !== workload.perSemester ? t.perSemesterRange(workload.lowPerSemester, workload.perSemester, semesters) : t.perSemester(workload.perSemester, semesters)}</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#59635f]">{workload.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-              <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.gpaNote}</p>
+            <div className={`rounded-xl border p-4 ${workload.level === "heavy" ? "border-[#f0bcc4] bg-[#fdeef0]" : workload.level === "moderate" ? "border-[#ecd67a] bg-[#ffffff]" : "border-[#d4d4d4] bg-[#f5f5f5]"}`}>
+              <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{t.load}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${workload.level === "heavy" ? "bg-[#f0bcc4] text-[#a50f22]" : workload.level === "moderate" ? "bg-[#ecd67a] text-[#665000]" : "bg-[#d9eadf] text-[#315c43]"}`}>{t.level[workload.level]}</span></div>
+              <p className="mt-2 text-sm text-[#595959]">{workload.lowPerSemester !== workload.perSemester ? t.perSemesterRange(workload.lowPerSemester, workload.perSemester, semesters) : t.perSemester(workload.perSemester, semesters)}</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#595959]">{workload.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+              <p className="mt-2 text-xs leading-5 text-[#595959]">{t.gpaNote}</p>
             </div>
-            <div className="rounded-xl border border-[#e3e0d8] bg-white p-4">
+            <div className="rounded-xl border border-[#e2e2e2] bg-white p-4">
               <h3 className="font-semibold">{t.overlap}</h3>
-              {!majorSlug ? <p className="mt-2 text-sm text-[#5d6561]">{t.overlapPick}</p> : !currentMajor ? <p className="mt-2 text-sm text-[#5d6561]">{t.loading}</p> : <>
-                <p className="mt-2 text-sm text-[#48534f]">{progress.overlap.length ? (mode === "minor" ? t.overlapList : t.overlapListMajor)(progress.overlap.join(", ")) : t.overlapNone}</p>
-                {progress.overlapExcess > 0 && <p className="mt-2 rounded-lg bg-[#fff0ec] px-3 py-2 text-xs text-[#8c352c]">{t.overlapExcess(progress.overlapExcess)}</p>}
-                {mode === "major" && progress.sharedRemainingCredits > 0 && <p className="mt-2 text-xs text-[#48534f]">{t.sharedRemaining(progress.sharedRemainingCredits)}</p>}
-                <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.overlapNote}</p>
+              {!majorSlug ? <p className="mt-2 text-sm text-[#595959]">{t.overlapPick}</p> : !currentMajor ? <p className="mt-2 text-sm text-[#595959]">{t.loading}</p> : <>
+                <p className="mt-2 text-sm text-[#595959]">{progress.overlap.length ? (mode === "minor" ? t.overlapList : t.overlapListMajor)(progress.overlap.join(", ")) : t.overlapNone}</p>
+                {progress.overlapExcess > 0 && <p className="mt-2 rounded-lg bg-[#fdeef0] px-3 py-2 text-xs text-[#a50f22]">{t.overlapExcess(progress.overlapExcess)}</p>}
+                {mode === "major" && progress.sharedRemainingCredits > 0 && <p className="mt-2 text-xs text-[#595959]">{t.sharedRemaining(progress.sharedRemainingCredits)}</p>}
+                <p className="mt-2 text-xs leading-5 text-[#595959]">{t.overlapNote}</p>
               </>}
-              <p className="mt-2 text-xs font-medium text-[#536d64]">{mode === "minor" ? t.overlapRule : t.overlapRuleMajor}</p>
-              {mode === "major" && currentMajor && <div className="mt-3 rounded-lg bg-[#f6f4ef] p-3 text-xs leading-5 text-[#59635f]">
-                <p className="font-semibold text-[#48534f]">{t.dualTitle}</p>
+              <p className="mt-2 text-xs font-medium text-[#8c8c8c]">{mode === "minor" ? t.overlapRule : t.overlapRuleMajor}</p>
+              {mode === "major" && currentMajor && <div className="mt-3 rounded-lg bg-[#f5f5f5] p-3 text-xs leading-5 text-[#595959]">
+                <p className="font-semibold text-[#595959]">{t.dualTitle}</p>
                 <p className="mt-1">{t.dualText(progress.uniqueCredits)} {progress.uniqueCredits >= 18 ? t.dualOk : t.dualShort}</p>
               </div>}
             </div>
           </div>
 
-          {progress.hiddenPrerequisites.length > 0 && <div className="mt-4 rounded-xl border border-[#e3e0d8] bg-white p-4">
+          {progress.hiddenPrerequisites.length > 0 && <div className="mt-4 rounded-xl border border-[#e2e2e2] bg-white p-4">
             <h3 className="font-semibold">{t.hidden}</h3>
             <ul className="mt-2 space-y-1.5">{progress.hiddenPrerequisites.map((code) => courseRow(code))}</ul>
           </div>}
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[.1em] text-[#9a5040]">{t.requirements}</h3>
+          <h3 className="mt-6 text-xs font-semibold  text-[#c4122a]">{t.requirements}</h3>
           <div className="mt-2 grid gap-3 lg:grid-cols-2">{progress.items.map((result, position) => itemCard(result, position))}</div>
         </>}
 
-        <div className="mt-6 rounded-xl bg-[#f2f0eb] p-4 text-xs leading-5 text-[#59635f]">
-          <p className="font-semibold text-[#48534f]">{mode === "minor" ? t.rules : t.rulesMajor}</p>
+        <div className="mt-6 rounded-xl bg-[#eeeeee] p-4 text-xs leading-5 text-[#595959]">
+          <p className="font-semibold text-[#595959]">{mode === "minor" ? t.rules : t.rulesMajor}</p>
           <ul className="mt-1 list-disc pl-5">{(mode === "minor" ? t.ruleList : t.ruleListMajor).map((rule) => <li key={rule}>{rule}</li>)}</ul>
-          <p className="mt-2 font-medium text-[#8c453b]">{t.disclaimer}</p>
-          {list && <p className="mt-1 text-[11px] text-[#646c68]">{t.snapshot(list.builtAt)}</p>}
+          <p className="mt-2 font-medium text-[#c4122a]">{t.disclaimer}</p>
+          {list && <p className="mt-1 text-xs text-[#595959]">{t.snapshot(list.builtAt)}</p>}
         </div>
       </section>}
     </div>

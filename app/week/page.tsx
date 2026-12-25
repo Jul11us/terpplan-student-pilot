@@ -69,13 +69,13 @@ const clock = (value: number) => {
 function ClassRow({ item, language, highlight = false }: { item: WeekClass; language: Language; highlight?: boolean }) {
   const t = copy[language];
   const building = buildingFor(item.building);
-  return <li className={`flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 ${highlight ? "border-[#536d64] bg-[#edf3ef]" : "border-[#e7e4dc] bg-white"}`}>
+  return <li className={`flex items-start justify-between gap-3 rounded-xl border px-3 py-2.5 ${highlight ? "border-[#8c8c8c] bg-[#eeeeee]" : "border-[#e2e2e2] bg-white"}`}>
     <div className="min-w-0 text-sm">
-      <p className="font-semibold text-[#24312d]">{clock(item.start)}–{clock(item.end)}</p>
-      <p className="mt-0.5 text-[#48534f]">{item.courseId}{item.kind ? ` · ${item.kind}` : ""} <span className="text-[#646c68]">· {item.courseTitle}</span></p>
-      <p className="mt-0.5 text-xs text-[#5d6561]">{roomLabel(item.building, item.room, language)}{building ? ` · ${building.name}` : ""}</p>
+      <p className="font-semibold text-[#1f1f1f]">{clock(item.start)}–{clock(item.end)}</p>
+      <p className="mt-0.5 text-[#595959]">{item.courseId}{item.kind ? ` · ${item.kind}` : ""} <span className="text-[#595959]">· {item.courseTitle}</span></p>
+      <p className="mt-0.5 text-xs text-[#595959]">{roomLabel(item.building, item.room, language)}{building ? ` · ${building.name}` : ""}</p>
     </div>
-    {building && <a href={mapsUrl(building)} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg border border-[#d9d6ce] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#273c38] hover:bg-[#f7f5f0]">{t.map} ↗</a>}
+    {building && <a href={mapsUrl(building)} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg border border-[#d4d4d4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#404040] hover:bg-[#f5f5f5]">{t.map} ↗</a>}
   </li>;
 }
 
@@ -97,13 +97,13 @@ function GapRooms({ gap, day, term, language }: { gap: Gap; day: number; term: s
     return () => { active = false; };
   }, [gap.start, gap.end, gap.from.building, gap.to.building, day, term]);
   if (!rooms.length) return null;
-  return <li className="rounded-xl border border-dashed border-[#cddbd1] bg-[#f4f8f5] px-3 py-2.5">
+  return <li className="rounded-xl border border-dashed border-[#d4d4d4] bg-[#f5f5f5] px-3 py-2.5">
     <p className="text-xs font-semibold text-[#315c43]">{t.gapTitle.replace("{n}", String(gap.end - gap.start))}</p>
-    <ul className="mt-1.5 space-y-1">{rooms.map((room) => <li key={room.building + room.room} className="text-xs text-[#48534f]">
-      <span className="font-semibold text-[#24312d]">{room.building} {room.room}</span> · {t.gapSit.replace("{n}", String(room.sit))} · <span className="text-[#646c68]">{t.gapWalk.replace("{a}", String(room.walkIn)).replace("{b}", String(room.walkOut))}</span>
-      {!room.general && <span className="text-[#8a5a17]"> · {t.gapDepartment}</span>}
+    <ul className="mt-1.5 space-y-1">{rooms.map((room) => <li key={room.building + room.room} className="text-xs text-[#595959]">
+      <span className="font-semibold text-[#1f1f1f]">{room.building} {room.room}</span> · {t.gapSit.replace("{n}", String(room.sit))} · <span className="text-[#595959]">{t.gapWalk.replace("{a}", String(room.walkIn)).replace("{b}", String(room.walkOut))}</span>
+      {!room.general && <span className="text-[#7d5c00]"> · {t.gapDepartment}</span>}
     </li>)}</ul>
-    <Link href="/rooms" className="mt-1.5 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{t.gapMore} →</Link>
+    <Link href="/rooms" className="mt-1.5 inline-block text-xs font-semibold text-[#c4122a] hover:underline">{t.gapMore} →</Link>
   </li>;
 }
 
@@ -192,35 +192,35 @@ export default function MyWeekPage() {
 
   return <main lang={language} className="tool-page week">
     <SiteHeader language={language} onLanguage={switchLanguage} current="week" />
-    <div className="mx-auto max-w-2xl px-4 pb-12 pt-6">
+    <div className="mx-auto max-w-[76rem] px-5 pb-12 pt-6 sm:px-8 tool-narrow">
       <PlanSync active={syncing} language={language} onApplied={reloadPage} />
       <ToolHeading icon="calendar" label={language === "zh" ? "课表" : "Schedule"} title={t.title} action={["/rooms", language === "zh" ? "找空教室" : "Find a room"]} />
       {savedTerms.length > 1 && <div role="group" aria-label={t.terms} className="mt-3 flex flex-wrap gap-2">{savedTerms.map((term) => <button key={term} type="button" aria-pressed={term === selected} onClick={() => chooseTerm(term)}
-        className={`min-h-8 rounded-full border px-3 text-xs font-semibold ${term === selected ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#d9d6ce] bg-white text-[#48534f] hover:bg-[#f7f5f0]"}`}>{termName(term)}</button>)}</div>}
-      {week && <p className="mt-2 text-xs text-[#5d6561]">{t.saved.replace("{term}", termName(week.term)).replace("{date}", savedDate)}</p>}
+        className={`min-h-8 rounded-full border px-3 text-xs font-semibold ${term === selected ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#595959] hover:bg-[#f5f5f5]"}`}>{termName(term)}</button>)}</div>}
+      {week && <p className="mt-2 text-xs text-[#595959]">{t.saved.replace("{term}", termName(week.term)).replace("{date}", savedDate)}</p>}
       {/* What the week adds up to. A course whose credits are not known (saved before they were kept, and offline) is named, not counted as 0. */}
       {load && load.courses.length > 0 && <section aria-label={t.courses} className="mt-3">
-        <p className="text-sm font-semibold text-[#24312d]">{load.total > 0 ? t.load(load.courses.length, load.total) : t.loadCourses(load.courses.length)}{load.total > 0 && load.unknown.length > 0 && <span className="ml-1.5 text-xs font-normal text-[#646c68]">({t.loadPartial.replace("{ids}", load.unknown.join(language === "zh" ? "、" : ", "))})</span>}</p>
-        <ul className="mt-1.5 flex flex-wrap gap-1.5">{load.courses.map((course) => <li key={course.courseId}><a href={`/course/${course.courseId}`} className="inline-flex items-baseline gap-1.5 rounded-lg border border-[#e3e0d8] bg-white px-2 py-1 text-xs hover:border-[#a34a39]"><span className="font-semibold text-[#273c38]">{course.courseId}</span>{course.credits !== null && <span className="text-[#646c68]">{t.credits(course.credits)}</span>}</a></li>)}</ul>
+        <p className="text-sm font-semibold text-[#1f1f1f]">{load.total > 0 ? t.load(load.courses.length, load.total) : t.loadCourses(load.courses.length)}{load.total > 0 && load.unknown.length > 0 && <span className="ml-1.5 text-xs font-normal text-[#595959]">({t.loadPartial.replace("{ids}", load.unknown.join(language === "zh" ? "、" : ", "))})</span>}</p>
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">{load.courses.map((course) => <li key={course.courseId}><a href={`/course/${course.courseId}`} className="inline-flex items-baseline gap-1.5 rounded-lg border border-[#e2e2e2] bg-white px-2 py-1 text-xs hover:border-[#c4122a]"><span className="font-semibold text-[#404040]">{course.courseId}</span>{course.credits !== null && <span className="text-[#595959]">{t.credits(course.credits)}</span>}</a></li>)}</ul>
       </section>}
-      {week === null && <div className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5"><p className="text-sm leading-6 text-[#48534f]">{t.empty}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/plan#import" className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white">{t.emptyImport}</Link><Link href="/plan" className="rounded-lg border border-[#536d64] bg-white px-3 py-2 text-xs font-semibold text-[#273c38]">{t.emptyButton}</Link></div></div>}
-      {week && changes.length > 0 && <section role="status" className="mt-5 rounded-2xl border border-[#ead8b5] bg-[#fff8e8] p-4 text-[#745424]">
+      {week === null && <div className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5"><p className="text-sm leading-6 text-[#595959]">{t.empty}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/plan#import" className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white">{t.emptyImport}</Link><Link href="/plan" className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040]">{t.emptyButton}</Link></div></div>}
+      {week && changes.length > 0 && <section role="status" className="mt-5 rounded-2xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-[#665000]">
         <h2 className="text-sm font-semibold">⚠ {t.changesTitle}</h2>
         <ul className="mt-2 space-y-2 text-xs leading-5">{changes.map((change) => <li key={change.sectionId}>
-          <p className="font-semibold text-[#5a4219]">{change.sectionId}</p>
+          <p className="font-semibold text-[#665000]">{change.sectionId}</p>
           <p><span className="font-medium">{t.changedWas}:</span> {describeMeetings(change.before, change.beforeUnscheduled)}</p>
           {change.after !== null ? <p><span className="font-medium">{t.changedNow}:</span> {describeMeetings(change.after, change.afterUnscheduled)}</p> : <p className="font-medium">{t.gone}</p>}
         </li>)}</ul>
-        <div className="mt-3 flex flex-wrap gap-2">{changes.some((change) => change.after) && <button type="button" onClick={updateWeek} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white">{t.update}</button>}<a href="https://app.testudo.umd.edu/" target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#d9c79f] bg-white px-3 py-2 text-xs font-semibold text-[#745424]">{t.testudo} ↗</a></div>
+        <div className="mt-3 flex flex-wrap gap-2">{changes.some((change) => change.after) && <button type="button" onClick={updateWeek} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white">{t.update}</button>}<a href="https://app.testudo.umd.edu/" target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#ecd67a] bg-white px-3 py-2 text-xs font-semibold text-[#665000]">{t.testudo} ↗</a></div>
       </section>}
-      {week && justUpdated && !changes.length && <p role="status" className="mt-5 rounded-xl bg-[#edf3ef] px-4 py-3 text-xs text-[#315c43]">✓ {t.updated}</p>}
-      {week && !live && <p role="status" className="mt-5 rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 text-xs leading-5 text-[#48534f]">{(termEnded(week.term, now) ? t.ended : startDate ? t.notStarted : t.notStartedUndated).replace("{term}", termName(week.term)).replace("{date}", startDate)}</p>}
+      {week && justUpdated && !changes.length && <p role="status" className="mt-5 rounded-xl bg-[#eeeeee] px-4 py-3 text-xs text-[#315c43]">✓ {t.updated}</p>}
+      {week && !live && <p role="status" className="mt-5 rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-3 text-xs leading-5 text-[#595959]">{(termEnded(week.term, now) ? t.ended : startDate ? t.notStarted : t.notStartedUndated).replace("{term}", termName(week.term)).replace("{date}", startDate)}</p>}
       {week && <>
-        {live && <section aria-label={t.today} className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.today} · {t.days[today]}</h2>
+        {live && <section aria-label={t.today} className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4">
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.today} · {t.days[today]}</h2>
           {current ? <p className="mt-2 text-sm font-semibold text-[#315c43]">{t.now}</p>
             : upcoming ? <p className="mt-2 text-sm font-semibold text-[#315c43]">{t.next} · {t.inMinutes.replace("{n}", String(upcoming.start - minuteNow))}</p>
-            : <p className="mt-2 text-sm text-[#5d6561]">{todays.length ? t.doneToday : t.freeToday}</p>}
+            : <p className="mt-2 text-sm text-[#595959]">{todays.length ? t.doneToday : t.freeToday}</p>}
           {todays.length > 0 && <ul className="mt-3 space-y-2">{todays.map((item) => {
             // A gap after this class that has not ended yet: rooms to sit in until the next one.
             const gap = todayGaps.find((candidate) => candidate.from === item && candidate.end > minuteNow);
@@ -229,17 +229,17 @@ export default function MyWeekPage() {
           })}</ul>}
         </section>}
         <section aria-label={t.week} className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.week}</h2>
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.week}</h2>
           <div className="mt-2 space-y-4">{shownDays.map((day) => { const list = classesOn(week, day); return <div key={day}>
-            <h3 className={`text-sm font-semibold ${live && day === today ? "text-[#a34a39]" : "text-[#24312d]"}`}>{t.days[day]}</h3>
-            {list.length ? <ul className="mt-1.5 space-y-2">{list.map((item) => <ClassRow key={item.sectionId + item.start} item={item} language={language} />)}</ul> : <p className="mt-1 text-xs text-[#646c68]">{t.noClasses}</p>}
+            <h3 className={`text-sm font-semibold ${live && day === today ? "text-[#c4122a]" : "text-[#1f1f1f]"}`}>{t.days[day]}</h3>
+            {list.length ? <ul className="mt-1.5 space-y-2">{list.map((item) => <ClassRow key={item.sectionId + item.start} item={item} language={language} />)}</ul> : <p className="mt-1 text-xs text-[#595959]">{t.noClasses}</p>}
           </div>; })}</div>
         </section>
-        {week.unscheduled.length > 0 && <div className="mt-4 text-xs text-[#5d6561]"><p>{t.unscheduled}</p><ul className="mt-1 space-y-1">{weekSections(week).filter((section) => section.unscheduled.length).map((section) => <li key={section.sectionId}>{section.sectionId}{section.courseTitle !== section.courseId ? ` · ${section.courseTitle}` : ""} · {describeMeetings([], section.unscheduled)}</li>)}</ul></div>}
+        {week.unscheduled.length > 0 && <div className="mt-4 text-xs text-[#595959]"><p>{t.unscheduled}</p><ul className="mt-1 space-y-1">{weekSections(week).filter((section) => section.unscheduled.length).map((section) => <li key={section.sectionId}>{section.sectionId}{section.courseTitle !== section.courseId ? ` · ${section.courseTitle}` : ""} · {describeMeetings([], section.unscheduled)}</li>)}</ul></div>}
         {!examsOver(week.term, now) && <div className="mt-5"><FinalExamsCard term={week.term} courses={examCoursesFromWeek(week)} language={language} /></div>}
-        <p className="mt-5 text-[11px] leading-5 text-[#646c68]">{t.note}</p>
+        <p className="mt-5 text-xs leading-5 text-[#595959]">{t.note}</p>
       </>}
-      <section className="mt-6 rounded-xl border border-[#e0ddd5] bg-white p-4"><h2 className="text-sm font-semibold">{t.installTitle}</h2><p className="mt-1 text-xs leading-5 text-[#5d6561]">{t.install}</p></section>
+      <section className="mt-6 rounded-xl border border-[#e2e2e2] bg-white p-4"><h2 className="text-sm font-semibold">{t.installTitle}</h2><p className="mt-1 text-xs leading-5 text-[#595959]">{t.install}</p></section>
     </div>
   </main>;
 }

@@ -56,6 +56,6 @@ export function SeasonNote({ season, term, language, compact = false }: { season
   if (!season) return null;
   const t = copy[language];
   const sentence = termSeason(term) === season ? t.now[season] : t.other[season];
-  if (compact) return <span title={sentence} className="ml-2 inline-block rounded-full border border-[#ead8b5] bg-[#fff8e8] px-2 py-0.5 align-middle text-[10px] font-semibold text-[#745424]">{t.badge[season]}</span>;
-  return <p className="mt-1 text-xs font-medium text-[#745424]">⏳ {sentence}</p>;
+  if (compact) return <span title={sentence} className="ml-2 inline-block rounded-full border border-[#ecd67a] bg-[#fff8d9] px-2 py-0.5 align-middle text-xs font-semibold text-[#665000]">{t.badge[season]}</span>;
+  return <p className="mt-1 text-xs font-medium text-[#665000]">⏳ {sentence}</p>;
 }

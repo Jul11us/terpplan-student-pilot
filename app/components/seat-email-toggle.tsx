@@ -72,21 +72,21 @@ export default function SeatEmailToggle({ language, defaultEmail, watchCount = 0
   if (!status) return null;
   // Watches with seat emails off never reach the student: say so where they turn emails on.
   const silent = status.configured && !status.enabled && watchCount > 0;
-  return <div className={`mt-3 rounded-xl border bg-white p-4 ${silent ? "border-[#e2b86b] ring-1 ring-[#e2b86b]/40" : "border-[#e3dfd6]"}`}>
-    {silent && <p role="alert" className="mb-3 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs font-semibold leading-5 text-[#745424]">⚠ {t.unwatched(watchCount)}</p>}
+  return <div className={`mt-3 rounded-xl border bg-white p-4 ${silent ? "border-[#d4a300] ring-1 ring-[#d4a300]/40" : "border-[#e2e2e2]"}`}>
+    {silent && <p role="alert" className="mb-3 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs font-semibold leading-5 text-[#665000]">⚠ {t.unwatched(watchCount)}</p>}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="text-sm font-semibold">{t.title}</p>
-        <p className="mt-1 text-xs leading-5 text-[#5d6561]">{!status.configured ? t.notConfigured : status.enabled ? t.on : t.off}</p>
+        <p className="mt-1 text-xs leading-5 text-[#595959]">{!status.configured ? t.notConfigured : status.enabled ? t.on : t.off}</p>
       </div>
-      {status.configured && status.enabled && <button onClick={() => void update(false)} disabled={busy} className="rounded-lg border border-[#dedbd3] px-3 py-2 text-xs font-medium text-[#8b5148] hover:bg-[#f7f5f0] disabled:opacity-50">{t.disable}</button>}
+      {status.configured && status.enabled && <button onClick={() => void update(false)} disabled={busy} className="rounded-lg border border-[#d4d4d4] px-3 py-2 text-xs font-medium text-[#c4122a] hover:bg-[#f5f5f5] disabled:opacity-50">{t.disable}</button>}
     </div>
     {status.configured && !status.enabled && <div className="mt-3">
-      <p className="rounded-lg bg-[#f6f4ef] px-3 py-2 text-xs leading-5 text-[#59635f]">{t.consent}</p>
-      <label className="mt-3 grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.confirmEmail}<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" /></label>
-      <button onClick={() => void update(true)} disabled={busy || !email.trim()} className="mt-3 rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t.enable}</button>
+      <p className="rounded-lg bg-[#f5f5f5] px-3 py-2 text-xs leading-5 text-[#595959]">{t.consent}</p>
+      <label className="mt-3 grid gap-1.5 text-xs font-medium text-[#595959]">{t.confirmEmail}<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm text-[#1f1f1f] outline-none focus:border-[#c4122a] focus:ring-2 focus:ring-[#c4122a]/30" /></label>
+      <button onClick={() => void update(true)} disabled={busy || !email.trim()} className="mt-3 rounded-lg bg-[#e21833] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{t.enable}</button>
     </div>}
-    {status.configured && <p className="mt-3 text-[11px] leading-5 text-[#646c68]">{t.lag}</p>}
-    {error && <p role="alert" className="mt-2 text-xs text-[#8c352c]">{error}</p>}
+    {status.configured && <p className="mt-3 text-xs leading-5 text-[#595959]">{t.lag}</p>}
+    {error && <p role="alert" className="mt-2 text-xs text-[#a50f22]">{error}</p>}
   </div>;
 }

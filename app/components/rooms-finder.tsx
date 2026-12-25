@@ -180,17 +180,17 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
   };
-  const control = "rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30";
-  const segment = (active: boolean) => `rounded-md px-3 py-1.5 text-xs font-semibold ${active ? "bg-[#273c38] text-white" : "text-[#48534f] hover:bg-white"}`;
+  const control = "rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm outline-none focus:border-[#c4122a] focus:ring-2 focus:ring-[#c4122a]/30";
+  const segment = (active: boolean) => `rounded-md px-3 py-1.5 text-xs font-semibold ${active ? "bg-[#1f1f1f] text-white" : "text-[#595959] hover:bg-white"}`;
 
   return <main lang={language} className="tool-page rooms-finder">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="rooms" />
-    <div className="mx-auto max-w-5xl px-5 pb-16 pt-7 sm:px-8 sm:pt-10">
+    <div className="mx-auto max-w-[76rem] px-5 pb-16 pt-7 sm:px-8 sm:pt-10">
       <ToolHeading icon="pin" label={t.eyebrow(formatTermName(term, language))} title={t.title} action={["/week", language === "zh" ? "我的一周" : "My week"]}>{t.intro}</ToolHeading>
 
-      <section className="mt-6 space-y-3 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:mt-8 sm:p-5">
+      <section className="mt-6 space-y-3 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4 sm:mt-8 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="radiogroup" className="inline-flex rounded-lg bg-[#efece6] p-1">
+          <div role="radiogroup" className="inline-flex rounded-lg bg-[#eeeeee] p-1">
             <button type="button" role="radio" aria-checked={mode === "now"} onClick={() => setMode("now")} className={segment(mode === "now")}>{t.now}{clock && mode === "now" ? ` · ${clockLabel(clock.minute, language)}` : ""}</button>
             <button type="button" role="radio" aria-checked={mode === "pick"} onClick={() => setMode("pick")} className={segment(mode === "pick")}>{t.pick}</button>
           </div>
@@ -201,66 +201,66 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
         </div>
         <div className="room-filters flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
           <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setBuildingsShown(BUILDINGS_SHOWN); }} aria-label={t.search} placeholder={t.search} className={`${control} w-full md:w-auto md:min-w-0 md:flex-1`} />
-          <label className="flex shrink-0 items-center gap-2 text-xs text-[#5d6561]">{t.minFree}<select value={minFree} onChange={(event) => setMinFree(Number(event.target.value))} className={control}>{t.minFreeOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <button type="button" onClick={locate} disabled={locating} aria-pressed={Boolean(position)} className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60 ${position ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#536d64] bg-white text-[#273c38] hover:bg-[#edf3ef]"}`}>📍 {locating ? t.locating : position ? t.nearOn : <><span className="sm:hidden">{t.nearShort}</span><span className="hidden sm:inline">{t.near}</span></>}</button>
+          <label className="flex shrink-0 items-center gap-2 text-xs text-[#595959]">{t.minFree}<select value={minFree} onChange={(event) => setMinFree(Number(event.target.value))} className={control}>{t.minFreeOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <button type="button" onClick={locate} disabled={locating} aria-pressed={Boolean(position)} className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60 ${position ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#8c8c8c] bg-white text-[#404040] hover:bg-[#eeeeee]"}`}>📍 {locating ? t.locating : position ? t.nearOn : <><span className="sm:hidden">{t.nearShort}</span><span className="hidden sm:inline">{t.near}</span></>}</button>
         </div>
-        {(query || minFree !== 30) && <button type="button" className="text-sm font-semibold text-[#a4312d]" onClick={() => {
+        {(query || minFree !== 30) && <button type="button" className="text-sm font-semibold text-[#c4122a]" onClick={() => {
           setQuery(""); setMinFree(30); setBuildingsShown(BUILDINGS_SHOWN);
         }}>{language === "zh" ? "清除楼名并恢复 30 分钟" : "Clear building and reset to 30 minutes"}</button>}
-        {locationFailed && <p role="alert" className="text-xs text-[#8c352c]">{t.locationFailed}</p>}
+        {locationFailed && <p role="alert" className="text-xs text-[#a50f22]">{t.locationFailed}</p>}
       </section>
 
-      {clock && !(myWeek && roomsForWeekTerm(myWeek.term, term)) && <p className="mt-4 rounded-2xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 text-xs leading-5 text-[#315c43]">{t.importHint} <Link href="/plan#import" className="whitespace-nowrap py-[5px] font-semibold text-[#a34a39] hover:underline">{t.importLink} →</Link></p>}
+      {clock && !(myWeek && roomsForWeekTerm(myWeek.term, term)) && <p className="mt-4 rounded-2xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 text-xs leading-5 text-[#404040]">{t.importHint} <Link href="/plan#import" className="whitespace-nowrap py-[5px] font-semibold text-[#c4122a] hover:underline">{t.importLink} →</Link></p>}
 
-      {nextGap && <section aria-label={t.gapTitle} className="mt-4 rounded-2xl border border-[#cddbd1] bg-[#edf3ef] p-4">
-        <h2 className="text-sm font-semibold text-[#273c38]">{t.gapTitle}</h2>
+      {nextGap && <section aria-label={t.gapTitle} className="mt-4 rounded-2xl border border-[#d4d4d4] bg-[#eeeeee] p-4">
+        <h2 className="text-sm font-semibold text-[#404040]">{t.gapTitle}</h2>
         <p className="mt-1 text-xs text-[#315c43]">{t.gapLine(nextGap.gap.from.courseId, nextGap.gap.to.courseId, clockLabel(nextGap.gap.start, language), clockLabel(nextGap.gap.end, language), nextGap.gap.end - nextGap.gap.start)}</p>
-        {nextGap.rooms.length ? <ul className="mt-2 grid gap-2 sm:grid-cols-3">{nextGap.rooms.map((item) => <li key={item.room.building + item.room.room} className="rounded-xl border border-[#cddbd1] bg-white px-3 py-2">
-          <p className="flex items-baseline justify-between gap-2"><span className="font-semibold">{item.room.building} {item.room.room}</span><span className="text-[11px] text-[#646c68]">{t.seats(item.room.size)}</span></p>
+        {nextGap.rooms.length ? <ul className="mt-2 grid gap-2 sm:grid-cols-3">{nextGap.rooms.map((item) => <li key={item.room.building + item.room.room} className="rounded-xl border border-[#d4d4d4] bg-white px-3 py-2">
+          <p className="flex items-baseline justify-between gap-2"><span className="font-semibold">{item.room.building} {item.room.room}</span><span className="text-xs text-[#595959]">{t.seats(item.room.size)}</span></p>
           <p className="mt-0.5 text-xs text-[#315c43]">{t.gapRoom(item.sit, item.walkIn, item.walkOut)}</p>
-          {item.room.liveId === null && <p className="mt-0.5 text-[11px] text-[#646c68]">{t.department}</p>}
-        </li>)}</ul> : <p className="mt-2 text-xs text-[#646c68]">{t.gapNone}</p>}
+          {item.room.liveId === null && <p className="mt-0.5 text-xs text-[#595959]">{t.department}</p>}
+        </li>)}</ul> : <p className="mt-2 text-xs text-[#595959]">{t.gapNone}</p>}
       </section>}
 
-      {notes.map((note) => <p key={note} className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-2.5 text-xs leading-5 text-[#745424]">{note}</p>)}
+      {notes.map((note) => <p key={note} className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-2.5 text-xs leading-5 text-[#665000]">{note}</p>)}
 
-      {!clock ? <p className="mt-6 text-sm text-[#646c68]">…</p> : <>
-        <p className="mt-5 text-xs text-[#646c68]" aria-live="polite">{t.summary(freeRooms, list.length)} {t.at(`${mode === "pick" ? t.days[pickDay] + " " : ""}${clockLabel(minute, language)}`)}</p>
-        {bookings && live?.syncedAt ? <p className="mt-1 text-[11px] text-[#315c43]">{t.live(bookings.size, t.liveAgo(Math.max(0, Math.round((nowMs - Date.parse(live.syncedAt)) / 60_000))))}</p>
-          : mode === "pick" && <p className="mt-1 text-[11px] text-[#646c68]">{t.pickNote}</p>}
-        {nearClass && <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-[#273c38]"><span className="font-semibold">📍 {t.nearClass(nearClass, clockLabel(nearClass.when === "after" ? nearClass.at.end : nearClass.at.start, language))}</span><button type="button" onClick={() => setNearClassOff(true)} className="text-[11px] font-medium text-[#a34a39] hover:underline">{t.nearClassOff}</button></p>}
-        {list.some((entry) => entry.free.some((item) => item.room.rare || item.room.liveId === null)) && <p className="mt-1 text-[11px] text-[#646c68]">🔒 {t.lockLegend}</p>}
+      {!clock ? <p className="mt-6 text-sm text-[#595959]">…</p> : <>
+        <p className="mt-5 text-xs text-[#595959]" aria-live="polite">{t.summary(freeRooms, list.length)} {t.at(`${mode === "pick" ? t.days[pickDay] + " " : ""}${clockLabel(minute, language)}`)}</p>
+        {bookings && live?.syncedAt ? <p className="mt-1 text-xs text-[#315c43]">{t.live(bookings.size, t.liveAgo(Math.max(0, Math.round((nowMs - Date.parse(live.syncedAt)) / 60_000))))}</p>
+          : mode === "pick" && <p className="mt-1 text-xs text-[#595959]">{t.pickNote}</p>}
+        {nearClass && <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-[#404040]"><span className="font-semibold">📍 {t.nearClass(nearClass, clockLabel(nearClass.when === "after" ? nearClass.at.end : nearClass.at.start, language))}</span><button type="button" onClick={() => setNearClassOff(true)} className="text-xs font-medium text-[#c4122a] hover:underline">{t.nearClassOff}</button></p>}
+        {list.some((entry) => entry.free.some((item) => item.room.rare || item.room.liveId === null)) && <p className="mt-1 text-xs text-[#595959]">🔒 {t.lockLegend}</p>}
         {list.length ? <ul className="mt-3 space-y-3">{list.slice(0, buildingsShown).map((entry) => {
           const building = buildings[entry.code]!;
           const open = expanded.includes(entry.code);
           const shown = open ? entry.free : entry.free.slice(0, ROOMS_SHOWN);
-          return <li key={entry.code} className="rounded-2xl border border-[#e3e0d8] bg-white p-4">
+          return <li key={entry.code} className="rounded-2xl border border-[#e2e2e2] bg-white p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h2 className="font-semibold">{building.name} <span className="font-normal text-[#646c68]">({entry.code})</span></h2>
-              <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#646c68]">
-                {entry.distance !== null && <span className="font-semibold text-[#273c38]">{t.walk(walkMinutesFrom(entry.distance))}</span>}
+              <h2 className="font-semibold">{building.name} <span className="font-normal text-[#595959]">({entry.code})</span></h2>
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#595959]">
+                {entry.distance !== null && <span className="font-semibold text-[#404040]">{t.walk(walkMinutesFrom(entry.distance))}</span>}
                 <span>{t.counts(entry.free.length, entry.busy)}</span>
-                <a href={mapsUrl(building)} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center font-medium text-[#a34a39] hover:underline">{t.map} ↗</a>
+                <a href={mapsUrl(building)} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center font-medium text-[#c4122a] hover:underline">{t.map} ↗</a>
               </p>
             </div>
             {/* One line per room on phones; on wider screens a grid of two-line cells. 🔒 marks rooms that may be locked. */}
-            <ul className="mt-2 divide-y divide-[#f0ede6] sm:grid sm:grid-cols-2 sm:gap-2 sm:divide-y-0 lg:grid-cols-3">{shown.map((item) => {
+            <ul className="mt-2 divide-y divide-[#eeeeee] sm:grid sm:grid-cols-2 sm:gap-2 sm:divide-y-0 lg:grid-cols-3">{shown.map((item) => {
               const lock = item.room.rare ? t.rare : item.room.liveId === null ? t.department : null;
               const long = item.until === null || item.until - minute >= 60;
-              return <li key={item.room.room} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 sm:flex-col sm:items-start sm:justify-start sm:rounded-lg sm:bg-[#f7f6f2] sm:px-3">
-                <span className="flex items-baseline gap-1.5"><span className="font-semibold tabular-nums">{entry.code} {item.room.room}</span><span className="text-[11px] text-[#646c68]">{t.seats(item.room.size)}</span>{lock && <span role="img" aria-label={lock} title={lock} className={`text-[11px] ${item.room.rare ? "text-[#8a5a17]" : ""}`}>🔒</span>}</span>
-                <span className={`text-xs ${long ? "font-medium text-[#315c43]" : "text-[#646c68]"}`}>{status(item)}</span>
+              return <li key={item.room.room} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 sm:flex-col sm:items-start sm:justify-start sm:rounded-lg sm:bg-[#f5f5f5] sm:px-3">
+                <span className="flex items-baseline gap-1.5"><span className="font-semibold tabular-nums">{entry.code} {item.room.room}</span><span className="text-xs text-[#595959]">{t.seats(item.room.size)}</span>{lock && <span role="img" aria-label={lock} title={lock} className={`text-xs ${item.room.rare ? "text-[#7d5c00]" : ""}`}>🔒</span>}</span>
+                <span className={`text-xs ${long ? "font-medium text-[#315c43]" : "text-[#595959]"}`}>{status(item)}</span>
               </li>;
             })}</ul>
-            {entry.free.length > ROOMS_SHOWN && <button type="button" onClick={() => setExpanded((current) => open ? current.filter((code) => code !== entry.code) : [...current, entry.code])} className="mt-2 min-h-6 text-xs font-semibold text-[#273c38] hover:underline">{open ? t.fewerRooms : t.showRooms(entry.free.length)}</button>}
+            {entry.free.length > ROOMS_SHOWN && <button type="button" onClick={() => setExpanded((current) => open ? current.filter((code) => code !== entry.code) : [...current, entry.code])} className="mt-2 min-h-6 text-xs font-semibold text-[#404040] hover:underline">{open ? t.fewerRooms : t.showRooms(entry.free.length)}</button>}
           </li>;
-        })}</ul> : <p className="mt-4 rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 text-sm text-[#5d6561]">{t.none}</p>}
-        {list.length > buildingsShown && <button type="button" onClick={() => setBuildingsShown((value) => value + BUILDINGS_SHOWN)} className="mt-4 rounded-lg border border-[#d9d6ce] bg-white px-4 py-2 text-sm font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.moreBuildings}</button>}
+        })}</ul> : <p className="mt-4 rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-3 text-sm text-[#595959]">{t.none}</p>}
+        {list.length > buildingsShown && <button type="button" onClick={() => setBuildingsShown((value) => value + BUILDINGS_SHOWN)} className="mt-4 rounded-lg border border-[#d4d4d4] bg-white px-4 py-2 text-sm font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.moreBuildings}</button>}
       </>}
 
-      <details className="mt-8 max-w-2xl rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 text-sm">
-        <summary className="cursor-pointer py-0.5 font-semibold text-[#273c38]">{t.how}</summary>
-        <p className="mt-2 text-xs leading-5 text-[#5d6561]">{t.howBody} {t.updated(builtAt)}</p>
+      <details className="mt-8 max-w-2xl rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-3 text-sm">
+        <summary className="cursor-pointer py-0.5 font-semibold text-[#404040]">{t.how}</summary>
+        <p className="mt-2 text-xs leading-5 text-[#595959]">{t.howBody} {t.updated(builtAt)}</p>
       </details>
     </div>
   </main>;

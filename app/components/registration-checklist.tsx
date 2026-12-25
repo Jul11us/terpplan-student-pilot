@@ -96,31 +96,31 @@ export default function RegistrationChecklist({ option, others, missingCourseIds
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveKey, termName]);
   const openRegistrationDay = () => { window.open("/register", "_blank", "noopener"); };
-  const chip = (key: string, text: string) => <button type="button" onClick={() => void write(key, text)} title={t.copy} className="rounded-md border border-[#dedbd3] bg-[#fbfaf8] px-2 py-1 font-mono text-xs font-semibold text-[#24312d] hover:bg-white">{copied === key ? `✓ ${t.copied}` : text}</button>;
+  const chip = (key: string, text: string) => <button type="button" onClick={() => void write(key, text)} title={t.copy} className="rounded-md border border-[#d4d4d4] bg-[#fafafa] px-2 py-1 font-mono text-xs font-semibold text-[#1f1f1f] hover:bg-white">{copied === key ? `✓ ${t.copied}` : text}</button>;
 
-  return <section className="mt-6 rounded-xl border border-[#cddbd1] bg-[#f4f8f5] p-4 sm:p-5">
+  return <section className="mt-6 rounded-xl border border-[#d4d4d4] bg-[#f5f5f5] p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h4 className="font-semibold">{t.title}</h4><p className="mt-1 text-xs leading-5 text-[#59635f]">{t.intro}</p></div>
-      <button type="button" onClick={() => void write("all", allText)} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
+      <div><h4 className="font-semibold">{t.title}</h4><p className="mt-1 text-xs leading-5 text-[#595959]">{t.intro}</p></div>
+      <button type="button" onClick={() => void write("all", allText)} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
     </div>
-    {missingCourseIds.length > 0 && <p role="alert" className="mt-3 rounded-lg border border-[#e7c6bf] bg-[#fff0ec] px-3 py-2 text-xs font-medium text-[#8c352c]">{t.missing} {missingCourseIds.join(", ")}</p>}
-    <div className="mt-3 overflow-hidden rounded-lg border border-[#dfe7e1] bg-white">
-      <div className="grid grid-cols-[1fr_auto_auto] gap-3 border-b border-[#eef2ef] px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#646c68]"><span /><span>{t.course}</span><span>{t.section}</span></div>
-      {option.selectedSections.map((section) => <div key={section.section_id} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-[#eef2ef] px-3 py-2 last:border-b-0">
-        <span className="min-w-0 text-xs leading-5 text-[#59635f]">{section.course_title}{isFull(section) && <span className="ml-2 rounded-full bg-[#f5e9e5] px-1.5 py-0.5 text-[10px] font-semibold text-[#8f4538]">{t.full}</span>}<FillRiskNote risk={risks[section.course_id]} language={language} compact /></span>
+    {missingCourseIds.length > 0 && <p role="alert" className="mt-3 rounded-lg border border-[#f0bcc4] bg-[#fdeef0] px-3 py-2 text-xs font-medium text-[#a50f22]">{t.missing} {missingCourseIds.join(", ")}</p>}
+    <div className="mt-3 overflow-hidden rounded-lg border border-[#e2e2e2] bg-white">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-3 border-b border-[#eeeeee] px-3 py-2 text-xs font-semibold tracking-wide text-[#595959]"><span /><span>{t.course}</span><span>{t.section}</span></div>
+      {option.selectedSections.map((section) => <div key={section.section_id} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-[#eeeeee] px-3 py-2 last:border-b-0">
+        <span className="min-w-0 text-xs leading-5 text-[#595959]">{section.course_title}{isFull(section) && <span className="ml-2 rounded-full bg-[#fdeef0] px-1.5 py-0.5 text-xs font-semibold text-[#c4122a]">{t.full}</span>}<FillRiskNote risk={risks[section.course_id]} language={language} compact /></span>
         {chip(`${section.section_id}:course`, section.course_id)}
         {chip(`${section.section_id}:section`, sectionNumber(section))}
       </div>)}
     </div>
-    {backups.length > 0 && <div className="mt-3"><p className="text-xs font-medium text-[#48534f]">{t.backups}</p><div className="mt-1.5 flex flex-wrap gap-2">{backups.map((section) => <span key={section.section_id}>{chip(`${section.section_id}:backup`, `${section.course_id} ${sectionNumber(section)}`)}</span>)}</div></div>}
-    <p className="mt-4 text-xs font-medium text-[#48534f]">{t.before}</p>
-    <ul className="mt-1.5 space-y-1 text-xs leading-5 text-[#59635f]">{t.tips.map(([text, link, label]) => <li key={link}>• {text} <a href={LINKS[link]} target="_blank" rel="noreferrer" className="font-medium text-[#a34a39] underline underline-offset-2">{label} ↗</a></li>)}</ul>
+    {backups.length > 0 && <div className="mt-3"><p className="text-xs font-medium text-[#595959]">{t.backups}</p><div className="mt-1.5 flex flex-wrap gap-2">{backups.map((section) => <span key={section.section_id}>{chip(`${section.section_id}:backup`, `${section.course_id} ${sectionNumber(section)}`)}</span>)}</div></div>}
+    <p className="mt-4 text-xs font-medium text-[#595959]">{t.before}</p>
+    <ul className="mt-1.5 space-y-1 text-xs leading-5 text-[#595959]">{t.tips.map(([text, link, label]) => <li key={link}>• {text} <a href={LINKS[link]} target="_blank" rel="noreferrer" className="font-medium text-[#c4122a] underline underline-offset-2">{label} ↗</a></li>)}</ul>
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <button type="button" onClick={openRegistrationDay} disabled={saveFailed} className="rounded-lg border border-[#536d64] bg-white px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef] disabled:opacity-60">{t.dayButton} ↗</button>
-      <p className="min-w-0 flex-1 basis-56 text-[11px] leading-5 text-[#646c68]">{t.dayHint}</p>
+      <button type="button" onClick={openRegistrationDay} disabled={saveFailed} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-60">{t.dayButton} ↗</button>
+      <p className="min-w-0 flex-1 basis-56 text-xs leading-5 text-[#595959]">{t.dayHint}</p>
     </div>
-    <p className="mt-3 text-[11px] leading-5 text-[#646c68]">{t.confirm}</p>
-    {saveFailed && <p role="alert" className="mt-2 text-xs leading-5 text-[#745424]">{t.saveFailed} <button type="button" onClick={saveSchedule} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
-    {failed && <p role="alert" className="mt-2 text-xs text-[#8c352c]">{t.copyFailed}</p>}
+    <p className="mt-3 text-xs leading-5 text-[#595959]">{t.confirm}</p>
+    {saveFailed && <p role="alert" className="mt-2 text-xs leading-5 text-[#665000]">{t.saveFailed} <button type="button" onClick={saveSchedule} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
+    {failed && <p role="alert" className="mt-2 text-xs text-[#a50f22]">{t.copyFailed}</p>}
   </section>;
 }

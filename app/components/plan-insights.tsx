@@ -28,9 +28,9 @@ const copy = {
 const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 const hours = (minutes: number) => String(Math.round(minutes / 6) / 10);
 
-const LEVEL_COLOR = { under: "#9aa59f", ok: "#536d64", caution: "#c08a2e", over: "#a34a39" } as const;
+const LEVEL_COLOR = { under: "#d4a300", ok: "#8c8c8c", caution: "#d4a300", over: "#c4122a" } as const;
 // The level label is small text, so it uses darker shades of the bar colours (4.5:1 or more on white).
-const LEVEL_TEXT = { under: "#5d6561", ok: "#315c43", caution: "#80530f", over: "#a34a39" } as const;
+const LEVEL_TEXT = { under: "#595959", ok: "#315c43", caution: "#7d5c00", over: "#c4122a" } as const;
 
 export function CreditMeter({ meter, language }: { meter: CreditMeterData; language: Language }) {
   const t = copy[language];
@@ -39,21 +39,21 @@ export function CreditMeter({ meter, language }: { meter: CreditMeterData; langu
   const amount = meter.min === meter.max ? String(meter.min) : `${meter.min}–${meter.max}`;
   const markLabel = (kind: (typeof meter.marks)[number]["kind"], value: number) =>
     kind === "fullTime" ? t.markFullTime : fill(kind === "max" ? t.markMax : t.markBeforeClasses, { n: value });
-  return <div className="mt-6 rounded-xl border border-[#e3e0d8] bg-white px-4 pb-3 pt-3">
+  return <div className="mt-6 rounded-xl border border-[#e2e2e2] bg-white px-4 pb-3 pt-3">
     <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-      <span className="font-semibold text-[#273c38]">{t.credits}</span>
+      <span className="font-semibold text-[#404040]">{t.credits}</span>
       <span className="font-medium" style={{ color: LEVEL_TEXT[meter.level] }}>{t.level[meter.level]}</span>
     </div>
-    <div role="meter" aria-label={t.credits} aria-valuemin={0} aria-valuemax={meter.scaleMax} aria-valuenow={meter.min} aria-valuetext={`${amount} · ${t.level[meter.level]}`} className="relative mt-2 h-3 rounded-full bg-[#eeece6]">
+    <div role="meter" aria-label={t.credits} aria-valuemin={0} aria-valuemax={meter.scaleMax} aria-valuenow={meter.min} aria-valuetext={`${amount} · ${t.level[meter.level]}`} className="relative mt-2 h-3 rounded-full bg-[#eeeeee]">
       <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300" style={{ width: percent(meter.min), backgroundColor: color }} />
       {meter.max > meter.min && <div className="absolute inset-y-0 rounded-r-full opacity-35" style={{ left: percent(meter.min), width: `calc(${percent(meter.max)} - ${percent(meter.min)})`, backgroundColor: color }} />}
-      {meter.marks.map((mark) => <span key={mark.kind} aria-hidden="true" className="absolute -inset-y-1 w-px bg-[#48534f]" style={{ left: percent(mark.value) }} />)}
+      {meter.marks.map((mark) => <span key={mark.kind} aria-hidden="true" className="absolute -inset-y-1 w-px bg-[#595959]" style={{ left: percent(mark.value) }} />)}
     </div>
     {/* Labels alternate above/below would crowd on a phone, so they sit in one row as a legend under the bar. */}
-    <div aria-hidden="true" className="relative mt-1 h-4 text-[10px] text-[#646c68]">
+    <div aria-hidden="true" className="relative mt-1 h-4 text-xs text-[#595959]">
       {meter.marks.map((mark) => <span key={mark.kind} className="absolute whitespace-nowrap" style={{ left: percent(mark.value), transform: mark.kind === "max" ? "translateX(-100%)" : "translateX(-50%)" }}>{mark.kind === "fullTime" ? "12" : mark.value}</span>)}
     </div>
-    <p className="text-[10px] leading-4 text-[#646c68]">{meter.marks.map((mark) => markLabel(mark.kind, mark.value)).join(" · ")}</p>
+    <p className="text-xs leading-4 text-[#595959]">{meter.marks.map((mark) => markLabel(mark.kind, mark.value)).join(" · ")}</p>
   </div>;
 }
 
@@ -67,33 +67,33 @@ export function WeekLoadChart({ sections, language }: { sections: ScheduledSecti
   const gpa = historicalGpaSummary(sections);
   // Side by side with the grades card when there is one; otherwise the chart uses the full width.
   return <div className={`mb-3 grid gap-3 ${gpa ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : ""}`}>
-    <div className="rounded-xl border border-[#e3e0d8] bg-white p-3 sm:p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h5 className="text-xs font-semibold text-[#273c38]">{t.weekLoad}</h5><span className="text-[11px] text-[#646c68]">{fill(t.total, { h: hours(load.totalClassMinutes) })}</span></div>
-      <ul className="mt-3 space-y-1.5">{load.days.map((day) => <li key={day.day} className="grid grid-cols-[2.5rem_minmax(0,1fr)_7.5rem] items-center gap-2 text-[11px]">
-        <span className={day.day === load.busiest ? "font-semibold text-[#273c38]" : "text-[#59635f]"}>{label(day.day)}</span>
-        <span className="flex h-2.5 overflow-hidden rounded-full bg-[#f2f0eb]" aria-hidden="true">
-          <span className="h-full bg-[#536d64]" style={{ width: `${(day.classMinutes / scale) * 100}%` }} />
+    <div className="rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h5 className="text-xs font-semibold text-[#404040]">{t.weekLoad}</h5><span className="text-xs text-[#595959]">{fill(t.total, { h: hours(load.totalClassMinutes) })}</span></div>
+      <ul className="mt-3 space-y-1.5">{load.days.map((day) => <li key={day.day} className="grid grid-cols-[2.5rem_minmax(0,1fr)_7.5rem] items-center gap-2 text-xs">
+        <span className={day.day === load.busiest ? "font-semibold text-[#404040]" : "text-[#595959]"}>{label(day.day)}</span>
+        <span className="flex h-2.5 overflow-hidden rounded-full bg-[#eeeeee]" aria-hidden="true">
+          <span className="h-full bg-[#8c8c8c]" style={{ width: `${(day.classMinutes / scale) * 100}%` }} />
           <span className="h-full bg-[repeating-linear-gradient(45deg,#cfd8d3_0,#cfd8d3_3px,transparent_3px,transparent_6px)]" style={{ width: `${(day.gapMinutes / scale) * 100}%` }} />
         </span>
-        <span className="text-right tabular-nums text-[#59635f]">{day.classMinutes ? `${hours(day.classMinutes)} ${t.hours}${day.gapMinutes ? ` · ${t.gap} ${hours(day.gapMinutes)} ${t.hours}` : ""}` : t.noClasses}</span>
+        <span className="text-right tabular-nums text-[#595959]">{day.classMinutes ? `${hours(day.classMinutes)} ${t.hours}${day.gapMinutes ? ` · ${t.gap} ${hours(day.gapMinutes)} ${t.hours}` : ""}` : t.noClasses}</span>
       </li>)}</ul>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#646c68]">
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#595959]">
         {load.busiest && <span>{fill(t.busiest, { day: label(load.busiest) })}</span>}
-        <span className="inline-flex items-center gap-1"><i className="h-2 w-3 rounded-sm bg-[#536d64]" />{language === "zh" ? "上课" : "In class"}</span>
+        <span className="inline-flex items-center gap-1"><i className="h-2 w-3 rounded-sm bg-[#8c8c8c]" />{language === "zh" ? "上课" : "In class"}</span>
         <span className="inline-flex items-center gap-1"><i className="h-2 w-3 rounded-sm bg-[repeating-linear-gradient(45deg,#cfd8d3_0,#cfd8d3_3px,transparent_3px,transparent_6px)]" />{language === "zh" ? "课间空档" : "Gap between classes"}</span>
       </p>
-      <p className="mt-1 text-[10px] leading-4 text-[#646c68]">{t.weekNote}</p>
+      <p className="mt-1 text-xs leading-4 text-[#595959]">{t.weekNote}</p>
     </div>
-    {gpa && <div className="rounded-xl border border-[#e3e0d8] bg-white p-3 sm:p-4">
-      <h5 className="text-xs font-semibold text-[#273c38]">{t.gpa}</h5>
-      <p className="mt-2 font-serif text-2xl tabular-nums text-[#273c38]">{gpa.average.toFixed(2)}</p>
-      <div className="relative mt-2 h-2 rounded-full bg-[#f2f0eb]" aria-hidden="true">
-        <span className="absolute inset-y-0 rounded-full bg-[#b9c5be]" style={{ left: `${(gpa.low / 4) * 100}%`, width: `${Math.max(1, ((gpa.high - gpa.low) / 4) * 100)}%` }} />
-        <span className="absolute -inset-y-0.5 w-1 -translate-x-1/2 rounded-full bg-[#273c38]" style={{ left: `${(gpa.average / 4) * 100}%` }} />
+    {gpa && <div className="rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
+      <h5 className="text-xs font-semibold text-[#404040]">{t.gpa}</h5>
+      <p className="mt-2 font-serif text-2xl tabular-nums text-[#404040]">{gpa.average.toFixed(2)}</p>
+      <div className="relative mt-2 h-2 rounded-full bg-[#eeeeee]" aria-hidden="true">
+        <span className="absolute inset-y-0 rounded-full bg-[#b3b3b3]" style={{ left: `${(gpa.low / 4) * 100}%`, width: `${Math.max(1, ((gpa.high - gpa.low) / 4) * 100)}%` }} />
+        <span className="absolute -inset-y-0.5 w-1 -translate-x-1/2 rounded-full bg-[#1f1f1f]" style={{ left: `${(gpa.average / 4) * 100}%` }} />
       </div>
-      <div className="mt-0.5 flex justify-between text-[10px] text-[#646c68]" aria-hidden="true"><span>0</span><span>2.0</span><span>4.0</span></div>
-      <p className="mt-2 text-[11px] leading-5 text-[#59635f]">{fill(t.gpaAverage, { gpa: gpa.average.toFixed(2) })} · {fill(t.gpaRange, { low: gpa.low.toFixed(2), high: gpa.high.toFixed(2) })} · {fill(t.gpaCoverage, { k: gpa.known, n: gpa.total })}</p>
-      <p className="mt-1 text-[10px] leading-4 text-[#646c68]">{t.gpaNote}</p>
+      <div className="mt-0.5 flex justify-between text-xs text-[#595959]" aria-hidden="true"><span>0</span><span>2.0</span><span>4.0</span></div>
+      <p className="mt-2 text-xs leading-5 text-[#595959]">{fill(t.gpaAverage, { gpa: gpa.average.toFixed(2) })} · {fill(t.gpaRange, { low: gpa.low.toFixed(2), high: gpa.high.toFixed(2) })} · {fill(t.gpaCoverage, { k: gpa.known, n: gpa.total })}</p>
+      <p className="mt-1 text-xs leading-4 text-[#595959]">{t.gpaNote}</p>
     </div>}
   </div>;
 }

@@ -51,10 +51,10 @@ export function SiteSearch({ language, slash = true }: { language: Language; sla
     return () => window.removeEventListener("keydown", onKey);
   }, [slash]);
   return <>
-    <button type="button" onClick={() => setOpen(true)} aria-label={t.open} aria-haspopup="dialog" className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#dcd9d0] px-2.5 text-xs font-medium text-[#48534f] hover:bg-white">
+    <button type="button" onClick={() => setOpen(true)} aria-label={t.open} aria-haspopup="dialog" className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d4d4d4] px-2.5 text-xs font-medium text-[#595959] hover:bg-white">
       <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>
       <span className="hidden sm:inline">{t.button}</span>
-      {slash && <kbd aria-hidden="true" className="hidden rounded border border-[#dcd9d0] bg-white px-1 font-sans text-[10px] text-[#646c68] lg:inline">/</kbd>}
+      {slash && <kbd aria-hidden="true" className="hidden rounded border border-[#d4d4d4] bg-white px-1 font-sans text-xs text-[#595959] lg:inline">/</kbd>}
     </button>
     {open && <SearchDialog language={language} onClose={() => setOpen(false)} />}
   </>;
@@ -106,34 +106,34 @@ function SearchDialog({ language, onClose }: { language: Language; onClose: () =
   const groups = (["saved", "courses", "instructors"] as const).map((group) => ({ group, list: items.map((item, index) => ({ item, index })).filter(({ item }) => item.group === group) })).filter(({ list }) => list.length);
 
   return <dialog ref={dialogRef} onClose={onClose} onClick={(event) => { if (event.target === dialogRef.current) onClose(); }} aria-label={t.open}
-    className="m-0 mx-auto mt-[8vh] w-[min(36rem,calc(100vw-1.5rem))] max-w-none rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-0 text-[#202728] shadow-xl backdrop:bg-[#202728]/40">
-    <div className="flex items-center gap-2 border-b border-[#e7e4dc] px-4 py-3">
-      <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[#646c68]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>
+    className="m-0 mx-auto mt-[8vh] w-[min(36rem,calc(100vw-1.5rem))] max-w-none rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-0 text-[#1f1f1f] shadow-xl backdrop:bg-[#1f1f1f]/40">
+    <div className="flex items-center gap-2 border-b border-[#e2e2e2] px-4 py-3">
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[#595959]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>
       <input autoFocus value={text} onChange={(event) => { setText(event.target.value); setActive(0); }} onKeyDown={onKeyDown} placeholder={t.placeholder} maxLength={60} autoComplete="off" spellCheck={false}
         role="combobox" aria-label={t.open} aria-expanded={items.length > 0} aria-controls="site-search-results" aria-activedescendant={items.length ? "site-search-" + chosen : undefined}
-        className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none placeholder:text-[#8a908c] sm:text-sm" />
-      <button type="button" onClick={onClose} aria-label={t.close} className="shrink-0 rounded-lg border border-[#dcd9d0] px-2 py-0.5 text-xs text-[#5d6561] hover:bg-white">✕</button>
+        className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none placeholder:text-[#8c8c8c] sm:text-sm" />
+      <button type="button" onClick={onClose} aria-label={t.close} className="shrink-0 rounded-lg border border-[#d4d4d4] px-2 py-0.5 text-xs text-[#595959] hover:bg-white">✕</button>
     </div>
     <div className="max-h-[60vh] overflow-y-auto px-2 py-2">
       <div id="site-search-results" role="listbox" aria-label={t.open}>
         {groups.map(({ group, list }) => <div key={group} role="group" aria-label={t[group]} className="mb-1">
-          <p aria-hidden="true" className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[#5d6561]">{t[group]}</p>
+          <p aria-hidden="true" className="px-2 pb-1 pt-2 text-xs font-semibold tracking-wide text-[#595959]">{t[group]}</p>
           {list.map(({ item, index }) => <Link key={item.key} id={"site-search-" + index} href={item.href} role="option" aria-selected={index === chosen} onClick={onClose} onMouseMove={() => { if (index !== chosen) setActive(index); }}
-            className={`flex min-h-11 flex-wrap items-baseline gap-x-2 rounded-lg px-2 py-2 text-sm ${index === chosen ? "bg-[#edf3ef]" : ""}`}>
-            <span className="font-semibold text-[#273c38]">{item.title}</span>
-            {item.detail ? <span className="min-w-0 flex-1 text-[#48534f]">{item.detail}</span> : <span className="flex-1" />}
-            {item.note ? <span className="text-xs text-[#646c68]">{item.note}</span> : null}
+            className={`flex min-h-11 flex-wrap items-baseline gap-x-2 rounded-lg px-2 py-2 text-sm ${index === chosen ? "bg-[#eeeeee]" : ""}`}>
+            <span className="font-semibold text-[#404040]">{item.title}</span>
+            {item.detail ? <span className="min-w-0 flex-1 text-[#595959]">{item.detail}</span> : <span className="flex-1" />}
+            {item.note ? <span className="text-xs text-[#595959]">{item.note}</span> : null}
           </Link>)}
         </div>)}
       </div>
-      <div aria-live="polite" className="px-2 text-xs leading-5 text-[#646c68]">
+      <div aria-live="polite" className="px-2 text-xs leading-5 text-[#595959]">
         {query.length < 2 && <p className="py-2">{t.hint}{saved.length ? "" : " " + t.noSaved}</p>}
-        {query.length < 2 && saved.length > 8 && <Link href="/course" onClick={onClose} className="inline-block pb-2 font-semibold text-[#a34a39] hover:underline">{t.allSaved}</Link>}
+        {query.length < 2 && saved.length > 8 && <Link href="/course" onClick={onClose} className="inline-block pb-2 font-semibold text-[#c4122a] hover:underline">{t.allSaved}</Link>}
         {searching && <p className="py-2">{t.searching}</p>}
         {query.length >= 2 && !searching && !items.length && <p className="py-2">{t.none.replace("{q}", query)}</p>}
         {wantNames && names.found?.more && <p className="py-2">{t.more}</p>}
       </div>
     </div>
-    <p aria-hidden="true" className="hidden border-t border-[#e7e4dc] px-4 py-2 text-[11px] text-[#646c68] sm:block">{t.keys}</p>
+    <p aria-hidden="true" className="hidden border-t border-[#e2e2e2] px-4 py-2 text-xs text-[#595959] sm:block">{t.keys}</p>
   </dialog>;
 }

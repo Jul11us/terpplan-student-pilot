@@ -88,33 +88,33 @@ export default function FeedbackDialog() {
     }
   };
 
-  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#202728]/40 px-4 py-10 sm:items-center" onClick={() => setOpen(false)}>
-    <section role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-6 text-[#202728] shadow-xl sm:p-8">
+  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1f1f1f]/40 px-4 py-10 sm:items-center" onClick={() => setOpen(false)}>
+    <section role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-6 text-[#1f1f1f] shadow-xl sm:p-8">
       <div className="flex items-start justify-between gap-4">
         <h2 id="feedback-title" className="font-serif text-2xl">{t.title}</h2>
-        <button type="button" onClick={() => setOpen(false)} aria-label={t.close} className="rounded-lg border border-[#dcd9d0] px-2.5 py-1 text-sm text-[#5d6561] hover:bg-white">✕</button>
+        <button type="button" onClick={() => setOpen(false)} aria-label={t.close} className="rounded-lg border border-[#d4d4d4] px-2.5 py-1 text-sm text-[#595959] hover:bg-white">✕</button>
       </div>
       {status === "sent" ? <div className="mt-5">
-        <p role="status" className="rounded-xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 text-sm text-[#273c38]">{t.sent}</p>
+        <p role="status" className="rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 text-sm text-[#404040]">{t.sent}</p>
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={() => setStatus("idle")} className="rounded-lg border border-[#536d64] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.again}</button>
-          <button type="button" onClick={() => setOpen(false)} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.close}</button>
+          <button type="button" onClick={() => setStatus("idle")} className="rounded-lg border border-[#8c8c8c] px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.again}</button>
+          <button type="button" onClick={() => setOpen(false)} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.close}</button>
         </div>
       </div> : <form className="mt-3" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-        <p className="text-sm leading-6 text-[#48534f]">{t.intro}</p>
+        <p className="text-sm leading-6 text-[#595959]">{t.intro}</p>
         <div role="radiogroup" className="mt-4 flex flex-wrap gap-2">{FEEDBACK_KINDS.map((item) => <button key={item} type="button" role="radio" aria-checked={kind === item} onClick={() => setKind(item)}
-          className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${kind === item ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#dcd9d0] bg-white text-[#48534f] hover:border-[#536d64]"}`}>{t.kinds[item]}</button>)}</div>
-        {context && <p className="mt-3 whitespace-pre-line rounded-xl border border-[#e3e0d8] bg-white px-3 py-2 text-xs leading-5 text-[#5d6561]"><span className="font-semibold text-[#48534f]">{t.about}:</span> {context.split("\n").join(" · ")}</p>}
-        <label className="mt-4 block text-xs font-semibold text-[#48534f]" htmlFor="feedback-message">{t.message}</label>
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${kind === item ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#595959] hover:border-[#8c8c8c]"}`}>{t.kinds[item]}</button>)}</div>
+        {context && <p className="mt-3 whitespace-pre-line rounded-xl border border-[#e2e2e2] bg-white px-3 py-2 text-xs leading-5 text-[#595959]"><span className="font-semibold text-[#595959]">{t.about}:</span> {context.split("\n").join(" · ")}</p>}
+        <label className="mt-4 block text-xs font-semibold text-[#595959]" htmlFor="feedback-message">{t.message}</label>
         <textarea id="feedback-message" ref={textRef} value={message} onChange={(event) => setMessage(event.target.value)} rows={5} placeholder={t.placeholder[kind]}
-          className="mt-1.5 w-full resize-y rounded-xl border border-[#dcd9d0] bg-white px-3 py-2 text-sm leading-6 outline-none focus:border-[#536d64]" />
-        {tooLong && <p className="mt-1 text-xs text-[#a34a39]">{t.tooLong.replace("{n}", String(MESSAGE_MAX))}</p>}
-        <label className="mt-3 block text-xs font-semibold text-[#48534f]" htmlFor="feedback-contact">{t.contact}</label>
+          className="mt-1.5 w-full resize-y rounded-xl border border-[#d4d4d4] bg-white px-3 py-2 text-sm leading-6 outline-none focus:border-[#8c8c8c]" />
+        {tooLong && <p className="mt-1 text-xs text-[#c4122a]">{t.tooLong.replace("{n}", String(MESSAGE_MAX))}</p>}
+        <label className="mt-3 block text-xs font-semibold text-[#595959]" htmlFor="feedback-contact">{t.contact}</label>
         <input id="feedback-contact" type="email" value={contact} onChange={(event) => setContact(event.target.value)} autoComplete="email"
-          className="mt-1.5 w-full rounded-xl border border-[#dcd9d0] bg-white px-3 py-2 text-sm outline-none focus:border-[#536d64]" />
-        <p className={`mt-1 text-[11px] ${badEmail ? "text-[#a34a39]" : "text-[#646c68]"}`}>{badEmail ? t.badEmail : t.contactHint}</p>
-        {(status === "failed" || status === "limit") && <p role="alert" className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-3 py-2 text-xs text-[#745424]">{t[status].replace("{email}", CONTACT_EMAIL)}</p>}
-        <button type="submit" disabled={!canSend} className="mt-4 rounded-lg bg-[#a34a39] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8e3f30] disabled:opacity-50">{status === "sending" ? t.sending : t.send}</button>
+          className="mt-1.5 w-full rounded-xl border border-[#d4d4d4] bg-white px-3 py-2 text-sm outline-none focus:border-[#8c8c8c]" />
+        <p className={`mt-1 text-xs ${badEmail ? "text-[#c4122a]" : "text-[#595959]"}`}>{badEmail ? t.badEmail : t.contactHint}</p>
+        {(status === "failed" || status === "limit") && <p role="alert" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-3 py-2 text-xs text-[#665000]">{t[status].replace("{email}", CONTACT_EMAIL)}</p>}
+        <button type="submit" disabled={!canSend} className="mt-4 rounded-lg bg-[#e21833] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b5122b] disabled:opacity-50">{status === "sending" ? t.sending : t.send}</button>
       </form>}
     </section>
   </div>;

@@ -59,11 +59,11 @@ export function CourseSeatWatch({ courseId, term, language }: { courseId: string
 
   const termName = formatTermName(term, language);
   const planHref = `/plan?course=${courseId}`;
-  const box = "mt-2 rounded-2xl border border-[#e0ddd5] bg-white p-4";
-  const heading = <p className="text-xs font-semibold text-[#48534f]">{fill(t.now, { term: termName })}</p>;
-  if (!seats) return <div className={box}>{heading}<p className="mt-1.5 text-sm text-[#5d6561]">{t.loading}</p></div>;
-  if (seats === "failed") return <div className={box}>{heading}<p className="mt-1.5 text-sm text-[#5d6561]">{fill(t.failed, { term: termName })} <a href={planHref} className="font-semibold text-[#a34a39] hover:underline">{t.sections}</a></p></div>;
-  if (!seats.sections) return <div className={box}>{heading}<p className="mt-1.5 text-sm text-[#5d6561]">{fill(t.noSections, { term: termName })}</p></div>;
+  const box = "mt-2 rounded-2xl border border-[#e2e2e2] bg-white p-4";
+  const heading = <p className="text-xs font-semibold text-[#595959]">{fill(t.now, { term: termName })}</p>;
+  if (!seats) return <div className={box}>{heading}<p className="mt-1.5 text-sm text-[#595959]">{t.loading}</p></div>;
+  if (seats === "failed") return <div className={box}>{heading}<p className="mt-1.5 text-sm text-[#595959]">{fill(t.failed, { term: termName })} <a href={planHref} className="font-semibold text-[#c4122a] hover:underline">{t.sections}</a></p></div>;
+  if (!seats.sections) return <div className={box}>{heading}<p className="mt-1.5 text-sm text-[#595959]">{fill(t.noSections, { term: termName })}</p></div>;
 
   const ids = watchableSections(courseId, seats.slots ?? []);
   const allFull = seats.openSections === 0 && seats.unknownSections === 0;
@@ -90,19 +90,19 @@ export function CourseSeatWatch({ courseId, term, language }: { courseId: string
     } catch { setStatus("error"); }
   };
 
-  return <div className={`${box} ${allFull ? "!border-[#e6cfc8] !bg-[#fdf6f4]" : ""}`}>
+  return <div className={`${box} ${allFull ? "!border-[#f0bcc4] !bg-[#fdeef0]" : ""}`}>
     {heading}
-    <p className={`mt-1.5 text-sm font-medium ${allFull ? "text-[#8f4538]" : "text-[#24312d]"}`}>{line} <a href={planHref} className="ml-1 whitespace-nowrap text-xs font-semibold text-[#a34a39] hover:underline">{t.sections}</a></p>
+    <p className={`mt-1.5 text-sm font-medium ${allFull ? "text-[#c4122a]" : "text-[#1f1f1f]"}`}>{line} <a href={planHref} className="ml-1 whitespace-nowrap text-xs font-semibold text-[#c4122a] hover:underline">{t.sections}</a></p>
     {ids.length > MAX_WATCH_SECTIONS
-      ? <a href={planHref} className="mt-3 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{fill(t.tooMany, { n: ids.length })}</a>
+      ? <a href={planHref} className="mt-3 inline-block text-xs font-semibold text-[#c4122a] hover:underline">{fill(t.tooMany, { n: ids.length })}</a>
       : ids.length > 0 && <div className="mt-3">
-        <button type="button" onClick={() => void watch()} disabled={watchingAll || status === "saving"} className={`rounded-lg px-4 py-2.5 text-xs font-semibold disabled:cursor-default ${watchingAll ? "bg-[#eaf4ec] text-[#367047]" : "bg-[#273c38] text-white hover:bg-[#1d2d2a] disabled:opacity-60"}`}>
+        <button type="button" onClick={() => void watch()} disabled={watchingAll || status === "saving"} className={`rounded-lg px-4 py-2.5 text-xs font-semibold disabled:cursor-default ${watchingAll ? "bg-[#eaf4ec] text-[#367047]" : "bg-[#e21833] text-white hover:bg-[#b5122b] disabled:opacity-60"}`}>
           {watchingAll ? fill(t.watching, { n: ids.length }) : status === "saving" ? t.saving : t.watch}
         </button>
-        <div aria-live="polite" className="mt-2 text-[11px] leading-5 text-[#646c68]">
-          {status === "saved" ? <p className="text-[#367047]">{fill(t.saved, { n: ids.length })} <a href="/plan?step=watch" className="font-semibold text-[#a34a39] hover:underline">{t.manage}</a></p>
-            : status === "limit" || status === "gone" || status === "error" ? <p role="alert" className="text-[#8f4538]">{t[status]}{status === "limit" ? <> <a href="/plan?step=watch" className="font-semibold text-[#a34a39] hover:underline">{t.manage}</a></> : null}</p>
-            : watchingAll ? <a href="/plan?step=watch" className="font-semibold text-[#a34a39] hover:underline">{t.manage}</a>
+        <div aria-live="polite" className="mt-2 text-xs leading-5 text-[#595959]">
+          {status === "saved" ? <p className="text-[#367047]">{fill(t.saved, { n: ids.length })} <a href="/plan?step=watch" className="font-semibold text-[#c4122a] hover:underline">{t.manage}</a></p>
+            : status === "limit" || status === "gone" || status === "error" ? <p role="alert" className="text-[#c4122a]">{t[status]}{status === "limit" ? <> <a href="/plan?step=watch" className="font-semibold text-[#c4122a] hover:underline">{t.manage}</a></> : null}</p>
+            : watchingAll ? <a href="/plan?step=watch" className="font-semibold text-[#c4122a] hover:underline">{t.manage}</a>
             : <p>{seats.openSections > 0 ? t.openNow + " " : ""}{account && !account.signedIn ? t.signedOut : ""}</p>}
         </div>
       </div>}

@@ -77,9 +77,9 @@ export function offeringVerdict(terms: Term[]) {
 }
 
 const VERDICT_CLASS = {
-  full: "border-[#ead8b5] bg-[#fff8e8] text-[#745424]",
-  busy: "border-[#ead8b5] bg-[#fffbf0] text-[#745424]",
-  room: "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]",
+  full: "border-[#ecd67a] bg-[#fff8d9] text-[#665000]",
+  busy: "border-[#ecd67a] bg-[#ffffff] text-[#665000]",
+  room: "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]",
 } as const;
 
 const shortDate = (value: string, lang: "en" | "zh") => new Date(value).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
@@ -96,51 +96,51 @@ export function OfferingHistory({ history, lang }: OfferingHistoryProps) {
   const t = texts[lang];
 
   if (!history.terms.length) {
-    return <p className="my-3 rounded-xl border border-[#e3e0d8] bg-white px-4 py-6 text-center text-xs text-[#646c68]">{t.noHistory}</p>;
+    return <p className="my-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-6 text-center text-xs text-[#595959]">{t.noHistory}</p>;
   }
 
   const recentTerms = history.terms.slice(0, 6);
   // Every listed term checked and empty: say so rather than "no consistent pattern".
   const noneOffered = history.terms.every((term) => !term.sectionCount);
   const patternLabel = noneOffered ? t.noneRecent : formatOfferingPattern(history.pattern, lang);
-  const patternClass = noneOffered ? "border-[#e0ddd5] bg-[#f6f4ef] text-[#48534f]"
-    : REGULAR.has(history.pattern) ? "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]"
-    : "border-[#ead8b5] bg-[#fff8e8] text-[#745424]";
+  const patternClass = noneOffered ? "border-[#e2e2e2] bg-[#f5f5f5] text-[#595959]"
+    : REGULAR.has(history.pattern) ? "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]"
+    : "border-[#ecd67a] bg-[#fff8d9] text-[#665000]";
   const outlook = offeringVerdict(history.terms);
 
   return (
-    <div className="my-3 rounded-xl border border-[#e3e0d8] bg-white p-4">
+    <div className="my-3 rounded-xl border border-[#e2e2e2] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-[#24312d]">{t.title}</h4>
-        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] ${patternClass}`}>
+        <h4 className="text-sm font-semibold text-[#1f1f1f]">{t.title}</h4>
+        <span className={`rounded-full border px-2.5 py-0.5 text-xs ${patternClass}`}>
           {t.pattern}: <strong className="font-semibold">{patternLabel}</strong>
         </span>
       </div>
       {outlook && <p className={`mt-3 rounded-lg border px-3 py-2 text-xs font-medium ${VERDICT_CLASS[outlook]}`}>{format(outlook === "full" ? t.verdictFull : outlook === "busy" ? t.verdictBusy : t.verdictRoom, { season: t.seasons[history.terms[0].term.slice(4)] ?? "" })}</p>}
 
-      <ul className="mt-2 divide-y divide-[#f0ede7]">
+      <ul className="mt-2 divide-y divide-[#eeeeee]">
         {recentTerms.map((term) => {
           const percent = fillPercent(term);
           const final = term.status === "past";
           return <li key={term.term} className="py-2.5 text-xs">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className={term.sectionCount ? "font-medium text-[#24312d]" : "text-[#646c68]"}>{term.termName}</span>
-              <span className="text-[#5d6561]">{term.sectionCount ? format(t.sections, { n: term.sectionCount, seats: term.totalSeats }) : t.notOffered}</span>
+              <span className={term.sectionCount ? "font-medium text-[#1f1f1f]" : "text-[#595959]"}>{term.termName}</span>
+              <span className="text-[#595959]">{term.sectionCount ? format(t.sections, { n: term.sectionCount, seats: term.totalSeats }) : t.notOffered}</span>
             </div>
-            {term.sectionCount > 0 && (percent === null ? <p className="mt-1 text-[11px] text-[#646c68]">{t.unknown}</p> : <>
-              <div className="mt-1.5 h-1.5 rounded-full bg-[#ece9e2]" aria-hidden="true">
-                <div className={`h-full rounded-full ${final ? (percent >= 97 ? "bg-[#a34a39]" : percent >= 88 ? "bg-[#b8873a]" : "bg-[#536d64]") : "bg-[#9aa5a0]"}`} style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+            {term.sectionCount > 0 && (percent === null ? <p className="mt-1 text-xs text-[#595959]">{t.unknown}</p> : <>
+              <div className="mt-1.5 h-1.5 rounded-full bg-[#eeeeee]" aria-hidden="true">
+                <div className={`h-full rounded-full ${final ? (percent >= 97 ? "bg-[#e21833]" : percent >= 88 ? "bg-[#d4a300]" : "bg-[#8c8c8c]") : "bg-[#d4a300]"}`} style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
               </div>
-              <p className="mt-1 flex flex-wrap justify-between gap-x-3 text-[11px] text-[#5d6561]">
+              <p className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-[#595959]">
                 <span>{format(final ? t.past : term.status === "current" ? t.current : t.upcoming, { p: percent, open: term.openSeats ?? 0 })}</span>
                 {term.fullSections !== null && <span>{format(t.fullSections, { full: term.fullSections, n: term.sectionCount })}</span>}
               </p>
             </>)}
-            {term.sectionCount > 0 && progressText(term, lang) && <p className="mt-0.5 text-[11px] text-[#315c43]">{progressText(term, lang)}</p>}
+            {term.sectionCount > 0 && progressText(term, lang) && <p className="mt-0.5 text-xs text-[#315c43]">{progressText(term, lang)}</p>}
           </li>;
         })}
       </ul>
-      <p className="mt-2 text-[11px] leading-4 text-[#646c68]">{t.note}</p>
+      <p className="mt-2 text-xs leading-4 text-[#595959]">{t.note}</p>
     </div>
   );
 }

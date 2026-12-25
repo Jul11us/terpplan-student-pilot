@@ -17,38 +17,39 @@
 }
 
 :root {
-  --background: #f5f3ef;
-  --foreground: #202728;
-  --card: #fbfaf8;
-  --card-foreground: #202728;
-  --popover: #fbfaf8;
-  --popover-foreground: #202728;
-  --primary: #273c38;
+  --font-ui: "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --background: #f5f5f5;
+  --foreground: #1f1f1f;
+  --card: #fafafa;
+  --card-foreground: #1f1f1f;
+  --popover: #fafafa;
+  --popover-foreground: #1f1f1f;
+  --primary: #404040;
   --primary-foreground: #ffffff;
-  --secondary: #eeece6;
-  --secondary-foreground: #202728;
-  --muted: #f2f0eb;
-  --muted-foreground: #717975;
-  --accent: #f5e9e5;
-  --accent-foreground: #8f4538;
-  --destructive: #e7000b;
-  --border: #e0ddd5;
-  --input: #d9d6ce;
-  --ring: #a34a39;
-  --chart-1: #f54900;
+  --secondary: #eeeeee;
+  --secondary-foreground: #1f1f1f;
+  --muted: #eeeeee;
+  --muted-foreground: #595959;
+  --accent: #fdeef0;
+  --accent-foreground: #c4122a;
+  --destructive: #c4122a;
+  --border: #e2e2e2;
+  --input: #d4d4d4;
+  --ring: #c4122a;
+  --chart-1: #c4122a;
   --chart-2: #009689;
   --chart-3: #104e64;
-  --chart-4: #ffb900;
-  --chart-5: #fe9a00;
+  --chart-4: #d4a300;
+  --chart-5: #d4a300;
   --radius: 0.625rem;
   --sidebar: #fafafa;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #171717;
+  --sidebar-foreground: #1f1f1f;
+  --sidebar-primary: #1f1f1f;
   --sidebar-primary-foreground: #fafafa;
   --sidebar-accent: #f5f5f5;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #e5e5e5;
-  --sidebar-ring: #a1a1a1;
+  --sidebar-accent-foreground: #1f1f1f;
+  --sidebar-border: #e2e2e2;
+  --sidebar-ring: #b3b3b3;
 }
 
 @theme inline {
@@ -87,7 +88,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-ui);
+  /* Headings use the same face as the text; there is one type family on the site. */
+  --font-serif: var(--font-ui);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
 }
@@ -131,7 +134,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
 }
 
 /* Compare sections in aligned columns when the detail panel has room. */
@@ -165,7 +168,7 @@ body {
 .section-comparison-heading {
   display: none;
   padding: 0.75rem 1rem;
-  color: #626c67;
+  color: #595959;
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -183,7 +186,7 @@ select:not([multiple]) {
 
 .course-finder button:focus-visible,
 .course-finder select:focus-visible {
-  outline: 2px solid #a34a39;
+  outline: 2px solid #c4122a;
   outline-offset: 3px;
 }
 
@@ -216,7 +219,7 @@ select:not([multiple]) {
   body.printing-sheet #print-sheet { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   /* The week fits on the first page; the table may run onto the next without splitting a course. */
   #print-sheet .print-calendar { zoom: 0.82; break-inside: avoid; }
-  #print-sheet .print-calendar .overflow-x-auto { overflow: visible; border-color: #b9b5ab; }
+  #print-sheet .print-calendar .overflow-x-auto { overflow: visible; border-color: #b3b3b3; }
   /* The weekday header sticks on screen; on paper it would land mid-page. */
   #print-sheet .sticky { position: static !important; }
   #print-sheet tr { break-inside: avoid; }

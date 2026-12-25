@@ -71,14 +71,14 @@ export function CourseTrends({ courseId, term, sectionIds, lang }: CourseTrendsP
   }, [courseId, term, sectionKey, lang, requestKey]);
 
   if (loading) {
-    return <p className="my-3 text-center text-xs text-[#646c68]">{t.loading}</p>;
+    return <p className="my-3 text-center text-xs text-[#595959]">{t.loading}</p>;
   }
 
   const hasTrends = trends.size > 0;
   const hasHistory = history && history.terms.length > 0;
 
   if (!hasTrends && !hasHistory) {
-    return <p role={current?.failed ? "alert" : undefined} className="my-3 rounded-xl border border-[#e3e0d8] bg-white px-4 py-6 text-center text-xs text-[#646c68]">{current?.failed ? t.failed : t.noData}</p>;
+    return <p role={current?.failed ? "alert" : undefined} className="my-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-6 text-center text-xs text-[#595959]">{current?.failed ? t.failed : t.noData}</p>;
   }
 
   // Show the trend with the highest demand index
@@ -86,8 +86,8 @@ export function CourseTrends({ courseId, term, sectionIds, lang }: CourseTrendsP
 
   return (
     <div className="my-6">
-      <h3 className="mb-3 text-[15px] font-semibold text-[#24312d]">{t.title}</h3>
-      {current?.failed && <p role="alert" className="text-xs text-[#8c352c]">{t.failed}</p>}
+      <h3 className="mb-3 text-[15px] font-semibold text-[#1f1f1f]">{t.title}</h3>
+      {current?.failed && <p role="alert" className="text-xs text-[#a50f22]">{t.failed}</p>}
 
       {topTrend && <SeatTrendChart trend={topTrend} lang={lang} />}
 

@@ -120,7 +120,7 @@ export default function SectionProfessors({ names, courseId, ratings, language, 
 
   if (!uniqueNames.length) return null;
   return (
-    <div className={compact ? "space-y-3" : "mt-3 space-y-3 border-t border-[#ece9e2] pt-3"}>
+    <div className={compact ? "space-y-3" : "mt-3 space-y-3 border-t border-[#eeeeee] pt-3"}>
       {uniqueNames.map((name) => {
         const key = keyFor(name) + "|" + courseId;
         const rating = ratings[keyFor(name)];
@@ -132,32 +132,32 @@ export default function SectionProfessors({ names, courseId, ratings, language, 
             <div className={compact ? "flex flex-col items-start gap-1.5" : "flex flex-wrap items-center gap-x-2 gap-y-1"}>
               {/* An instructor PlanetTerp has no page for has nothing to show in a card, so the name stays plain. */}
               {isTba || rating?.status === "unmatched"
-                ? <span className={`font-medium text-[#525d59] ${compact ? "text-sm" : ""}`}>{isTba ? (language === "zh" ? "教师待定" : "Instructor TBA") : name}</span>
+                ? <span className={`font-medium text-[#595959] ${compact ? "text-sm" : ""}`}>{isTba ? (language === "zh" ? "教师待定" : "Instructor TBA") : name}</span>
                 : <ProfessorDetailCard name={name} courseId={courseId} language={language}>
                     {term
-                      ? <a href={`/instructor?${new URLSearchParams({ name: name.trim(), term, course: courseId })}`} title={language === "zh" ? "这位老师本学期的所有班次" : "All of this instructor's sections this term"} className={`font-medium text-[#525d59] underline decoration-[#cfcac0] underline-offset-2 hover:text-[#a34a39] ${compact ? "text-sm" : ""}`}>{name}</a>
-                      : <span className={`font-medium text-[#525d59] ${compact ? "text-sm" : ""}`}>{name}</span>}
+                      ? <a href={`/instructor?${new URLSearchParams({ name: name.trim(), term, course: courseId })}`} title={language === "zh" ? "这位老师本学期的所有班次" : "All of this instructor's sections this term"} className={`font-medium text-[#595959] underline decoration-[#d4d4d4] underline-offset-2 hover:text-[#c4122a] ${compact ? "text-sm" : ""}`}>{name}</a>
+                      : <span className={`font-medium text-[#595959] ${compact ? "text-sm" : ""}`}>{name}</span>}
                   </ProfessorDetailCard>}
               {isTba ? null : rating?.averageRating !== null && rating?.averageRating !== undefined ? (
-                <span className="rounded-full bg-[#f5efe2] px-2 py-1 text-[#795f2d]">
+                <span className="rounded-full bg-[#eeeeee] px-2 py-1 text-[#665000]">
                   {t.average}: {rating.averageRating.toFixed(2)} / 5
                 </span>
               ) : ratingsLoading && !rating ? (
-                <span className="text-[#646c68]">{t.ratingLoading}</span>
+                <span className="text-[#595959]">{t.ratingLoading}</span>
               ) : (
-                <span className="text-[#646c68]">
+                <span className="text-[#595959]">
                   {rating?.status === "unmatched" ? t.unmatched : rating?.status === "failed" || rating?.status === "limited" ? t.unavailable : t.noRating}
                 </span>
               )}
-              {!isTba && rating?.gpa && <span title={(rating.gpa.scope === "course" ? t.gpaCourse : t.gpaAll).replace("{course}", courseId).replace("{gpa}", rating.gpa.gpa.toFixed(2)).replace("{n}", String(rating.gpa.students))} className="cursor-help rounded-full bg-[#edf3ef] px-2 py-1 text-[#315c43]">{t.gpa.replace("{gpa}", rating.gpa.gpa.toFixed(2))}{rating.gpa.scope === "all" ? ` · ${t.gpaAllShort}` : ""}</span>}
+              {!isTba && rating?.gpa && <span title={(rating.gpa.scope === "course" ? t.gpaCourse : t.gpaAll).replace("{course}", courseId).replace("{gpa}", rating.gpa.gpa.toFixed(2)).replace("{n}", String(rating.gpa.students))} className="cursor-help rounded-full bg-[#eeeeee] px-2 py-1 text-[#315c43]">{t.gpa.replace("{gpa}", rating.gpa.gpa.toFixed(2))}{rating.gpa.scope === "all" ? ` · ${t.gpaAllShort}` : ""}</span>}
               {/* TerpPlan could not tell which PlanetTerp page is this instructor's (or there is none), so let the
                   student look: PlanetTerp opens the professor directly when the search has one match. */}
-              {!isTba && rating?.status === "unmatched" && <a href={`https://planetterp.com/search?query=${encodeURIComponent(name.trim())}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#9a5040] underline-offset-2 hover:underline">{t.searchPlanetTerp} ↗</a>}
+              {!isTba && rating?.status === "unmatched" && <a href={`https://planetterp.com/search?query=${encodeURIComponent(name.trim())}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#c4122a] underline-offset-2 hover:underline">{t.searchPlanetTerp} ↗</a>}
               {!isTba && rating?.status !== "unmatched" && <button
                 type="button"
                 onClick={() => void toggleReviews(name)}
                 disabled={ratingsLoading}
-                className="font-semibold text-[#9a5040] underline-offset-2 hover:underline"
+                className="font-semibold text-[#c4122a] underline-offset-2 hover:underline"
                 aria-expanded={isOpen}
               >
                 {ratingsLoading ? t.ratingLoading : isOpen ? t.hide : t.show}
@@ -166,24 +166,24 @@ export default function SectionProfessors({ names, courseId, ratings, language, 
             {isOpen && (() => {
               // Looked up at render: the panel only opens after a click, when the target is in the page.
               const target = panelTargetId && typeof document !== "undefined" ? document.getElementById(panelTargetId) : null;
-              const panel = <div className={`rounded-lg border border-[#e7e4dc] bg-[#faf9f6] p-3 text-xs ${target ? "mt-3" : "mt-2"}`}>
-              {target && <p className="mb-2 font-semibold text-[#3e4945]">{name} · {t.reviews}</p>}
-              {loadingKey === key && <p className="text-[#5d6561]">{t.loading}</p>}
-              {data?.status === "failed" && <p className="text-[#8c352c]">{t.failed}</p>}
-              {data?.status === "unmatched" && <p className="text-[#5d6561]">{t.unmatched}</p>}
-              {data && data.status !== "failed" && data.status !== "unmatched" && data.highlights.length === 0 && <p className="text-[#5d6561]">{t.empty}</p>}
+              const panel = <div className={`rounded-lg border border-[#e2e2e2] bg-[#fafafa] p-3 text-xs ${target ? "mt-3" : "mt-2"}`}>
+              {target && <p className="mb-2 font-semibold text-[#404040]">{name} · {t.reviews}</p>}
+              {loadingKey === key && <p className="text-[#595959]">{t.loading}</p>}
+              {data?.status === "failed" && <p className="text-[#a50f22]">{t.failed}</p>}
+              {data?.status === "unmatched" && <p className="text-[#595959]">{t.unmatched}</p>}
+              {data && data.status !== "failed" && data.status !== "unmatched" && data.highlights.length === 0 && <p className="text-[#595959]">{t.empty}</p>}
               {data && data.highlights.length > 0 && <>
                 <ReviewThemes themes={data.themes} total={data.reviewCount} language={language} />
-                <p className="mb-3 leading-5 text-[#646c68]">{t.disclaimer}</p>
+                <p className="mb-3 leading-5 text-[#595959]">{t.disclaimer}</p>
                 <div className={target ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-3"}>
-                  {data.highlights.map((item, index) => <div key={index} className={target ? "rounded-md border border-[#ece9e2] bg-white p-3" : "border-t border-[#e7e4dc] pt-3 first:border-0 first:pt-0"}>
-                    <p className="mb-1 text-[11px] text-[#646c68]">
+                  {data.highlights.map((item, index) => <div key={index} className={target ? "rounded-md border border-[#eeeeee] bg-white p-3" : "border-t border-[#e2e2e2] pt-3 first:border-0 first:pt-0"}>
+                    <p className="mb-1 text-xs text-[#595959]">
                       {[item.courseId ?? courseId, item.rating !== null ? "★ " + t.stars.replace("{n}", String(item.rating)) : null, reviewMonth(item.created, language), item.otherCourse ? t.otherCourse : null].filter(Boolean).join(" · ")}
                     </p>
-                    <p className="whitespace-pre-wrap leading-5 text-[#3e4945]">{item.excerpt}</p>
+                    <p className="whitespace-pre-wrap leading-5 text-[#404040]">{item.excerpt}</p>
                   </div>)}
                 </div>
-                {data.sourceUrl && <a className="mt-3 inline-block font-semibold text-[#9a5040] hover:underline" href={data.sourceUrl} target="_blank" rel="noreferrer">{t.source} ↗</a>}
+                {data.sourceUrl && <a className="mt-3 inline-block font-semibold text-[#c4122a] hover:underline" href={data.sourceUrl} target="_blank" rel="noreferrer">{t.source} ↗</a>}
               </>}
             </div>;
               return target ? createPortal(panel, target) : panel;

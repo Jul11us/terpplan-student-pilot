@@ -187,7 +187,7 @@ const count = (value: unknown) => typeof value === "number" ? value : typeof val
 
 // Every need with the course that fills it ("DSHU · MUSC205 (in your plan)"), or a cross when nothing does.
 function NeedLines({ lines, t }: { lines: NeedLine[]; t: { needLabel: (need: string) => string; lineFromPlan: string } }) {
-  return <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#f0ede6] pt-2 text-[11px]">{lines.map((line, index) => <span key={index} className={`rounded px-1.5 py-0.5 ${line.id ? "bg-[#edf3ef] text-[#315c43]" : "bg-[#fff8e8] text-[#745424]"}`}>{line.id ? "✓" : "✕"} {t.needLabel(line.need)}{line.id ? ` · ${line.id}` : ""}{line.fromPlan ? ` (${t.lineFromPlan})` : ""}</span>)}</div>;
+  return <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#eeeeee] pt-2 text-xs">{lines.map((line, index) => <span key={index} className={`rounded px-1.5 py-0.5 ${line.id ? "bg-[#eeeeee] text-[#315c43]" : "bg-[#fff8d9] text-[#665000]"}`}>{line.id ? "✓" : "✕"} {t.needLabel(line.need)}{line.id ? ` · ${line.id}` : ""}{line.fromPlan ? ` (${t.lineFromPlan})` : ""}</span>)}</div>;
 }
 
 export default function GenEdFinder({ term, language, reference, referenceStale, planCourseIds, takenCodes = null, onOpenCourse, onAddCourse, initialSelection = null, onSelectionChange, fromAudit = false, preferences = null, planCredits = null }: {
@@ -470,28 +470,28 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
 
   const categoryButton = (item: (typeof GEN_ED_CATEGORIES)[number]) => {
     const on = codes.includes(item.code);
-    return <button key={item.code} type="button" aria-pressed={on} title={item[language]} onClick={() => toggleCode(item.code)} className={`rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${on ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#dedbd3] bg-white text-[#48534f] hover:border-[#9aa8a1]"}`}><span className="font-semibold">{item.code}</span><span className={`ml-1 ${on ? "text-white/80" : "text-[#646c68]"}`}>{item[language]}</span></button>;
+    return <button key={item.code} type="button" aria-pressed={on} title={item[language]} onClick={() => toggleCode(item.code)} className={`rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${on ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#595959] hover:border-[#d4a300]"}`}><span className="font-semibold">{item.code}</span><span className={`ml-1 ${on ? "text-white/80" : "text-[#595959]"}`}>{item[language]}</span></button>;
   };
 
   return <div>
-    {fromAudit && codes.length > 0 && <p className="mb-3 rounded-lg bg-[#edf3ef] px-3 py-2 text-xs leading-5 text-[#315c43]">{t.fromAudit(codes.map((code) => needCounts[code] === 2 ? `${code} ×2` : code).join(", "))}</p>}
-    <div className="flex items-center justify-between gap-3"><p className="text-xs font-medium text-[#5d6561]">{t.category}</p>{codes.length > 0 && <button type="button" onClick={() => setCodes([])} className="text-[11px] font-medium text-[#8b5148] hover:underline">{t.clear}</button>}</div>
+    {fromAudit && codes.length > 0 && <p className="mb-3 rounded-lg bg-[#eeeeee] px-3 py-2 text-xs leading-5 text-[#315c43]">{t.fromAudit(codes.map((code) => needCounts[code] === 2 ? `${code} ×2` : code).join(", "))}</p>}
+    <div className="flex items-center justify-between gap-3"><p className="text-xs font-medium text-[#595959]">{t.category}</p>{codes.length > 0 && <button type="button" onClick={() => setCodes([])} className="text-xs font-medium text-[#c4122a] hover:underline">{t.clear}</button>}</div>
     <div className="mt-2 flex flex-wrap gap-1.5">{GEN_ED_CATEGORIES.filter((item) => !DIVERSITY_CODES.includes(item.code)).map(categoryButton)}
-      <span className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-[#cfcac0] p-1" title={t.divRule}>{DIVERSITY_CODES.map((code, index) => <span key={code} className="inline-flex items-center gap-1.5">{index > 0 && <span className="text-[11px] text-[#646c68]">{t.or.trim()}</span>}{categoryButton(GEN_ED_CATEGORIES.find((item) => item.code === code)!)}</span>)}</span>
+      <span className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-[#d4d4d4] p-1" title={t.divRule}>{DIVERSITY_CODES.map((code, index) => <span key={code} className="inline-flex items-center gap-1.5">{index > 0 && <span className="text-xs text-[#595959]">{t.or.trim()}</span>}{categoryButton(GEN_ED_CATEGORIES.find((item) => item.code === code)!)}</span>)}</span>
     </div>
-    {requirements.length > 1 && <label className="mt-3 flex items-start gap-2 text-xs text-[#48534f]"><input type="checkbox" className="mt-0.5" checked={matchAll} onChange={(event) => setMatchAll(event.target.checked)} />{t.matchAll}</label>}
-    {codes.length > 0 && <div className="mt-3 rounded-lg border border-[#cddbd1] bg-[#f4f8f5] p-3">
-      {codes.some((code) => TWO_COURSE_CODES.includes(code)) && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#48534f]"><span className="font-medium">{t.needCount}</span>{codes.filter((code) => TWO_COURSE_CODES.includes(code)).map((code) => <span key={code} className="inline-flex items-center gap-1"><span className="font-semibold">{code}</span>{[1, 2].map((n) => <button key={n} type="button" aria-pressed={(needCounts[code] ?? 1) === n} onClick={() => setNeedCounts((current) => ({ ...current, [code]: n }))} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${(needCounts[code] ?? 1) === n ? "bg-[#273c38] text-white" : "border border-[#d9d6ce] bg-white text-[#48534f]"}`}>×{n}</button>)}</span>)}</div>}
-      {diversity && <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-xs text-[#48534f] ${codes.some((code) => TWO_COURSE_CODES.includes(code)) ? "mt-2" : ""}`}><span className="font-medium">{t.diversityTaken}</span>{DIVERSITY_TAKEN.map((taken) => <button key={taken} type="button" aria-pressed={diversity === taken} onClick={() => setDiversityTaken(taken)} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${diversity === taken ? "bg-[#273c38] text-white" : "border border-[#d9d6ce] bg-white text-[#48534f]"}`}>{t.diversityOption(taken)}</button>)}</div>}
-      {diversity && <p className="mt-1.5 text-[11px] leading-5 text-[#646c68]">{t.divRule} {t.divNeed(diversity)}</p>}
-      {codes.some((code) => code === "DSNS" || code === "DSNL") && <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.labRule}</p>}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" aria-pressed={optimizing} onClick={() => setOptimizing((value) => !value)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${optimizing ? "border border-[#273c38] bg-white text-[#273c38]" : "bg-[#273c38] text-white hover:bg-[#1d302c]"}`}>{optimizing ? "✓ " : ""}{t.optimize}</button><span className="min-w-0 basis-full text-[11px] leading-5 text-[#646c68] sm:flex-1 sm:basis-auto">{t.optimizeHint}</span></div>
-      <label className={`mt-2 flex items-start gap-2 text-[11px] leading-5 ${planCourseIds.length ? "text-[#48534f]" : "text-[#8a918e]"}`}><input type="checkbox" className="mt-0.5" disabled={!planCourseIds.length} checked={ignorePlan && planCourseIds.length > 0} onChange={(event) => setIgnorePlan(event.target.checked)} /><span>{t.ignorePlan}{!planCourseIds.length && t.noPlanYet}</span></label>
-      {optimizing && <div className="mt-3 border-t border-[#cddbd1] pt-3 text-xs text-[#48534f]">
-        {!genEdPlan ? <p className="text-[#646c68]">{fetchKeys.some((key) => failed[key]) ? t.error : t.loading}</p> : <>
+    {requirements.length > 1 && <label className="mt-3 flex items-start gap-2 text-xs text-[#595959]"><input type="checkbox" className="mt-0.5" checked={matchAll} onChange={(event) => setMatchAll(event.target.checked)} />{t.matchAll}</label>}
+    {codes.length > 0 && <div className="mt-3 rounded-lg border border-[#d4d4d4] bg-[#f5f5f5] p-3">
+      {codes.some((code) => TWO_COURSE_CODES.includes(code)) && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#595959]"><span className="font-medium">{t.needCount}</span>{codes.filter((code) => TWO_COURSE_CODES.includes(code)).map((code) => <span key={code} className="inline-flex items-center gap-1"><span className="font-semibold">{code}</span>{[1, 2].map((n) => <button key={n} type="button" aria-pressed={(needCounts[code] ?? 1) === n} onClick={() => setNeedCounts((current) => ({ ...current, [code]: n }))} className={`rounded px-1.5 py-0.5 text-xs font-semibold ${(needCounts[code] ?? 1) === n ? "bg-[#1f1f1f] text-white" : "border border-[#d4d4d4] bg-white text-[#595959]"}`}>×{n}</button>)}</span>)}</div>}
+      {diversity && <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-xs text-[#595959] ${codes.some((code) => TWO_COURSE_CODES.includes(code)) ? "mt-2" : ""}`}><span className="font-medium">{t.diversityTaken}</span>{DIVERSITY_TAKEN.map((taken) => <button key={taken} type="button" aria-pressed={diversity === taken} onClick={() => setDiversityTaken(taken)} className={`rounded px-1.5 py-0.5 text-xs font-semibold ${diversity === taken ? "bg-[#1f1f1f] text-white" : "border border-[#d4d4d4] bg-white text-[#595959]"}`}>{t.diversityOption(taken)}</button>)}</div>}
+      {diversity && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.divRule} {t.divNeed(diversity)}</p>}
+      {codes.some((code) => code === "DSNS" || code === "DSNL") && <p className="mt-1 text-xs leading-5 text-[#595959]">{t.labRule}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" aria-pressed={optimizing} onClick={() => setOptimizing((value) => !value)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${optimizing ? "border border-[#1f1f1f] bg-white text-[#404040]" : "bg-[#e21833] text-white hover:bg-[#b5122b]"}`}>{optimizing ? "✓ " : ""}{t.optimize}</button><span className="min-w-0 basis-full text-xs leading-5 text-[#595959] sm:flex-1 sm:basis-auto">{t.optimizeHint}</span></div>
+      <label className={`mt-2 flex items-start gap-2 text-xs leading-5 ${planCourseIds.length ? "text-[#595959]" : "text-[#8c8c8c]"}`}><input type="checkbox" className="mt-0.5" disabled={!planCourseIds.length} checked={ignorePlan && planCourseIds.length > 0} onChange={(event) => setIgnorePlan(event.target.checked)} /><span>{t.ignorePlan}{!planCourseIds.length && t.noPlanYet}</span></label>
+      {optimizing && <div className="mt-3 border-t border-[#d4d4d4] pt-3 text-xs text-[#595959]">
+        {!genEdPlan ? <p className="text-[#595959]">{fetchKeys.some((key) => failed[key]) ? t.error : t.loading}</p> : <>
           {genEdPlan.plans.length > 0 ? <>
-            <p className="font-semibold text-[#273c38]">{t.fewest(genEdPlan.plans[0]!.picks.length, genEdPlan.total - genEdPlan.uncovered.length, genEdPlan.total, genEdPlan.fromPlan.length)}</p>
-            {genEdPlan.plans[0]!.picks.length >= 5 && <p className="mt-1 text-[11px] text-[#646c68]">{t.manyCourses}</p>}
+            <p className="font-semibold text-[#404040]">{t.fewest(genEdPlan.plans[0]!.picks.length, genEdPlan.total - genEdPlan.uncovered.length, genEdPlan.total, genEdPlan.fromPlan.length)}</p>
+            {genEdPlan.plans[0]!.picks.length >= 5 && <p className="mt-1 text-xs text-[#595959]">{t.manyCourses}</p>}
             <ol className="mt-2 grid gap-2">{shownPlans.map(({ key, original, plan }, index) => {
               const missing = plan.picks.filter((pick) => !planCourseIds.includes(pick.id));
               const over = planCourseIds.length + missing.length > PLAN_LIMIT;
@@ -499,13 +499,13 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
               // What the plan would add up to, when its own credits are known and something would be added.
               const after = planCourseIds.length && planCredits !== null && missing.length ? planCredits + missing.reduce((total, pick) => total + (creditsOf(courseById.get(pick.id)) ?? 0), 0) : null;
               const afterWarning = after === null ? "" : creditWarning({ min: after, max: after, unknown: [], pending: [] }, term, language);
-              return <li key={key} className="rounded-lg border border-[#e0ddd5] bg-white p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#9a5040]">{t.option(index + 1)}</span>
-                  {missing.length ? <button type="button" disabled={over} title={over ? t.overLimit : undefined} onClick={() => missing.forEach((pick) => onAddCourse({ course_id: pick.id, name: courseById.get(pick.id)?.name ?? pick.id }))} className="rounded-lg border border-[#536d64] px-2.5 py-1 text-[11px] font-semibold text-[#273c38] hover:bg-[#edf3ef] disabled:cursor-not-allowed disabled:opacity-50">+ {t.addAll}</button> : <span className="text-[11px] font-semibold text-[#315c43]">✓ {t.allInPlan}</span>}</div>
-                {setCredits > 0 && <p className="mt-1 text-[11px] text-[#646c68]">{t.setCredits(setCredits)}{after !== null ? ` · ${t.afterAdding(after)}` : ""}</p>}
-                {afterWarning && <p className="mt-1 text-[11px] leading-5 text-[#8f4538]">⚠ {afterWarning}</p>}
-                {over && missing.length > 0 && <p className="mt-1 text-[11px] text-[#8f4538]">{t.overLimit}</p>}
-                <ul className="mt-1 divide-y divide-[#f0ede6]">{plan.picks.map((pick, at) => {
+              return <li key={key} className="rounded-lg border border-[#e2e2e2] bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold tracking-[.08em] text-[#c4122a]">{t.option(index + 1)}</span>
+                  {missing.length ? <button type="button" disabled={over} title={over ? t.overLimit : undefined} onClick={() => missing.forEach((pick) => onAddCourse({ course_id: pick.id, name: courseById.get(pick.id)?.name ?? pick.id }))} className="rounded-lg border border-[#8c8c8c] px-2.5 py-1 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:cursor-not-allowed disabled:opacity-50">+ {t.addAll}</button> : <span className="text-xs font-semibold text-[#315c43]">✓ {t.allInPlan}</span>}</div>
+                {setCredits > 0 && <p className="mt-1 text-xs text-[#595959]">{t.setCredits(setCredits)}{after !== null ? ` · ${t.afterAdding(after)}` : ""}</p>}
+                {afterWarning && <p className="mt-1 text-xs leading-5 text-[#c4122a]">⚠ {afterWarning}</p>}
+                {over && missing.length > 0 && <p className="mt-1 text-xs text-[#c4122a]">{t.overLimit}</p>}
+                <ul className="mt-1 divide-y divide-[#eeeeee]">{plan.picks.map((pick, at) => {
                   const course = courseById.get(pick.id);
                   const sections = pool.sectionsOf.get(pick.id) ?? [];
                   const section = pick.section === undefined ? undefined : sections[pick.section];
@@ -515,28 +515,28 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
                   const details = [credits !== null ? `${course!.credits} ${t.credits}` : "", section ? meetingsLabel(section.meetings ?? [], language) : "", sections.length > 1 ? t.sectionCount(sections.length) : "", others.length ? t.alsoListed(others.join(", ")) : ""].filter(Boolean);
                   return <li key={pick.id} className="py-1.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <button type="button" onClick={() => course && onOpenCourse({ course_id: course.course_id, name: course.name })} className="min-w-0 text-left hover:text-[#a34a39]"><span className="font-semibold">{pick.id}</span> <span className="text-[#606966]">{course?.name}</span></button>
-                      <span className="flex flex-wrap items-center gap-1 text-[11px]">{typeof gpa[pick.id] === "number" && <span className="text-[#536d64]">GPA {gpa[pick.id]!.toFixed(2)}</span>}<span className="text-[#646c68]">{t.coversLabel}</span>{pick.covers.map((code) => <span key={code} className="rounded bg-[#273c38] px-1.5 py-0.5 font-semibold text-white">{code}</span>)}{planCourseIds.includes(pick.id) && <span className="text-[#315c43]">· {t.inPlanShort}</span>}</span>
+                      <button type="button" onClick={() => course && onOpenCourse({ course_id: course.course_id, name: course.name })} className="min-w-0 text-left hover:text-[#c4122a]"><span className="font-semibold">{pick.id}</span> <span className="text-[#595959]">{course?.name}</span></button>
+                      <span className="flex flex-wrap items-center gap-1 text-xs">{typeof gpa[pick.id] === "number" && <span className="text-[#8c8c8c]">GPA {gpa[pick.id]!.toFixed(2)}</span>}<span className="text-[#595959]">{t.coversLabel}</span>{pick.covers.map((code) => <span key={code} className="rounded bg-[#1f1f1f] px-1.5 py-0.5 font-semibold text-white">{code}</span>)}{planCourseIds.includes(pick.id) && <span className="text-[#315c43]">· {t.inPlanShort}</span>}</span>
                     </div>
-                    {details.length > 0 && <p className="mt-0.5 text-[11px] leading-5 text-[#646c68]">{details.join(" · ")}</p>}
-                    {section && instructorLine(pick.id, section.instructors ?? []) && <p className="mt-0.5 text-[11px] leading-5 text-[#646c68]">{instructorLine(pick.id, section.instructors ?? [])}</p>}
-                    <div className="mt-1 flex flex-wrap gap-x-3 text-[11px]">
-                      <button type="button" aria-expanded={swapOpen === `${key}:${at}`} onClick={() => setSwapOpen(swapOpen === `${key}:${at}` ? null : `${key}:${at}`)} className="font-medium text-[#536d64] underline underline-offset-2 hover:text-[#273c38]">{t.swap}</button>
-                      {original.picks[at] && original.picks[at]!.id !== pick.id && <button type="button" onClick={() => setSwaps((current) => { const next = { ...current[key] }; delete next[at]; return { ...current, [key]: next }; })} className="font-medium text-[#8b5148] hover:underline">{t.swapBack(original.picks[at]!.id)}</button>}
+                    {details.length > 0 && <p className="mt-0.5 text-xs leading-5 text-[#595959]">{details.join(" · ")}</p>}
+                    {section && instructorLine(pick.id, section.instructors ?? []) && <p className="mt-0.5 text-xs leading-5 text-[#595959]">{instructorLine(pick.id, section.instructors ?? [])}</p>}
+                    <div className="mt-1 flex flex-wrap gap-x-3 text-xs">
+                      <button type="button" aria-expanded={swapOpen === `${key}:${at}`} onClick={() => setSwapOpen(swapOpen === `${key}:${at}` ? null : `${key}:${at}`)} className="font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{t.swap}</button>
+                      {original.picks[at] && original.picks[at]!.id !== pick.id && <button type="button" onClick={() => setSwaps((current) => { const next = { ...current[key] }; delete next[at]; return { ...current, [key]: next }; })} className="font-medium text-[#c4122a] hover:underline">{t.swapBack(original.picks[at]!.id)}</button>}
                     </div>
                     {swapOpen === `${key}:${at}` && (() => {
                       const options = replacementsFor(plan, at, candidates).slice(0, 5);
-                      return <div className="mt-1.5 rounded-md border border-[#e3e0d8] bg-[#f6f4ef] p-2">
-                        <p className="text-[11px] text-[#646c68]">{t.swapTitle(pick.covers.join(" + "))}</p>
-                        {options.length ? <ul className="mt-1 divide-y divide-[#e3e0d8]">{options.map(({ course: option, section: optionAt }) => {
+                      return <div className="mt-1.5 rounded-md border border-[#e2e2e2] bg-[#f5f5f5] p-2">
+                        <p className="text-xs text-[#595959]">{t.swapTitle(pick.covers.join(" + "))}</p>
+                        {options.length ? <ul className="mt-1 divide-y divide-[#e2e2e2]">{options.map(({ course: option, section: optionAt }) => {
                           const info = courseById.get(option.id);
                           const optionSection = (pool.sectionsOf.get(option.id) ?? [])[optionAt];
                           const facts = [typeof gpa[option.id] === "number" ? `GPA ${gpa[option.id]!.toFixed(2)}` : "", optionSection ? meetingsLabel(optionSection.meetings ?? [], language) : "", info?.credits ? `${info.credits} ${t.credits}` : ""].filter(Boolean);
                           return <li key={option.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
-                            <span className="min-w-0"><span className="font-semibold">{option.id}</span> <span className="text-[#606966]">{info?.name}</span>{facts.length > 0 && <span className="block text-[11px] text-[#646c68]">{facts.join(" · ")}</span>}</span>
-                            <button type="button" onClick={() => { setSwaps((current) => ({ ...current, [key]: { ...current[key], [at]: option.id } })); setSwapOpen(null); }} className="shrink-0 rounded-md border border-[#536d64] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.useThis}</button>
+                            <span className="min-w-0"><span className="font-semibold">{option.id}</span> <span className="text-[#595959]">{info?.name}</span>{facts.length > 0 && <span className="block text-xs text-[#595959]">{facts.join(" · ")}</span>}</span>
+                            <button type="button" onClick={() => { setSwaps((current) => ({ ...current, [key]: { ...current[key], [at]: option.id } })); setSwapOpen(null); }} className="shrink-0 rounded-md border border-[#8c8c8c] bg-white px-2 py-0.5 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.useThis}</button>
                           </li>;
-                        })}</ul> : <p className="mt-1 text-[11px] text-[#745424]">{t.swapNone}</p>}
+                        })}</ul> : <p className="mt-1 text-xs text-[#665000]">{t.swapNone}</p>}
                       </div>;
                     })()}
                   </li>;
@@ -548,59 +548,59 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
             {!genEdPlan.uncovered.length && <p className="text-[#315c43]">{genEdPlan.fromPlan.length ? t.allCovered : t.noPlan}</p>}
             {genEdPlan.fromPlan.length > 0 && <NeedLines lines={genEdPlan.lines} t={t} />}
           </>}
-          {genEdPlan.uncovered.length > 0 && <p className="mt-2 text-[#745424]">⚠ {t.uncovered([...new Set(genEdPlan.uncovered)].map((need) => `${t.needLabel(need)}${genEdPlan.uncovered.filter((item) => item === need).length > 1 ? " ×" + genEdPlan.uncovered.filter((item) => item === need).length : ""}`).join(language === "zh" ? "、" : ", "))}</p>}
-          {gpaLoading && <p className="mt-2 text-[11px] text-[#646c68]">{t.gpaUpdating}</p>}
-          <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.optimizeRules}</p>
+          {genEdPlan.uncovered.length > 0 && <p className="mt-2 text-[#665000]">⚠ {t.uncovered([...new Set(genEdPlan.uncovered)].map((need) => `${t.needLabel(need)}${genEdPlan.uncovered.filter((item) => item === need).length > 1 ? " ×" + genEdPlan.uncovered.filter((item) => item === need).length : ""}`).join(language === "zh" ? "、" : ", "))}</p>}
+          {gpaLoading && <p className="mt-2 text-xs text-[#595959]">{t.gpaUpdating}</p>}
+          <p className="mt-2 text-xs leading-5 text-[#595959]">{t.optimizeRules}</p>
         </>}
       </div>}
     </div>}
-    <button type="button" onClick={() => toggleFilters(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="gened-filters" className="mt-3 flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#e3e0d8] bg-white px-3 py-2 text-left text-xs text-[#48534f] hover:border-[#b9c5be]"><span className="font-semibold">{t.filters}</span>{activeFilters.length > 0 && <span className="min-w-0 flex-1 text-[11px] leading-5 text-[#5d6561]">{activeFilters.join(language === "zh" ? "、" : ", ")}</span>}<span className="ml-auto whitespace-nowrap rounded-md border border-[#d9d6ce] px-2 py-0.5 text-[11px] font-medium">{filtersOpen ? t.filtersHide : t.filtersShow} <span aria-hidden="true">{filtersOpen ? "▲" : "▼"}</span></span></button>
+    <button type="button" onClick={() => toggleFilters(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="gened-filters" className="mt-3 flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#e2e2e2] bg-white px-3 py-2 text-left text-xs text-[#595959] hover:border-[#b3b3b3]"><span className="font-semibold">{t.filters}</span>{activeFilters.length > 0 && <span className="min-w-0 flex-1 text-xs leading-5 text-[#595959]">{activeFilters.join(language === "zh" ? "、" : ", ")}</span>}<span className="ml-auto whitespace-nowrap rounded-md border border-[#d4d4d4] px-2 py-0.5 text-xs font-medium">{filtersOpen ? t.filtersHide : t.filtersShow} <span aria-hidden="true">{filtersOpen ? "▲" : "▼"}</span></span></button>
     <div id="gened-filters" hidden={!filtersOpen}>
-    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#5d6561]">
+    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#595959]">
       <label className="inline-flex items-center gap-2"><input type="checkbox" checked={fitsOnly} onChange={(event) => setFitsOnly(event.target.checked)} />{t.fitsOnly}</label>
       {activePrefs && <label className="inline-flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={followPrefs} onChange={(event) => setFollowPrefs(event.target.checked)} />{t.followPrefs(preferencesLabel(activePrefs, language))}</label>}
       <label className="inline-flex items-center gap-2"><input type="checkbox" checked={openOnly} onChange={(event) => setOpenOnly(event.target.checked)} />{t.openOnly}</label>
       <label className="inline-flex items-center gap-2"><input type="checkbox" checked={hideHonors} onChange={(event) => setHideHonors(event.target.checked)} />{t.hideHonors}</label>
-      <label className="inline-flex items-center gap-2 font-medium text-[#273c38]"><input type="checkbox" checked={twoForOne} onChange={(event) => setTwoForOne(event.target.checked)} />{t.twoForOne}</label>
+      <label className="inline-flex items-center gap-2 font-medium text-[#404040]"><input type="checkbox" checked={twoForOne} onChange={(event) => setTwoForOne(event.target.checked)} />{t.twoForOne}</label>
     </div>
-    <div className="mt-3 rounded-lg border border-[#e3e0d8] bg-[#f6f4ef] p-3 text-xs text-[#5d6561]">
-      <p className="font-semibold text-[#48534f]">{t.lighter}</p>
+    <div className="mt-3 rounded-lg border border-[#e2e2e2] bg-[#f5f5f5] p-3 text-xs text-[#595959]">
+      <p className="font-semibold text-[#595959]">{t.lighter}</p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={noPrereq} onChange={(event) => setNoPrereq(event.target.checked)} />{t.noPrereq}</label>
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={lowerLevel} onChange={(event) => setLowerLevel(event.target.checked)} />{t.lowerLevel}</label>
         <label className={`inline-flex items-center gap-2 ${canCheckPrereqs ? "" : "opacity-60"}`}><input type="checkbox" disabled={!canCheckPrereqs} checked={prereqsMet && canCheckPrereqs} onChange={(event) => setPrereqsMet(event.target.checked)} />{t.prereqsMet}</label>
       </div>
-      {!canCheckPrereqs && <p className="mt-1.5 text-[11px] leading-5 text-[#646c68]">{term !== REGISTRATION_TERM ? t.prereqsMetNoRules : t.prereqsMetNeedTaken}</p>}
-      <button type="button" aria-pressed={sortByGpa} onClick={() => setSortByGpa((value) => !value)} className={`mt-2 rounded-lg border px-2.5 py-1.5 font-medium ${sortByGpa ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#d9d6ce] bg-white text-[#273c38]"}`}>{sortByGpa ? t.sortDefault : t.sortGpa}</button>
-      {sortByGpa && <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{gpaLoading ? t.gpaLoading : gpaError ? t.gpaError : t.gpaNote}</p>}
+      {!canCheckPrereqs && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{term !== REGISTRATION_TERM ? t.prereqsMetNoRules : t.prereqsMetNeedTaken}</p>}
+      <button type="button" aria-pressed={sortByGpa} onClick={() => setSortByGpa((value) => !value)} className={`mt-2 rounded-lg border px-2.5 py-1.5 font-medium ${sortByGpa ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#404040]"}`}>{sortByGpa ? t.sortDefault : t.sortGpa}</button>
+      {sortByGpa && <p className="mt-2 text-xs leading-5 text-[#595959]">{gpaLoading ? t.gpaLoading : gpaError ? t.gpaError : t.gpaNote}</p>}
     </div>
     </div>
-    <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{referenceStale && !referenceForTerm ? <span className="font-medium text-[#745424]">{t.staleReference}</span> : referenceForTerm ? <>{t.against} <span className="font-medium text-[#48534f]">{referenceForTerm.sectionIds.join(" · ")}</span></> : t.noReference} {t.fcNote}</p>
+    <p className="mt-2 text-xs leading-5 text-[#595959]">{referenceStale && !referenceForTerm ? <span className="font-medium text-[#665000]">{t.staleReference}</span> : referenceForTerm ? <>{t.against} <span className="font-medium text-[#595959]">{referenceForTerm.sectionIds.join(" · ")}</span></> : t.noReference} {t.fcNote}</p>
 
-    {loading && <p className="py-5 text-sm text-[#646c68]">{t.loading}</p>}
-    {!codes.length && <p className="py-5 text-sm text-[#646c68]">{t.choose}</p>}
-    {neededKeys.some((key) => failed[key]) && !current && <p role="alert" className="py-5 text-sm text-[#8c352c]">{t.error}</p>}
+    {loading && <p className="py-5 text-sm text-[#595959]">{t.loading}</p>}
+    {!codes.length && <p className="py-5 text-sm text-[#595959]">{t.choose}</p>}
+    {neededKeys.some((key) => failed[key]) && !current && <p role="alert" className="py-5 text-sm text-[#a50f22]">{t.error}</p>}
     {current && <>
-      <p className="mt-4 text-[11px] text-[#646c68]">{t.count(shown.length, current.courses.length)}{current.seatCheckedAt ? ` · ${formatSeatReadTime(current.seatCheckedAt, language)}` : ""}</p>
-      {!shown.length && <p className="py-5 text-sm text-[#646c68]">{t.empty}</p>}
-      <div className="mt-1 divide-y divide-[#ece9e2]">{shown.map(({ course, matched, fitting, online, tba, taken }) => { const others = listings.get(course.course_id)?.others ?? []; const inPlan = planCourseIds.includes(course.course_id); const courseId = course.course_id; const onAdd = () => onAddCourse({ course_id: course.course_id, name: course.name }); return <div key={course.course_id} className="flex items-start gap-2 pr-1"><button type="button" onClick={() => onOpenCourse({ course_id: course.course_id, name: course.name })} className="flex min-w-0 flex-1 flex-col items-start gap-2 py-3.5 text-left hover:bg-[#f6f4ef]">
+      <p className="mt-4 text-xs text-[#595959]">{t.count(shown.length, current.courses.length)}{current.seatCheckedAt ? ` · ${formatSeatReadTime(current.seatCheckedAt, language)}` : ""}</p>
+      {!shown.length && <p className="py-5 text-sm text-[#595959]">{t.empty}</p>}
+      <div className="mt-1 divide-y divide-[#eeeeee]">{shown.map(({ course, matched, fitting, online, tba, taken }) => { const others = listings.get(course.course_id)?.others ?? []; const inPlan = planCourseIds.includes(course.course_id); const courseId = course.course_id; const onAdd = () => onAddCourse({ course_id: course.course_id, name: course.name }); return <div key={course.course_id} className="flex items-start gap-2 pr-1"><button type="button" onClick={() => onOpenCourse({ course_id: course.course_id, name: course.name })} className="flex min-w-0 flex-1 flex-col items-start gap-2 py-3.5 text-left hover:bg-[#f5f5f5]">
         <span className="min-w-0">
-          <span className="block text-sm font-semibold">{course.course_id}<span className="mt-1 block font-normal leading-5 text-[#606966]">{course.name}</span></span>
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#646c68]">
+          <span className="block text-sm font-semibold">{course.course_id}<span className="mt-1 block font-normal leading-5 text-[#595959]">{course.name}</span></span>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#595959]">
             {course.credits && <span>{course.credits} {t.credits}</span>}
-            {typeof gpa[course.course_id] === "number" && <span className="font-medium text-[#536d64]">{t.avgGpa} {gpa[course.course_id]!.toFixed(2)}</span>}
-            {requirements.length > 1 && matched > 1 && <span className="rounded bg-[#a34a39] px-1.5 py-0.5 font-semibold text-white">{t.counts(matched)}</span>}
-            {groupsOf(course).map((group) => <span key={group.join("|")} title={group.length > 1 ? t.orTitle : undefined} className={`rounded px-1.5 py-0.5 font-semibold ${group.some((tag) => codes.includes(tag)) ? "bg-[#273c38] text-white" : "bg-[#eeece6] text-[#59635f]"}`}>{group.join(t.or)}</span>)}
-            {taken && <span className="rounded bg-[#fff8e8] px-1.5 py-0.5 font-semibold text-[#745424]">{taken === course.course_id ? t.taken : t.takenAs(taken)}</span>}
+            {typeof gpa[course.course_id] === "number" && <span className="font-medium text-[#8c8c8c]">{t.avgGpa} {gpa[course.course_id]!.toFixed(2)}</span>}
+            {requirements.length > 1 && matched > 1 && <span className="rounded bg-[#e21833] px-1.5 py-0.5 font-semibold text-white">{t.counts(matched)}</span>}
+            {groupsOf(course).map((group) => <span key={group.join("|")} title={group.length > 1 ? t.orTitle : undefined} className={`rounded px-1.5 py-0.5 font-semibold ${group.some((tag) => codes.includes(tag)) ? "bg-[#1f1f1f] text-white" : "bg-[#eeeeee] text-[#595959]"}`}>{group.join(t.or)}</span>)}
+            {taken && <span className="rounded bg-[#fff8d9] px-1.5 py-0.5 font-semibold text-[#665000]">{taken === course.course_id ? t.taken : t.takenAs(taken)}</span>}
             
           </span>
-          {others.length > 0 && <span className="mt-1 block text-[11px] text-[#646c68]">{t.alsoListed(others.join(", "))}</span>}
+          {others.length > 0 && <span className="mt-1 block text-xs text-[#595959]">{t.alsoListed(others.join(", "))}</span>}
         </span>
         <span className="text-xs">
-          <span className={`block font-semibold ${fitting ? "text-[#367047]" : "text-[#8f4538]"}`}>{fitting ? t.fitting(fitting) : t.none}</span>{online > 0 && <span className="block text-[11px] text-[#536d64]">{t.online(online)}</span>}{tba > 0 && <span className="block text-[11px] text-[#646c68]">{t.tba(tba)}</span>}
-          <span className="mt-1 block text-[#a34a39]">{t.view}</span>
+          <span className={`block font-semibold ${fitting ? "text-[#367047]" : "text-[#c4122a]"}`}>{fitting ? t.fitting(fitting) : t.none}</span>{online > 0 && <span className="block text-xs text-[#8c8c8c]">{t.online(online)}</span>}{tba > 0 && <span className="block text-xs text-[#595959]">{t.tba(tba)}</span>}
+          <span className="mt-1 block text-[#c4122a]">{t.view}</span>
         </span>
-      </button><span className="pt-3.5"><button type="button" onClick={() => onAdd()} disabled={inPlan} aria-label={inPlan ? t.inPlanShort : `${t.quickAdd} ${courseId}`} title={inPlan ? t.inPlanShort : t.quickAdd} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${inPlan ? "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]" : "border-[#536d64] text-[#273c38] hover:bg-[#edf3ef]"}`}>{inPlan ? `✓ ${t.inPlanShort}` : `+ ${t.quickAdd}`}</button></span></div>; })}</div>
+      </button><span className="pt-3.5"><button type="button" onClick={() => onAdd()} disabled={inPlan} aria-label={inPlan ? t.inPlanShort : `${t.quickAdd} ${courseId}`} title={inPlan ? t.inPlanShort : t.quickAdd} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${inPlan ? "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]" : "border-[#8c8c8c] text-[#404040] hover:bg-[#eeeeee]"}`}>{inPlan ? `✓ ${t.inPlanShort}` : `+ ${t.quickAdd}`}</button></span></div>; })}</div>
     </>}
   </div>;
 }

@@ -117,38 +117,38 @@ export function PrintSchedule({ option, busyBlocks, request, termName, language,
   const anonymous = busyBlocks.map((block) => ({ ...block, label: "" }));
 
   const controls = <>
-    <button type="button" onClick={() => void start()} disabled={preparing} className="rounded-lg border border-[#273c38] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef] disabled:opacity-60">{preparing ? t.preparing : t.button}</button>
-    {canLoadBackups && <label className="inline-flex min-h-8 items-center gap-1.5 text-xs text-[#5d6561]"><input type="checkbox" checked={withBackups} onChange={(event) => setWithBackups(event.target.checked)} />{t.withBackups}</label>}
+    <button type="button" onClick={() => void start()} disabled={preparing} className="rounded-lg border border-[#1f1f1f] px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-60">{preparing ? t.preparing : t.button}</button>
+    {canLoadBackups && <label className="inline-flex min-h-8 items-center gap-1.5 text-xs text-[#595959]"><input type="checkbox" checked={withBackups} onChange={(event) => setWithBackups(event.target.checked)} />{t.withBackups}</label>}
   </>;
 
   return <>
     {compact ? controls : <div className="flex flex-wrap items-center gap-3">
       {controls}
-      <p className="w-full text-[11px] leading-5 text-[#646c68] sm:w-auto sm:min-w-0 sm:flex-1">{t.hint}</p>
+      <p className="w-full text-xs leading-5 text-[#595959] sm:w-auto sm:min-w-0 sm:flex-1">{t.hint}</p>
     </div>}
-    {sheet && createPortal(<div id="print-sheet" lang={language === "zh" ? "zh-CN" : "en"} className="bg-white p-0 text-[#202728]">
-      <header className="mb-3 flex items-baseline justify-between gap-4 border-b border-[#202728] pb-2">
+    {sheet && createPortal(<div id="print-sheet" lang={language === "zh" ? "zh-CN" : "en"} className="bg-white p-0 text-[#1f1f1f]">
+      <header className="mb-3 flex items-baseline justify-between gap-4 border-b border-[#1f1f1f] pb-2">
         <h1 className="font-serif text-xl">{t.title} · {termName}</h1>
         <p className="text-xs">{option.totalCredits ? t.credits.replace("{n}", String(option.totalCredits)) + " · " : ""}{t.printed.replace("{t}", printedAt)} ET</p>
       </header>
       <div className="print-calendar"><WeeklyCalendar sections={option.selectedSections} language={language} busyBlocks={anonymous} /></div>
-      <table className="print-table mt-4 w-full border-collapse text-[11px] leading-4">
-        <thead><tr className="border-b border-[#202728] text-left">
+      <table className="print-table mt-4 w-full border-collapse text-xs leading-4">
+        <thead><tr className="border-b border-[#1f1f1f] text-left">
           <th className="py-1 pr-2">{t.course}</th><th className="py-1 pr-2">{t.section}</th><th className="py-1 pr-2">{t.times}</th><th className="py-1 pr-2">{t.instructor}</th><th className="py-1 pr-2">{t.seats}</th>{sheet.backups && <th className="py-1">{t.backups}</th>}
         </tr></thead>
         <tbody>{option.selectedSections.map((section) => {
           const backups = sheet.backups?.[section.course_id];
-          return <tr key={section.section_id} className="border-b border-[#d9d6ce] align-top">
-            <td className="py-1.5 pr-2"><strong>{section.course_id}</strong><br /><span className="text-[#48534f]">{section.course_title}</span>{section.credits ? <><br />{t.credits.replace("{n}", String(section.credits))}</> : null}</td>
+          return <tr key={section.section_id} className="border-b border-[#d4d4d4] align-top">
+            <td className="py-1.5 pr-2"><strong>{section.course_id}</strong><br /><span className="text-[#595959]">{section.course_title}</span>{section.credits ? <><br />{t.credits.replace("{n}", String(section.credits))}</> : null}</td>
             <td className="py-1.5 pr-2 font-mono text-[13px] font-bold">{section.section_id.slice(section.course_id.length + 1)}</td>
             <td className="py-1.5 pr-2">{meetingLines(section, language).map((line, index) => <div key={index}>{line}</div>)}</td>
             <td className="py-1.5 pr-2">{(section.instructors ?? []).join(", ") || "—"}</td>
             <td className="py-1.5 pr-2">{seatText(section, language)}</td>
-            {sheet.backups && <td className="py-1.5">{backups === null || backups === undefined ? <span className="text-[#745424]">{t.backupsFailed}</span> : backups.length ? <ol className="list-decimal pl-4">{backups.map(({ section: backup }) => <li key={backup.section_id}><strong className="font-mono">{backup.section_id.slice(backup.course_id.length + 1)}</strong> · {seatText(backup, language)}<div className="text-[#48534f]">{meetingLines(backup, language).join("; ")}</div></li>)}</ol> : <span className="text-[#48534f]">{t.none}</span>}</td>}
+            {sheet.backups && <td className="py-1.5">{backups === null || backups === undefined ? <span className="text-[#665000]">{t.backupsFailed}</span> : backups.length ? <ol className="list-decimal pl-4">{backups.map(({ section: backup }) => <li key={backup.section_id}><strong className="font-mono">{backup.section_id.slice(backup.course_id.length + 1)}</strong> · {seatText(backup, language)}<div className="text-[#595959]">{meetingLines(backup, language).join("; ")}</div></li>)}</ol> : <span className="text-[#595959]">{t.none}</span>}</td>}
           </tr>;
         })}</tbody>
       </table>
-      <p className="mt-3 text-[10px] text-[#48534f]">{t.note}</p>
+      <p className="mt-3 text-xs text-[#595959]">{t.note}</p>
     </div>, document.body)}
   </>;
 }

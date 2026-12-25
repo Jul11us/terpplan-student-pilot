@@ -108,30 +108,30 @@ export function OpeningCheck({ opening, planCourseIds, planFull, reference, lang
   else if (fit === "unknown") status = { text: t.unknown, tone: "info" };
   const canPin = Boolean(opened && reference && !swapped && currentId !== opening.sectionId && fit !== "conflict" && (inPlan || !planFull));
 
-  const tone = { ok: "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]", bad: "border-[#e7c6bf] bg-[#fff0ec] text-[#8c352c]", info: "border-[#e0ddd5] bg-[#fbfaf8] text-[#5d6561]" };
-  return <section aria-label={t.title(opening.sectionId)} className="mb-5 rounded-2xl border border-[#ead8b5] bg-white p-4 shadow-sm sm:p-5">
+  const tone = { ok: "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]", bad: "border-[#f0bcc4] bg-[#fdeef0] text-[#a50f22]", info: "border-[#e2e2e2] bg-[#fafafa] text-[#595959]" };
+  return <section aria-label={t.title(opening.sectionId)} className="mb-5 rounded-2xl border border-[#ecd67a] bg-white p-4 shadow-sm sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="font-serif text-2xl text-[#24312d]">{t.title(opening.sectionId)}</h2>
-        {loaded.status === "ok" && <p className="mt-1 text-sm text-[#48534f]">{loaded.title}{opened ? " · " : ""}{opened && <span className={open === 0 ? "font-semibold text-[#8c352c]" : open ? "font-semibold text-[#367047]" : ""}>{open === null ? t.seatsUnknown : open > 0 ? t.seatsNow(open) : t.seatsGone}</span>}</p>}
+        <h2 className="font-serif text-2xl text-[#1f1f1f]">{t.title(opening.sectionId)}</h2>
+        {loaded.status === "ok" && <p className="mt-1 text-sm text-[#595959]">{loaded.title}{opened ? " · " : ""}{opened && <span className={open === 0 ? "font-semibold text-[#a50f22]" : open ? "font-semibold text-[#367047]" : ""}>{open === null ? t.seatsUnknown : open > 0 ? t.seatsNow(open) : t.seatsGone}</span>}</p>}
       </div>
-      <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-xs font-medium text-[#646c68] hover:bg-[#f1efe9]">{t.close} ✕</button>
+      <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-xs font-medium text-[#595959] hover:bg-[#eeeeee]">{t.close} ✕</button>
     </div>
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <a href="https://app.testudo.umd.edu/" target="_blank" rel="noreferrer" className="rounded-lg bg-[#a34a39] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8f3f30]">{t.register} ↗</a>
-      <p className="text-xs leading-5 text-[#646c68]">{t.registerNote}</p>
+      <a href="https://app.testudo.umd.edu/" target="_blank" rel="noreferrer" className="rounded-lg bg-[#e21833] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.register} ↗</a>
+      <p className="text-xs leading-5 text-[#595959]">{t.registerNote}</p>
     </div>
     {status && <p role="status" className={`mt-3 rounded-xl border px-3 py-2 text-sm ${tone[status.tone]}`}>{status.text}</p>}
     {opened && <div className={`mt-3 grid gap-3 ${current ? "sm:grid-cols-2" : ""}`}>
       {/* "Your section now" only when the schedule has one for this course. */}
-      {[...(current ? [[t.now, current, currentId]] : []), [t.opened, opened, opening.sectionId]].map(([label, section, id]) => <div key={String(label)} className="rounded-xl border border-[#e3e0d8] bg-[#fbfaf8] p-3 text-xs text-[#48534f]">
-        <p className="font-medium text-[#5d6561]">{String(label)}</p>
-        <p className="mt-1 text-sm font-semibold text-[#24312d]">{(id as string | undefined) ?? t.none}</p>
+      {[...(current ? [[t.now, current, currentId]] : []), [t.opened, opened, opening.sectionId]].map(([label, section, id]) => <div key={String(label)} className="rounded-xl border border-[#e2e2e2] bg-[#fafafa] p-3 text-xs text-[#595959]">
+        <p className="font-medium text-[#595959]">{String(label)}</p>
+        <p className="mt-1 text-sm font-semibold text-[#1f1f1f]">{(id as string | undefined) ?? t.none}</p>
         <ul className="mt-1 space-y-0.5">{meetingLines(section as Section | undefined, t).map((line, index) => <li key={index}>{line}</li>)}</ul>
-        {(section as Section | undefined)?.instructors?.length ? <p className="mt-1 text-[#646c68]">{(section as Section).instructors!.join(", ")}</p> : null}
+        {(section as Section | undefined)?.instructors?.length ? <p className="mt-1 text-[#595959]">{(section as Section).instructors!.join(", ")}</p> : null}
       </div>)}
     </div>}
-    {canPin && <button type="button" onClick={() => { onPin(opening.courseId, loaded.status === "ok" ? loaded.title : opening.courseId, opening.sectionId); setSwapped(true); }} className="mt-3 rounded-lg border border-[#536d64] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{inPlan ? t.swap : t.add}</button>}
-    {!inPlan && planFull && opened && <p className="mt-2 text-xs text-[#8c352c]">{t.planFull}</p>}
+    {canPin && <button type="button" onClick={() => { onPin(opening.courseId, loaded.status === "ok" ? loaded.title : opening.courseId, opening.sectionId); setSwapped(true); }} className="mt-3 rounded-lg border border-[#8c8c8c] px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{inPlan ? t.swap : t.add}</button>}
+    {!inPlan && planFull && opened && <p className="mt-2 text-xs text-[#a50f22]">{t.planFull}</p>}
   </section>;
 }

@@ -13,17 +13,17 @@ const choices = [
   { key: "noFriday", en: "No Fri classes", zh: "周五没课" },
 ] as const;
 const TONES = [
-  { fill: "#fce0da", accent: "#c4624b", text: "#6f2a1c" },
+  { fill: "#fdeef0", accent: "#c4122a", text: "#a50f22" },
   { fill: "#d6efdf", accent: "#5b9474", text: "#21493a" },
   { fill: "#dbe8ff", accent: "#6782b3", text: "#24395e" },
-  { fill: "#ffedc1", accent: "#c99a32", text: "#5b4110" },
+  { fill: "#fdeea8", accent: "#d4a300", text: "#665000" },
   { fill: "#ebe2ff", accent: "#94689e", text: "#4b2a55" },
   { fill: "#dfeeed", accent: "#3f8f8c", text: "#1c4a48" },
 ];
 const toneFor = (week: DemoWeek, id: string) => TONES[Math.max(0, week.courses.indexOf(id)) % TONES.length]!;
 // A job or practice is time that is taken, not a class: soft stripes inside a dashed outline.
 const HATCH = "repeating-linear-gradient(135deg, rgba(120, 113, 100, .11) 0 4px, transparent 4px 9px)";
-const OWN_STYLE: CSSProperties = { backgroundColor: "#f4f2ed", backgroundImage: HATCH, color: "#56605b", outline: "1px dashed #c9c3b7", outlineOffset: "-1px" };
+const OWN_STYLE: CSSProperties = { backgroundColor: "#f5f5f5", backgroundImage: HATCH, color: "#595959", outline: "1px dashed #b3b3b3", outlineOffset: "-1px" };
 const at = (hour: number) => ((hour - 8) / 10) * 100;
 // Labels every two hours from 8am to 6pm; a hairline every hour inside each day.
 const TIME_MARKS = [8, 10, 12, 14, 16, 18];
@@ -124,14 +124,14 @@ export function TimetableSketch({ language }: { language: Language }) {
         ], { duration: 650, easing: EASING }));
         // A class that moved glows briefly once it lands, so the eye finds what the caption describes.
         if (dx || dy) animations.current.push(element.animate([
-          { boxShadow: "0 0 0 0 rgba(39, 60, 56, 0)" }, { boxShadow: "0 0 0 3px rgba(39, 60, 56, .28)" }, { boxShadow: "0 0 0 0 rgba(39, 60, 56, 0)" },
+          { boxShadow: "0 0 0 0 rgba(31, 31, 31, 0)" }, { boxShadow: "0 0 0 3px rgba(31, 31, 31, .28)" }, { boxShadow: "0 0 0 0 rgba(31, 31, 31, 0)" },
         ], { duration: 1400, delay: 550, easing: "ease-out" }));
       } else animations.current.push(element.animate([
         { opacity: 0, transform: "translateY(6px) scale(.96)" },
         { opacity: 1, transform: "none" },
       ], { duration: 400, delay: 100, easing: EASING, fill: "backwards" }));
       if (!before) animations.current.push(element.animate([
-        { boxShadow: "0 0 0 0 rgba(39, 60, 56, 0)" }, { boxShadow: "0 0 0 3px rgba(39, 60, 56, .28)" }, { boxShadow: "0 0 0 0 rgba(39, 60, 56, 0)" },
+        { boxShadow: "0 0 0 0 rgba(31, 31, 31, 0)" }, { boxShadow: "0 0 0 3px rgba(31, 31, 31, .28)" }, { boxShadow: "0 0 0 0 rgba(31, 31, 31, 0)" },
       ], { duration: 1400, delay: 450, easing: "ease-out" }));
     });
     return () => animations.current.forEach((animation) => animation.cancel());
@@ -166,24 +166,24 @@ export function TimetableSketch({ language }: { language: Language }) {
       <strong>{zh ? "示例课表" : "Sample schedule"}</strong>
       <span>{zh ? "5 门课" : "5 courses"}</span>
       <div className="ml-auto flex items-center gap-1">
-        <button type="button" aria-label={language === "zh" ? paused ? "继续课表动画" : "暂停课表动画" : paused ? "Resume schedule animation" : "Pause schedule animation"} aria-pressed={paused} onClick={() => setPaused((value) => !value)} className="sketch-control flex h-8 w-8 items-center justify-center rounded-full text-[#646c68] hover:bg-[#f1efe9] hover:text-[#273c38] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#536d64]">
+        <button type="button" aria-label={language === "zh" ? paused ? "继续课表动画" : "暂停课表动画" : paused ? "Resume schedule animation" : "Pause schedule animation"} aria-pressed={paused} onClick={() => setPaused((value) => !value)} className="sketch-control flex h-8 w-8 items-center justify-center rounded-full text-[#595959] hover:bg-[#eeeeee] hover:text-[#404040] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#536d64]">
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="currentColor">{paused ? <path d="M4 2.5 13 8l-9 5.5z" /> : <><rect x="4" y="3" width="3" height="10" rx=".6" /><rect x="9" y="3" width="3" height="10" rx=".6" /></>}</svg>
         </button>
-        <button type="button" onClick={() => advance()} aria-label={language === "zh" ? "换一个课表组合" : "Show another schedule"} className="sketch-control flex h-8 w-8 items-center justify-center rounded-full text-[#646c68] hover:bg-[#f1efe9] hover:text-[#273c38] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#536d64]">
+        <button type="button" onClick={() => advance()} aria-label={language === "zh" ? "换一个课表组合" : "Show another schedule"} className="sketch-control flex h-8 w-8 items-center justify-center rounded-full text-[#595959] hover:bg-[#eeeeee] hover:text-[#404040] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#536d64]">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13.5 6A5.7 5.7 0 1 0 13 11M13.5 2v4h-4" /></svg>
         </button>
       </div>
     </div>
     <div aria-hidden="true" className="week-chart grid gap-x-2">
       <span />
-      <div className="grid grid-cols-5 gap-1.5 text-center text-xs font-semibold text-[#5d6561]">{days.map((day, index) => <span key={day} className={`transition-opacity duration-500 motion-reduce:transition-none ${language === "en" ? "uppercase tracking-[.08em]" : ""} ${week.preference === "noFriday" && index === 4 ? "opacity-40" : ""}`}>{day}</span>)}</div>
-      <div className="week-axis relative tabular-nums text-xs text-[#65736e]">
+      <div className="grid grid-cols-5 gap-1.5 text-center text-xs font-semibold text-[#595959]">{days.map((day, index) => <span key={day} className={`transition-opacity duration-500 motion-reduce:transition-none ${language === "en" ? "uppercase tracking-[.08em]" : ""} ${week.preference === "noFriday" && index === 4 ? "opacity-40" : ""}`}>{day}</span>)}</div>
+      <div className="week-axis relative tabular-nums text-xs text-[#595959]">
         {TIME_MARKS.map((hour) => <span key={hour} data-sketch-time={hour} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${at(hour)}%` }}>{hourLabel(hour, language)}</span>)}
       </div>
       <div ref={grid} className="week-columns relative grid grid-cols-5 gap-1.5">
         {days.map((day, index) => {
           const free = (["earlyEnd", "lateStart", "noFriday"] as const).map((kind) => ({ kind, span: keptFree(kind, index) }));
-          return <div key={day} className="relative overflow-hidden rounded-lg bg-[#f8f9f7]">
+          return <div key={day} className="relative overflow-hidden rounded-lg bg-[#fafafa]">
             {HOUR_LINES.map((hour) => <span key={hour} className="absolute inset-x-0 h-px" style={{ top: `${at(hour)}%`, backgroundColor: hour % 2 ? "rgba(32, 39, 40, .035)" : "rgba(32, 39, 40, .07)" }} />)}
             {/* Every kind of kept-free time is drawn, and the one in use fades in. */}
             {free.map(({ kind, span }) => span && <span key={kind} className={`absolute inset-x-0 transition-opacity duration-500 motion-reduce:transition-none ${week.preference === kind ? "opacity-100" : "opacity-0"}`}

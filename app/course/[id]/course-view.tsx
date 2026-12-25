@@ -74,14 +74,14 @@ const PREREQ_LABELS: Record<Language, PrereqLabels> = {
   zh: { orHigher: " 或更高", sameTerm: "（可同学期）", of: (k) => `任选 ${k} 门：` },
 };
 
-const HEADING = "text-xs font-semibold uppercase tracking-wide text-[#5d6561]";
-const CHIP = "whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 text-[11px] font-medium text-[#5d6561]";
+const HEADING = "text-xs font-semibold tracking-wide text-[#595959]";
+const CHIP = "whitespace-nowrap rounded-full bg-[#eeeeee] px-2 py-0.5 text-xs font-medium text-[#595959]";
 
 function CourseLink({ course, language }: { course: CourseRef; language: Language }) {
-  return <a href={`/course/${course.id}`} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-lg border border-[#dedbd3] bg-white px-2.5 py-1.5 text-xs hover:border-[#a34a39]">
-    <span className="font-semibold text-[#273c38]">{course.id}</span>
-    {course.title ? <span className="text-[#48534f]">{course.title}</span> : null}
-    {course.credits ? <span className="text-[#646c68]">· {creditsLabel(course.credits, language)}</span> : null}
+  return <a href={`/course/${course.id}`} className="inline-flex flex-wrap items-baseline gap-x-1.5 rounded-lg border border-[#d4d4d4] bg-white px-2.5 py-1.5 text-xs hover:border-[#c4122a]">
+    <span className="font-semibold text-[#404040]">{course.id}</span>
+    {course.title ? <span className="text-[#595959]">{course.title}</span> : null}
+    {course.credits ? <span className="text-[#595959]">· {creditsLabel(course.credits, language)}</span> : null}
   </a>;
 }
 
@@ -90,22 +90,22 @@ function UnlockList({ title, hint, items, language }: { title: string; hint?: st
   const [all, setAll] = useState(false);
   if (!items.length) return null;
   return <div className="mt-3">
-    <h3 className="text-xs font-semibold text-[#48534f]">{title}{hint ? <span className="ml-1.5 font-normal text-[#646c68]">{hint}</span> : null}</h3>
+    <h3 className="text-xs font-semibold text-[#595959]">{title}{hint ? <span className="ml-1.5 font-normal text-[#595959]">{hint}</span> : null}</h3>
     <ul className="mt-2 grid gap-2 sm:grid-cols-2">{(all ? items : items.slice(0, SHOWN)).map((item) => <li key={item.id}>
-      <a href={`/course/${item.id}`} className="block h-full rounded-xl border border-[#e7e4dc] bg-white p-3 hover:border-[#a34a39]">
-        <p className="text-sm"><span className="font-semibold text-[#24312d]">{item.id}</span>{item.title ? <span className="text-[#48534f]"> · {item.title}</span> : null}{item.credits ? <span className={`ml-2 align-middle ${CHIP}`}>{creditsLabel(item.credits, language)}</span> : null}</p>
-        <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.needs}: {describeRequirement(item.rule, PREREQ_LABELS[language])}</p>
+      <a href={`/course/${item.id}`} className="block h-full rounded-xl border border-[#e2e2e2] bg-white p-3 hover:border-[#c4122a]">
+        <p className="text-sm"><span className="font-semibold text-[#1f1f1f]">{item.id}</span>{item.title ? <span className="text-[#595959]"> · {item.title}</span> : null}{item.credits ? <span className={`ml-2 align-middle ${CHIP}`}>{creditsLabel(item.credits, language)}</span> : null}</p>
+        <p className="mt-1 text-xs leading-5 text-[#595959]">{t.needs}: {describeRequirement(item.rule, PREREQ_LABELS[language])}</p>
       </a>
     </li>)}</ul>
-    {!all && items.length > SHOWN && <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs font-semibold text-[#a34a39] hover:underline">{t.showAll.replace("{n}", String(items.length))}</button>}
+    {!all && items.length > SHOWN && <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs font-semibold text-[#c4122a] hover:underline">{t.showAll.replace("{n}", String(items.length))}</button>}
   </div>;
 }
 
 function People({ people, courseId, language }: { people: CourseInstructor[]; courseId: string; language: Language }) {
   const t = copy[language];
-  return <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{people.map((person) => <li key={person.name} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm">
-    <a href={`/instructor?${new URLSearchParams({ name: person.name, course: courseId })}`} className="font-medium text-[#273c38] underline decoration-[#cfcac0] underline-offset-2 hover:text-[#a34a39]">{person.name}</a>
-    <span className="text-xs text-[#646c68]">{[person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.gpa !== null ? t.courseGpa.replace("{g}", person.gpa.toFixed(2)) : null, !person.teaching && person.latest ? t.lastTaught.replace("{term}", formatTermName(person.latest, language)) : null].filter(Boolean).join(" · ")}</span>
+  return <ul className="mt-2 divide-y divide-[#eeeeee] rounded-xl border border-[#e2e2e2] bg-white">{people.map((person) => <li key={person.name} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm">
+    <a href={`/instructor?${new URLSearchParams({ name: person.name, course: courseId })}`} className="font-medium text-[#404040] underline decoration-[#d4d4d4] underline-offset-2 hover:text-[#c4122a]">{person.name}</a>
+    <span className="text-xs text-[#595959]">{[person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.gpa !== null ? t.courseGpa.replace("{g}", person.gpa.toFixed(2)) : null, !person.teaching && person.latest ? t.lastTaught.replace("{term}", formatTermName(person.latest, language)) : null].filter(Boolean).join(" · ")}</span>
   </li>)}</ul>;
 }
 
@@ -135,19 +135,19 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
 
   if (!course) return <main lang={language} className="tool-page course-view">
     <SiteHeader language={language} onLanguage={switchLanguage} />
-    <div className="mx-auto max-w-3xl px-4 pb-12 pt-6">
+    <div className="mx-auto max-w-[76rem] px-5 pb-12 pt-6 sm:px-8 tool-narrow">
       <ToolHeading icon="search" label={language === "zh" ? "马里兰大学" : "UMD"} title={t.lookup} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]}>{t.lookupIntro}</ToolHeading>
-      {asked && <p role="alert" className="mt-4 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">{t.notFound.replace("{id}", asked.toUpperCase())}</p>}
-      <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5"><CourseFinder language={language} /></section>
+      {asked && <p role="alert" className="mt-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">{t.notFound.replace("{id}", asked.toUpperCase())}</p>}
+      <section className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5"><CourseFinder language={language} /></section>
       <section className="mt-7">
         <h2 className={HEADING}>{t.savedTitle}</h2>
         {favorites.length
-          ? <><p className="mt-1.5 text-xs text-[#646c68]">{t.savedIntro.replace("{n}", String(MAX_FAVORITES))}</p>
-            <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{favorites.map((item) => <li key={item.courseId} className="flex items-center gap-2 pr-2">
-              <a href={`/course/${item.courseId}`} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 px-4 py-2 text-sm text-[#273c38] hover:text-[#a34a39]"><span className="font-semibold">{item.courseId}</span><span className="min-w-0 flex-1 text-[#48534f]">{item.title}</span></a>
-              <button type="button" onClick={() => star(item)} aria-label={t.remove.replace("{id}", item.courseId)} title={t.remove.replace("{id}", item.courseId)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm text-[#646c68] hover:bg-[#f1efe9] hover:text-[#8f4538]">✕</button>
+          ? <><p className="mt-1.5 text-xs text-[#595959]">{t.savedIntro.replace("{n}", String(MAX_FAVORITES))}</p>
+            <ul className="mt-2 divide-y divide-[#eeeeee] rounded-xl border border-[#e2e2e2] bg-white">{favorites.map((item) => <li key={item.courseId} className="flex items-center gap-2 pr-2">
+              <a href={`/course/${item.courseId}`} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 px-4 py-2 text-sm text-[#404040] hover:text-[#c4122a]"><span className="font-semibold">{item.courseId}</span><span className="min-w-0 flex-1 text-[#595959]">{item.title}</span></a>
+              <button type="button" onClick={() => star(item)} aria-label={t.remove.replace("{id}", item.courseId)} title={t.remove.replace("{id}", item.courseId)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm text-[#595959] hover:bg-[#eeeeee] hover:text-[#c4122a]">✕</button>
             </li>)}</ul></>
-          : <p className="mt-2 text-sm text-[#48534f]">{t.savedNone}</p>}
+          : <p className="mt-2 text-sm text-[#595959]">{t.savedNone}</p>}
       </section>
     </div>
   </main>;
@@ -163,74 +163,74 @@ export function CourseView({ course, asked, seatTerm = null }: { course: CourseP
 
   return <main lang={language} className="tool-page course-view">
     <SiteHeader language={language} onLanguage={switchLanguage} />
-    <div className="mx-auto max-w-3xl px-4 pb-12 pt-6">
+    <div className="mx-auto max-w-[76rem] px-5 pb-12 pt-6 sm:px-8 tool-narrow">
       <ToolHeading icon="search" label={course.id} title={course.title} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]} />
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        {course.credits && <span className="rounded-full bg-[#edf3ef] px-2.5 py-1 font-semibold text-[#315c43]">{creditsLabel(course.credits, language)}</span>}
-        <span className="rounded-full bg-[#f1efe9] px-2.5 py-1 text-[#5d6561]">{t.offered.replace("{terms}", course.terms.map((item) => formatTermName(item, language)).join(language === "zh" ? "、" : " and "))}</span>
+        {course.credits && <span className="rounded-full bg-[#eeeeee] px-2.5 py-1 font-semibold text-[#315c43]">{creditsLabel(course.credits, language)}</span>}
+        <span className="rounded-full bg-[#eeeeee] px-2.5 py-1 text-[#595959]">{t.offered.replace("{terms}", course.terms.map((item) => formatTermName(item, language)).join(language === "zh" ? "、" : " and "))}</span>
         <GenEdTags groups={course.genEd} language={language} className="!justify-start" />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <a href={`/plan?course=${course.id}`} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1d2d2a]">{t.plan}</a>
-        <a href={compareHref(toCompare, course.id)} className="rounded-lg border border-[#536d64] px-4 py-2.5 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.compare}</a>
+        <a href={`/plan?course=${course.id}`} className="rounded-lg bg-[#e21833] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1f1f1f]">{t.plan}</a>
+        <a href={compareHref(toCompare, course.id)} className="rounded-lg border border-[#8c8c8c] px-4 py-2.5 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.compare}</a>
         <button type="button" onClick={() => star({ courseId: course.id, title: course.title })} aria-pressed={starred} title={starred ? t.unsaveHint : t.saveHint}
-          className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${starred ? "border-[#e2c98a] bg-[#fff8e8] text-[#745424]" : "border-[#dedbd3] bg-white text-[#48534f] hover:border-[#a34a39]"}`}>{starred ? t.saved : t.save}</button>
-        <button type="button" onClick={() => void copyLink()} className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${copied === "done" ? "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]" : "border-[#dedbd3] bg-white text-[#48534f] hover:border-[#a34a39]"}`}>{copied === "done" ? t.copied : t.copyLink}</button>
+          className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${starred ? "border-[#d4a300] bg-[#fff8d9] text-[#665000]" : "border-[#d4d4d4] bg-white text-[#595959] hover:border-[#c4122a]"}`}>{starred ? t.saved : t.save}</button>
+        <button type="button" onClick={() => void copyLink()} className={`rounded-lg border px-4 py-2.5 text-xs font-semibold ${copied === "done" ? "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]" : "border-[#d4d4d4] bg-white text-[#595959] hover:border-[#c4122a]"}`}>{copied === "done" ? t.copied : t.copyLink}</button>
       </div>
-      <p aria-live="polite" className="text-xs text-[#8f4538]">{copied === "failed" ? <span className="mt-2 block">{t.copyFailed}</span> : null}</p>
+      <p aria-live="polite" className="text-xs text-[#c4122a]">{copied === "failed" ? <span className="mt-2 block">{t.copyFailed}</span> : null}</p>
 
       {description && <section className="mt-7">
         <h2 className={HEADING}>{t.about}</h2>
-        <p lang="en" className="mt-2 text-sm leading-6 text-[#3e4945]">{description}</p>
-        <p className="mt-1.5 text-[11px] leading-5 text-[#646c68]">{t.aboutSource}</p>
+        <p lang="en" className="mt-2 text-sm leading-6 text-[#404040]">{description}</p>
+        <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.aboutSource}</p>
       </section>}
 
       <section className="mt-7">
         <h2 className={HEADING}>{t.prereq}</h2>
         {course.prerequisite
-          ? <div className="mt-2 rounded-2xl border border-[#e0ddd5] bg-white p-4">
-            <p className="text-sm font-medium text-[#24312d]">{describeRequirement(course.prerequisite, PREREQ_LABELS[language])}</p>
+          ? <div className="mt-2 rounded-2xl border border-[#e2e2e2] bg-white p-4">
+            <p className="text-sm font-medium text-[#1f1f1f]">{describeRequirement(course.prerequisite, PREREQ_LABELS[language])}</p>
             <ul className="mt-3 flex flex-wrap gap-2">{course.requires.map((item) => <li key={item.id}><CourseLink course={item} language={language} /></li>)}</ul>
           </div>
-          : <p className="mt-2 text-sm text-[#48534f]">{t.prereqNone}</p>}
-        <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.prereqNote}</p>
+          : <p className="mt-2 text-sm text-[#595959]">{t.prereqNone}</p>}
+        <p className="mt-2 text-xs leading-5 text-[#595959]">{t.prereqNote}</p>
       </section>
 
       <section className="mt-7">
         <h2 className={HEADING}>{t.unlocks}</h2>
         {course.unlocks.length
-          ? <><p className="mt-1.5 text-xs text-[#646c68]">{named(t.unlocksIntro)}</p>
+          ? <><p className="mt-1.5 text-xs text-[#595959]">{named(t.unlocksIntro)}</p>
             <UnlockList title={named(t.needed)} items={needed} language={language} />
             <UnlockList title={named(t.option)} hint={t.optionHint} items={option} language={language} /></>
-          : <p className="mt-2 text-sm text-[#48534f]">{named(t.unlocksNone)}</p>}
+          : <p className="mt-2 text-sm text-[#595959]">{named(t.unlocksNone)}</p>}
       </section>
 
       {(course.seats.length > 0 || seatTerm) && <section className="mt-7">
         <h2 className={HEADING}>{t.seats}</h2>
         {seatTerm && <CourseSeatWatch courseId={course.id} term={seatTerm} language={language} />}
-        {course.seats.length > 0 && <><p className="mt-3 text-xs text-[#646c68]">{t.seatsIntro}</p>
-        <ul className="mt-2 flex flex-wrap gap-2">{course.seats.map((reading) => <li key={reading.term} className={`rounded-xl border px-3 py-2 text-xs ${reading.full ? "border-[#e6cfc8] bg-[#f9efec] text-[#8f4538]" : "border-[#e7e4dc] bg-white text-[#48534f]"}`}>
+        {course.seats.length > 0 && <><p className="mt-3 text-xs text-[#595959]">{t.seatsIntro}</p>
+        <ul className="mt-2 flex flex-wrap gap-2">{course.seats.map((reading) => <li key={reading.term} className={`rounded-xl border px-3 py-2 text-xs ${reading.full ? "border-[#f0bcc4] bg-[#fdeef0] text-[#c4122a]" : "border-[#e2e2e2] bg-white text-[#595959]"}`}>
           <span className="block font-semibold">{formatTermName(reading.term, language)}{reading.full ? ` · ${t.full}` : ""}</span>
           <span className="tabular-nums">{t.left.replace("{open}", String(reading.open)).replace("{seats}", String(reading.seats))}</span>
         </li>)}</ul>
-        <a href="/hard-courses" className="mt-2 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{t.hardest}</a></>}
+        <a href="/hard-courses" className="mt-2 inline-block text-xs font-semibold text-[#c4122a] hover:underline">{t.hardest}</a></>}
       </section>}
 
       <section className="mt-7" aria-live="polite">
         <h2 className={HEADING}>{t.teaching}</h2>
-        {!teaching ? <p className="mt-2 text-sm text-[#5d6561]">{t.loading}</p>
-          : teaching === "failed" ? <p className="mt-2 text-sm text-[#5d6561]">{t.failed}</p>
+        {!teaching ? <p className="mt-2 text-sm text-[#595959]">{t.loading}</p>
+          : teaching === "failed" ? <p className="mt-2 text-sm text-[#595959]">{t.failed}</p>
           : <>
-            <p className="mt-2 text-sm text-[#48534f]">{teaching.averageGpa !== null ? t.average.replace("{g}", teaching.averageGpa.toFixed(2)).replace("{n}", teaching.gradedStudents.toLocaleString("en-US")) : t.noGrades}</p>
-            <h3 className="mt-4 text-xs font-semibold text-[#48534f]">{t.now.replace("{term}", term)}</h3>
-            {now.length ? <People people={now} courseId={course.id} language={language} /> : <p className="mt-1.5 text-xs text-[#646c68]">{(teaching.sectionsRead ? t.nowNone : t.nowUnread).replace("{term}", term)}</p>}
-            {before.length > 0 && <><h3 className="mt-4 text-xs font-semibold text-[#48534f]">{t.before}</h3><People people={before} courseId={course.id} language={language} /></>}
-            {toCompare.length > 1 && <a href={compareHref(toCompare, course.id)} className="mt-3 inline-block text-xs font-semibold text-[#a34a39] hover:underline">{t.compare}</a>}
+            <p className="mt-2 text-sm text-[#595959]">{teaching.averageGpa !== null ? t.average.replace("{g}", teaching.averageGpa.toFixed(2)).replace("{n}", teaching.gradedStudents.toLocaleString("en-US")) : t.noGrades}</p>
+            <h3 className="mt-4 text-xs font-semibold text-[#595959]">{t.now.replace("{term}", term)}</h3>
+            {now.length ? <People people={now} courseId={course.id} language={language} /> : <p className="mt-1.5 text-xs text-[#595959]">{(teaching.sectionsRead ? t.nowNone : t.nowUnread).replace("{term}", term)}</p>}
+            {before.length > 0 && <><h3 className="mt-4 text-xs font-semibold text-[#595959]">{t.before}</h3><People people={before} courseId={course.id} language={language} /></>}
+            {toCompare.length > 1 && <a href={compareHref(toCompare, course.id)} className="mt-3 inline-block text-xs font-semibold text-[#c4122a] hover:underline">{t.compare}</a>}
           </>}
       </section>
 
-      <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5"><CourseFinder language={language} label={t.another} /></section>
-      <p className="mt-4 text-[11px] leading-5 text-[#646c68]">{t.note}</p>
+      <section className="mt-8 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5"><CourseFinder language={language} label={t.another} /></section>
+      <p className="mt-4 text-xs leading-5 text-[#595959]">{t.note}</p>
     </div>
   </main>;
 }

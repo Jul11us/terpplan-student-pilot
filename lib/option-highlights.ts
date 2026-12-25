@@ -18,14 +18,15 @@ type OptionStats = {
 
 const MAX_PER_OPTION = 2;
 
-// Index of the options that are best on a measure, or [] when every option scores about the same.
-function bestOf(values: Array<number | null>, better: "high" | "low", margin: number) {
+// Index of the options that are best on a measure, or [] when every option scores about the same. The figures are
+// shown next to the reason, so only options that tie at the precision shown share it.
+function bestOf(values: Array<number | null>, better: "high" | "low", margin: number, tie = 0.5) {
   const known = values.filter((value): value is number => value !== null);
   if (known.length < 2) return [];
   const best = better === "high" ? Math.max(...known) : Math.min(...known);
   const worst = better === "high" ? Math.min(...known) : Math.max(...known);
   if (Math.abs(best - worst) < margin) return [];
-  return values.flatMap((value, index) => value !== null && Math.abs(value - best) < margin ? [index] : []);
+  return values.flatMap((value, index) => value !== null && Math.abs(value - best) < tie ? [index] : []);
 }
 
 export function optionHighlights(options: OptionStats[]): Highlight[][] {
@@ -39,7 +40,7 @@ export function optionHighlights(options: OptionStats[]): Highlight[][] {
   };
   const walks = options.map((option) => option.tightWalkCount ?? 0);
   if (walks.some((count) => count > 0)) give(walks.flatMap((count, index) => count === 0 ? [index] : []), "noRush");
-  give(bestOf(options.map((option) => option.professorRating), "high", 0.05), "rating");
+  give(bestOf(options.map((option) => option.professorRating), "high", 0.05, 0.005), "rating");
   give(bestOf(options.map((option) => option.campusDays.length), "low", 1), "days");
   give(bestOf(options.map((option) => option.gapMinutes), "low", 30), "gaps");
   give(bestOf(options.map((option) => meetingMinutes(option.earliestStart)), "high", 30), "lateStart");

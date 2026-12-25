@@ -33,8 +33,8 @@ const ICONS: Record<string, ReactNode> = {
   check: <path d="m3.5 8.5 3 3 6-7" />,
 };
 const Icon = ({ name, className = "h-4 w-4" }: { name: string; className?: string }) => <svg aria-hidden="true" viewBox="0 0 16 16" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
-const iconTile = "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#edf3ef] text-[#315c43]";
-const card = "flex gap-3 rounded-2xl border border-[#e3e0d8] bg-white p-4 sm:flex-col sm:p-5";
+const iconTile = "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eeeeee] text-[#315c43]";
+const card = "flex gap-3 rounded-2xl border border-[#e2e2e2] bg-white p-4 sm:flex-col sm:p-5";
 
 // "Between classes, find a room": a way into /rooms, with how many rooms are free right now. The count is asked
 // for only once the card scrolls into view, so the home page itself loads nothing extra.
@@ -52,13 +52,13 @@ function RoomsCard({ t }: { t: { roomsTitle: string; roomsBody: string; roomsLiv
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
-  return <Link href="/rooms" className={`group ${card} hover:border-[#536d64] sm:col-span-2 lg:col-span-3`}>
+  return <Link href="/rooms" className={`group ${card} hover:border-[#8c8c8c] sm:col-span-2 lg:col-span-3`}>
     <span className={iconTile}><Icon name="pin" /></span>
     <span ref={element} className="min-w-0">
-      <span className="block font-semibold text-[#202728]">{t.roomsTitle}</span>
-      <span className="mt-1 block leading-6 text-[#5d6561]">{t.roomsBody}</span>
-      {now?.show && now.rooms > 0 && <span className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-[#273c38]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#3f9b6e]" />{t.roomsLive(now.rooms, now.buildings)}</span>}
-      <span className="mt-2 block text-sm font-semibold text-[#a34a39] group-hover:underline">{t.roomsButton}</span>
+      <span className="block font-semibold text-[#1f1f1f]">{t.roomsTitle}</span>
+      <span className="mt-1 block leading-6 text-[#595959]">{t.roomsBody}</span>
+      {now?.show && now.rooms > 0 && <span className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-[#404040]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#3f9b6e]" />{t.roomsLive(now.rooms, now.buildings)}</span>}
+      <span className="mt-2 block text-sm font-semibold text-[#c4122a] group-hover:underline">{t.roomsButton}</span>
     </span>
   </Link>;
 }
@@ -184,11 +184,11 @@ const REVIEWS = (homeReviews as { reviews: HomeReview[] }).reviews;
 
 function ReviewCard({ review, duplicate }: { review: HomeReview; duplicate: boolean }) {
   return <a aria-hidden={duplicate || undefined} tabIndex={duplicate ? -1 : undefined} href={`https://planetterp.com/course/${review.course}`} target="_blank" rel="noreferrer"
-    className="flex flex-col justify-between rounded-2xl border border-[#e3e0d8] bg-white p-5 hover:border-[#536d64]">
-    <p lang="en" className="leading-6 text-[#2c3533]">“{review.excerpt}”</p>
-    <p className="mt-3 flex items-center justify-between gap-2 text-xs text-[#646c68]">
-      <span className="font-semibold text-[#273c38]">{review.course}</span>
-      <span className="shrink-0 tracking-wider" aria-label={`${review.rating} / 5`}><span className="text-[#a3772b]">{"★".repeat(review.rating)}</span><span className="text-[#d9d6ce]">{"★".repeat(5 - review.rating)}</span></span>
+    className="flex flex-col justify-between rounded-2xl border border-[#e2e2e2] bg-white p-5 hover:border-[#8c8c8c]">
+    <p lang="en" className="leading-6 text-[#404040]">“{review.excerpt}”</p>
+    <p className="mt-3 flex items-center justify-between gap-2 text-xs text-[#595959]">
+      <span className="font-semibold text-[#404040]">{review.course}</span>
+      <span className="shrink-0 tracking-wider" aria-label={`${review.rating} / 5`}><span className="text-[#d4a300]">{"★".repeat(review.rating)}</span><span className="text-[#d4d4d4]">{"★".repeat(5 - review.rating)}</span></span>
     </p>
   </a>;
 }
@@ -252,7 +252,7 @@ function ReviewStream({ t }: { t: { reviewsTitle: string; reviewsLead: string; n
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 id="reviews-title" className="font-serif text-3xl">{t.reviewsTitle}</h2>
-        <p className="mt-2 leading-6 text-[#5d6561]">{t.reviewsLead}</p>
+        <p className="mt-2 leading-6 text-[#595959]">{t.reviewsLead}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="home-button home-demo" onClick={() => setPaused(!paused)} aria-controls="home-reviews">
@@ -290,7 +290,7 @@ export default function Home() {
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
   const primary = "home-button home-primary";
 
-  return <main className="tp-home min-h-screen text-[#20342e]" lang={language}>
+  return <main className="tp-home min-h-screen text-[#1f1f1f]" lang={language}>
     <SiteHeader language={language} onLanguage={switchLanguage} actions={
       <Link href="/plan" className="home-button home-header-link">{hasPlan ? t.continue : t.start}</Link>
     } />
@@ -298,10 +298,10 @@ export default function Home() {
     <section className="home-hero" aria-labelledby="home-title">
       <div className="hero-grid">
         <div className="hero-copy">
-          {registration && <Link href="/register" className="mb-5 block rounded-xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 hover:border-[#536d64]">
+          {registration && <Link href="/register" className="mb-5 block rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 hover:border-[#8c8c8c]">
             <span className="block text-sm font-semibold">{t.registrationDay}</span>
             {registration.date && registration.time && <RegistrationCountdown date={registration.date} time={registration.time} language={language} />}
-            <span className="text-sm font-semibold text-[#a34a39]">{t.registrationOpen}</span>
+            <span className="text-sm font-semibold text-[#c4122a]">{t.registrationOpen}</span>
           </Link>}
           <p className="hero-school"><Icon name="cap" className="size-5" />{t.eyebrow}</p>
           <h1 id="home-title">{t.title} <em>{t.emphasis}</em></h1>
@@ -326,14 +326,14 @@ export default function Home() {
     </section>
 
     {/* The four-year plan: every term to graduation, checked against the major and the degree audit. */}
-    <section aria-labelledby="roadmap-title" className="border-y border-[#e0ddd5] bg-[#fbfaf8]">
+    <section aria-labelledby="roadmap-title" className="border-y border-[#e2e2e2] bg-[#fafafa]">
       <div className="mx-auto grid max-w-[76rem] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_1.05fr]">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[.17em] text-[#a34a39]">{t.roadmapEyebrow}</p>
+          <p className="text-xs font-semibold  text-[#c4122a]">{t.roadmapEyebrow}</p>
           <h2 id="roadmap-title" className="mt-3 max-w-xl whitespace-pre-line text-balance font-serif text-3xl leading-tight sm:text-4xl">{t.roadmapTitle}</h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-[#48534f]">{t.roadmapLead}</p>
-          <ul className="mt-5 max-w-xl space-y-3">{t.roadmapPoints.map((point) => <li key={point} className="flex gap-3 leading-6 text-[#2c3533]">
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#edf3ef] text-[#315c43]"><Icon name="check" className="h-3 w-3" /></span>{point}
+          <p className="mt-4 max-w-xl text-base leading-7 text-[#595959]">{t.roadmapLead}</p>
+          <ul className="mt-5 max-w-xl space-y-3">{t.roadmapPoints.map((point) => <li key={point} className="flex gap-3 leading-6 text-[#404040]">
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eeeeee] text-[#315c43]"><Icon name="check" className="h-3 w-3" /></span>{point}
           </li>)}</ul>
           <Link href="/roadmap" className={`mt-7 ${primary}`}>{t.roadmapCta}</Link>
         </div>
@@ -347,34 +347,34 @@ export default function Home() {
       <h2 className="font-serif text-3xl">{t.whyTitle}</h2>
       {/* Three across, then two wider ones: the minor check and the empty rooms. */}
       <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
-        {t.why.map(([icon, title, body, href, link], index) => <Link key={title} href={href} className={`group ${card} hover:border-[#536d64] ${index < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}>
+        {t.why.map(([icon, title, body, href, link], index) => <Link key={title} href={href} className={`group ${card} hover:border-[#8c8c8c] ${index < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}>
           <span className={iconTile}><Icon name={icon} /></span>
           <span className="min-w-0">
-            <span className="block font-semibold text-[#202728]">{title}</span>
-            <span className="mt-1 block leading-6 text-[#5d6561]">{body}</span>
-            <span className="mt-2 block text-sm font-semibold text-[#a34a39] group-hover:underline">{link}</span>
+            <span className="block font-semibold text-[#1f1f1f]">{title}</span>
+            <span className="mt-1 block leading-6 text-[#595959]">{body}</span>
+            <span className="mt-2 block text-sm font-semibold text-[#c4122a] group-hover:underline">{link}</span>
           </span>
         </Link>)}
         <RoomsCard t={t} />
       </div>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-        <h3 className="flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-[.13em] text-[#5d6561] sm:pt-1.5"><Icon name="more" className="h-3.5 w-3.5 text-[#536d64]" />{t.extrasTitle}</h3>
-        <ul className="flex flex-wrap gap-2">{t.extras.map((item) => <li key={item} className="rounded-full border border-[#e0ddd5] bg-white px-3 py-1.5 text-xs text-[#48534f]">{item}</li>)}</ul>
+        <h3 className="flex shrink-0 items-center gap-2 text-xs font-semibold  text-[#595959] sm:pt-1.5"><Icon name="more" className="h-3.5 w-3.5 text-[#8c8c8c]" />{t.extrasTitle}</h3>
+        <ul className="flex flex-wrap gap-2">{t.extras.map((item) => <li key={item} className="rounded-full border border-[#e2e2e2] bg-white px-3 py-1.5 text-xs text-[#595959]">{item}</li>)}</ul>
       </div>
       <h2 className="mt-12 font-serif text-3xl">{t.faqTitle}</h2>
-      <div className="mt-4 divide-y divide-[#e3e0d8] rounded-2xl border border-[#e3e0d8] bg-white">{t.faq.map(([question, answer]) => <details key={question} className="group px-5 py-4">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-[#24312d]">{question}<span aria-hidden="true" className="text-[#646c68] transition-transform group-open:rotate-45">+</span></summary>
-        <p className="mt-2 leading-6 text-[#5d6561]">{answer}</p>
+      <div className="mt-4 divide-y divide-[#e2e2e2] rounded-2xl border border-[#e2e2e2] bg-white">{t.faq.map(([question, answer]) => <details key={question} className="group px-5 py-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-[#1f1f1f]">{question}<span aria-hidden="true" className="text-[#595959] transition-transform group-open:rotate-45">+</span></summary>
+        <p className="mt-2 leading-6 text-[#595959]">{answer}</p>
       </details>)}</div>
-      <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl bg-[#273c38] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl bg-[#1f1f1f] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <p className="font-serif text-2xl">{t.closing}</p>
-        <Link href="/plan" className="inline-flex shrink-0 items-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#273c38] hover:bg-[#edf3ef]">{hasPlan ? t.continue : t.start}</Link>
+        <Link href="/plan" className="inline-flex shrink-0 items-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#404040] hover:bg-[#eeeeee]">{hasPlan ? t.continue : t.start}</Link>
       </div>
     </section>
 
-    <footer className="border-t border-[#e0ddd5]"><div className="mx-auto max-w-[76rem] px-5 py-6 text-xs leading-5 text-[#646c68] sm:px-8">
+    <footer className="border-t border-[#e2e2e2]"><div className="mx-auto max-w-[76rem] px-5 py-6 text-xs leading-5 text-[#595959] sm:px-8">
       <p>{t.footer}</p>
-      <p className="mt-1">{t.contact} <button type="button" onClick={() => openFeedback({ kind: "idea" })} className="-my-1 py-1 font-medium text-[#a34a39] hover:underline">{t.feedbackButton}</button> {t.orEmail} <a href={`mailto:${CONTACT_EMAIL}`} className="py-[5px] font-medium text-[#a34a39] hover:underline">{CONTACT_EMAIL}</a></p>
+      <p className="mt-1">{t.contact} <button type="button" onClick={() => openFeedback({ kind: "idea" })} className="-my-1 py-1 font-medium text-[#c4122a] hover:underline">{t.feedbackButton}</button> {t.orEmail} <a href={`mailto:${CONTACT_EMAIL}`} className="py-[5px] font-medium text-[#c4122a] hover:underline">{CONTACT_EMAIL}</a></p>
     </div></footer>
   </main>;
 }

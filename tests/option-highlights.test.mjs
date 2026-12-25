@@ -26,3 +26,10 @@ test("an identical-looking first option is still called the best balance; a lone
   assert.deepEqual(optionHighlights([option()]), [["onlyOne"]]);
   assert.deepEqual(optionHighlights([]), []);
 });
+
+test("only the option that really walks least says so, and a small spread is not a reason", () => {
+  const walks = (...minutes) => optionHighlights(minutes.map((walkMinutes) => option({ walkMinutes }))).map((list) => list.includes("nearby"));
+  assert.deepEqual(walks(86, 95, 99), [true, false, false]);
+  assert.deepEqual(walks(86, 86, 99), [true, true, false]);
+  assert.deepEqual(walks(86, 90, 94), [false, false, false]);
+});

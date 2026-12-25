@@ -31,7 +31,7 @@ function linkedText(text: string, currentCourseId: string, onCourseClick?: (cour
     const index = match.index ?? 0;
     if (courseId === currentCourseId) continue;
     parts.push(text.slice(last, index));
-    parts.push(<button key={index} type="button" onClick={() => onCourseClick(courseId)} className="font-medium text-[#a34a39] underline decoration-dotted underline-offset-2 hover:decoration-solid">{match[0]}</button>);
+    parts.push(<button key={index} type="button" onClick={() => onCourseClick(courseId)} className="font-medium text-[#c4122a] underline decoration-dotted underline-offset-2 hover:decoration-solid">{match[0]}</button>);
     last = index + match[0].length;
   }
   parts.push(text.slice(last));
@@ -56,10 +56,10 @@ export default function CourseRequirements({ requirements, description, language
 
   return <div className="mt-4 space-y-2">
     {blocking.length > 0
-      ? <dl className="space-y-1.5 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-xs leading-5 text-[#5d4a24]">{blocking.map((item, index) => <div key={index}><dt className="inline font-semibold">{label(item)}{colon}</dt><dd className="inline">{linkedText(item.text, currentCourseId, onCourseClick)}</dd></div>)}</dl>
-      :<p className="text-xs text-[#646c68]">{t.none}</p>}
-    {other.length > 0 && <dl className="space-y-1 text-xs leading-5 text-[#5d6561]">{other.map((item, index) => <div key={index}><dt className="inline font-medium text-[#48534f]">{label(item)}{colon}</dt><dd className="inline">{linkedText(item.text, currentCourseId, onCourseClick)}</dd></div>)}</dl>}
-    {description && <details className="text-xs leading-5 text-[#5d6561]"><summary className="cursor-pointer py-0.5 font-medium text-[#48534f] hover:text-[#a34a39]">{t.description}</summary><p className="mt-1">{description}</p></details>}
-    {(blocking.length > 0 || other.length > 0) && <p className="text-[11px] text-[#646c68]">{t.source}</p>}
+      ? <dl className="space-y-1.5 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-xs leading-5 text-[#665000]">{blocking.map((item, index) => <div key={index}><dt className="inline font-semibold">{label(item)}{colon}</dt><dd className="inline">{linkedText(item.text, currentCourseId, onCourseClick)}</dd></div>)}</dl>
+      :<p className="text-xs text-[#595959]">{t.none}</p>}
+    {other.length > 0 && <dl className="space-y-1 text-xs leading-5 text-[#595959]">{other.map((item, index) => <div key={index}><dt className="inline font-medium text-[#595959]">{label(item)}{colon}</dt><dd className="inline">{linkedText(item.text, currentCourseId, onCourseClick)}</dd></div>)}</dl>}
+    {description && <details className="text-xs leading-5 text-[#595959]"><summary className="cursor-pointer py-0.5 font-medium text-[#595959] hover:text-[#c4122a]">{t.description}</summary><p className="mt-1">{description}</p></details>}
+    {(blocking.length > 0 || other.length > 0) && <p className="text-xs text-[#595959]">{t.source}</p>}
   </div>;
 }

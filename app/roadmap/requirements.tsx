@@ -69,7 +69,7 @@ const copy = {
   },
 } as const;
 
-const mark = (ok: boolean | null, have: number) => ok === true ? ["✓", "text-[#315c43]"] : ok === null ? ["?", "text-[#8a5a17]"] : have > 0 ? ["◐", "text-[#8a5a17]"] : ["○", "text-[#b0aca3]"];
+const mark = (ok: boolean | null, have: number) => ok === true ? ["✓", "text-[#315c43]"] : ok === null ? ["?", "text-[#7d5c00]"] : have > 0 ? ["◐", "text-[#7d5c00]"] : ["○", "text-[#b3b3b3]"];
 
 // One of the terms a course can be added to, as the page words it ("Fall 2027 · prerequisites not planned before it").
 export type PlaceChoice = { value: string; label: string; disabled: boolean };
@@ -83,15 +83,15 @@ export function PlaceChips({ ids, language, choicesFor, onPlace }: { ids: string
   const t = copy[language];
   if (!ids.length) return null;
   return <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-    <span className="text-[11px] text-[#646c68]">{t.place}</span>
-    {ids.slice(0, PLACE_LIMIT).map((id) => <span key={id} className="relative inline-flex min-h-7 items-center rounded-full border border-[#cfdcd3] bg-white px-2.5 text-[11px] font-semibold text-[#273c38] transition-colors hover:border-[#536d64] hover:bg-[#edf3ef] focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#536d64]">
-      <span aria-hidden="true" className="mr-1 text-[#536d64]">+</span>{id}
+    <span className="text-xs text-[#595959]">{t.place}</span>
+    {ids.slice(0, PLACE_LIMIT).map((id) => <span key={id} className="relative inline-flex min-h-7 items-center rounded-full border border-[#d4d4d4] bg-white px-2.5 text-xs font-semibold text-[#404040] transition-colors hover:border-[#8c8c8c] hover:bg-[#eeeeee] focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#8c8c8c]">
+      <span aria-hidden="true" className="mr-1 text-[#8c8c8c]">+</span>{id}
       <select value="" aria-label={fill(t.placeFor, { id })} onChange={(event) => { if (event.target.value) onPlace(id, event.target.value); }} className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0">
         <option value="" disabled>{fill(t.placeFor, { id })}</option>
         {choicesFor(id).map((choice) => <option key={choice.value} value={choice.value} disabled={choice.disabled}>{choice.label}</option>)}
       </select>
     </span>)}
-    {ids.length > PLACE_LIMIT && <span className="text-[11px] text-[#646c68]">{fill(t.moreCourses, { n: ids.length - PLACE_LIMIT })}</span>}
+    {ids.length > PLACE_LIMIT && <span className="text-xs text-[#595959]">{fill(t.moreCourses, { n: ids.length - PLACE_LIMIT })}</span>}
   </div>;
 }
 
@@ -105,50 +105,50 @@ export function CatalogMajor({ language, kind = "major", program, failed, check,
 }) {
   const base = copy[language];
   const t = kind === "minor" ? { ...base, noTable: base.minorNoTable, catalog: base.minorCatalog, apply: base.minorApply, partsHint: base.minorPartsHint } : base;
-  if (!program || !check) return <p role="status" className="mt-3 text-xs text-[#646c68]">{failed ? t.loadError : t.loading}</p>;
+  if (!program || !check) return <p role="status" className="mt-3 text-xs text-[#595959]">{failed ? t.loadError : t.loading}</p>;
   const placed = (courses: PlanCourse[]) => courses.map((course) => `${course.id} · ${termName(course.term)}`).join(language === "zh" ? "，" : ", ");
   const shownBlocks = new Set(check.lines.map((line) => line.block));
   return <>
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-      <a href={program.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center font-medium text-[#a34a39] hover:underline">{t.catalog} ↗</a>
-      {program.apply && <span className="text-[#745424]">{t.apply}</span>}
+      <a href={program.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center font-medium text-[#c4122a] hover:underline">{t.catalog} ↗</a>
+      {program.apply && <span className="text-[#665000]">{t.apply}</span>}
     </div>
-    {!program.items.length && <p className="mt-3 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">{t.noTable}</p>}
-    {program.blocks.length > 1 && <div className="mt-3 rounded-xl border border-[#e3e0d8] bg-white p-3">
-      <p className="text-xs font-semibold text-[#48534f]">{t.parts}</p>
-      <p className="mt-0.5 text-[11px] leading-4 text-[#646c68]">{t.partsHint}</p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{program.blocks.map((block, index) => <label key={index} className="inline-flex min-h-6 items-center gap-2 text-xs text-[#48534f]">
+    {!program.items.length && <p className="mt-3 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs leading-5 text-[#665000]">{t.noTable}</p>}
+    {program.blocks.length > 1 && <div className="mt-3 rounded-xl border border-[#e2e2e2] bg-white p-3">
+      <p className="text-xs font-semibold text-[#595959]">{t.parts}</p>
+      <p className="mt-0.5 text-xs leading-4 text-[#595959]">{t.partsHint}</p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{program.blocks.map((block, index) => <label key={index} className="inline-flex min-h-6 items-center gap-2 text-xs text-[#595959]">
         <input type="checkbox" checked={blocks.has(index)} onChange={() => { const next = new Set(blocks); if (next.has(index)) next.delete(index); else next.add(index); onBlocks([...next].sort((a, b) => a - b)); }} />
-        {block.title || t.core}{block.total ? <span className="text-[#646c68]">· {block.total} {t.credits}</span> : null}
+        {block.title || t.core}{block.total ? <span className="text-[#595959]">· {block.total} {t.credits}</span> : null}
       </label>)}</div>
     </div>}
-    {check.lines.length > 0 && <ul className="mt-3 divide-y divide-[#ece9e2] border-y border-[#ece9e2]">{check.lines.map((line, position) => {
+    {check.lines.length > 0 && <ul className="mt-3 divide-y divide-[#eeeeee] border-y border-[#eeeeee]">{check.lines.map((line, position) => {
       const previous = check.lines[position - 1];
       const newBlock = shownBlocks.size > 1 && line.block !== previous?.block;
       const [symbol, tone] = mark(line.open && !line.ok ? null : line.ok, line.have);
       // A required course with alternatives names them all ("MATH120 / MATH140"); the label names only the first.
       const title = line.kind === "course" && line.listed.length > 1 ? line.listed.map((option) => option.join(" + ")).join(" / ") : line.label;
       return <li key={line.index} className="py-2.5">
-        {newBlock && <p className="mb-1 text-xs font-semibold text-[#24312d]">{program.blocks[line.block]?.title || t.core}</p>}
-        {line.section && (newBlock || line.section !== previous?.section) && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#9a5040]">{line.section}</p>}
+        {newBlock && <p className="mb-1 text-xs font-semibold text-[#1f1f1f]">{program.blocks[line.block]?.title || t.core}</p>}
+        {line.section && (newBlock || line.section !== previous?.section) && <p className="mb-1.5 text-xs font-semibold tracking-[.08em] text-[#c4122a]">{line.section}</p>}
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-[#24312d]"><span aria-hidden="true" className={`mr-1.5 font-semibold ${tone}`}>{symbol}</span>{title}{line.credits ? <span className="ml-1.5 whitespace-nowrap text-xs text-[#646c68]">· {line.credits} {unitText(language, "credits", line.credits)}</span> : null}</p>
-            {line.courses.length > 0 && <p className="mt-0.5 text-xs text-[#5d6561]">{placed(line.courses)}</p>}
+            <p className="text-sm text-[#1f1f1f]"><span aria-hidden="true" className={`mr-1.5 font-semibold ${tone}`}>{symbol}</span>{title}{line.credits ? <span className="ml-1.5 whitespace-nowrap text-xs text-[#595959]">· {line.credits} {unitText(language, "credits", line.credits)}</span> : null}</p>
+            {line.courses.length > 0 && <p className="mt-0.5 text-xs text-[#595959]">{placed(line.courses)}</p>}
             {!line.ok && !line.open && <PlaceChips ids={line.place} language={language} choicesFor={choicesFor} onPlace={onPlace} />}
             {line.open && <>
-              {!line.ok && <p className="mt-0.5 text-[11px] text-[#646c68]">{t.written}</p>}
-              {line.maybe.length > 0 && <p className="mt-0.5 text-[11px] text-[#536d64]">{fill(t.maybe, { list: placed(line.maybe), have: Math.min(line.maybeHave, line.maybeNeed), need: line.maybeNeed, unit: unitText(language, line.maybeUnit, line.maybeNeed) })}</p>}
-              <label className="mt-1 inline-flex min-h-6 items-center gap-2 text-[11px] text-[#48534f]"><input type="checkbox" checked={line.ok} onChange={(event) => onTick(line.key, event.target.checked)} />{t.tick}</label>
+              {!line.ok && <p className="mt-0.5 text-xs text-[#595959]">{t.written}</p>}
+              {line.maybe.length > 0 && <p className="mt-0.5 text-xs text-[#8c8c8c]">{fill(t.maybe, { list: placed(line.maybe), have: Math.min(line.maybeHave, line.maybeNeed), need: line.maybeNeed, unit: unitText(language, line.maybeUnit, line.maybeNeed) })}</p>}
+              <label className="mt-1 inline-flex min-h-6 items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={line.ok} onChange={(event) => onTick(line.key, event.target.checked)} />{t.tick}</label>
             </>}
           </div>
-          <span className={`shrink-0 text-xs tabular-nums ${line.ok ? "text-[#315c43]" : "text-[#8a5a17]"}`}>{line.open ? (line.ok ? t.checked : t.checkYourself) : `${line.have} / ${line.need} ${unitText(language, "courses", line.need)}`}</span>
+          <span className={`shrink-0 text-xs tabular-nums ${line.ok ? "text-[#315c43]" : "text-[#7d5c00]"}`}>{line.open ? (line.ok ? t.checked : t.checkYourself) : `${line.have} / ${line.need} ${unitText(language, "courses", line.need)}`}</span>
         </div>
       </li>;
     })}</ul>}
-    {check.unlistedCredits > 0 && <p className="mt-3 text-[11px] leading-5 text-[#745424]">{fill(t.unlisted, { n: check.unlistedCredits })}</p>}
+    {check.unlistedCredits > 0 && <p className="mt-3 text-xs leading-5 text-[#665000]">{fill(t.unlisted, { n: check.unlistedCredits })}</p>}
     {extra}
-    <p className="mt-3 text-[11px] leading-5 text-[#646c68]">{fill(t.notes, { date: snapshot })}</p>
+    <p className="mt-3 text-xs leading-5 text-[#595959]">{fill(t.notes, { date: snapshot })}</p>
   </>;
 }
 
@@ -186,43 +186,43 @@ export function AuditSection({ language, saved, check, planIds, now, termName, o
   const savedAt = saved?.savedAt ? new Date(saved.savedAt) : null;
   const date = savedAt && !Number.isNaN(savedAt.getTime()) ? savedAt.toLocaleDateString(language === "zh" ? "zh-CN" : "en-US", { year: "numeric", month: "short", day: "numeric" }) : "";
   const placed = (courses: PlanCourse[]) => courses.map((course) => `${course.id} · ${termName(course.term)}`).join(language === "zh" ? "，" : ", ");
-  const uploadLabel = (text: string, primary: boolean) => <label className={`inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold ${primary ? "bg-[#273c38] text-white hover:bg-[#1d302c]" : "border border-[#536d64] text-[#273c38] hover:bg-[#edf3ef]"} ${reading ? "opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-[#a34a39]/30`}>
+  const uploadLabel = (text: string, primary: boolean) => <label className={`inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold ${primary ? "bg-[#e21833] text-white hover:bg-[#b5122b]" : "border border-[#8c8c8c] text-[#404040] hover:bg-[#eeeeee]"} ${reading ? "opacity-60" : "cursor-pointer"} focus-within:ring-2 focus-within:ring-[#c4122a]/30`}>
     <input type="file" accept="application/pdf,.pdf" aria-label={text} disabled={reading} onChange={(event) => { void read(event.target.files?.[0]); event.target.value = ""; }} className="sr-only" />{text}
   </label>;
 
-  return <section className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+  return <section className="mt-8 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4 sm:p-5">
     <h2 className="font-serif text-2xl">{t.auditTitle}</h2>
-    <p className="mt-1 max-w-3xl text-xs leading-5 text-[#646c68]">{t.auditIntro}</p>
+    <p className="mt-1 max-w-3xl text-xs leading-5 text-[#595959]">{t.auditIntro}</p>
     <div className="mt-3 flex flex-wrap items-center gap-3">
       {saved ? <>
-        <span className="text-sm text-[#24312d]">{fill(date ? t.from : t.fromUndated, { date, n: saved.requirements.length })}</span>
+        <span className="text-sm text-[#1f1f1f]">{fill(date ? t.from : t.fromUndated, { date, n: saved.requirements.length })}</span>
         {uploadLabel(t.replace, false)}
-        <button type="button" onClick={() => { writeAuditNeeds(null); onSaved(null); setTaken([]); }} className="min-h-9 rounded-lg px-3 text-xs font-medium text-[#8b5148] hover:bg-[#f5e9e5]">{t.clear}</button>
+        <button type="button" onClick={() => { writeAuditNeeds(null); onSaved(null); setTaken([]); }} className="min-h-9 rounded-lg px-3 text-xs font-medium text-[#c4122a] hover:bg-[#fdeef0]">{t.clear}</button>
       </> : uploadLabel(t.upload, true)}
-      {reading && <span role="status" className="text-xs text-[#5d6561]">{t.reading}</span>}
+      {reading && <span role="status" className="text-xs text-[#595959]">{t.reading}</span>}
     </div>
-    {error && <p role="alert" className="mt-3 rounded-lg bg-[#fff0ec] px-3 py-2 text-xs text-[#8c352c]">{error}</p>}
-    {missing.length > 0 && <button type="button" onClick={() => { onFill(missing); setTaken([]); }} className="mt-3 min-h-9 rounded-lg border border-[#536d64] px-3 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{fill(t.fillTaken, { n: missing.length })}</button>}
+    {error && <p role="alert" className="mt-3 rounded-lg bg-[#fdeef0] px-3 py-2 text-xs text-[#a50f22]">{error}</p>}
+    {missing.length > 0 && <button type="button" onClick={() => { onFill(missing); setTaken([]); }} className="mt-3 min-h-9 rounded-lg border border-[#8c8c8c] px-3 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{fill(t.fillTaken, { n: missing.length })}</button>}
     {saved && check && <>
-      {check.lines.length ? <p className="mt-3 text-sm font-semibold text-[#24312d]">{fill(t.summary, { done: check.done, total: check.lines.length })}{check.open ? <span className="font-normal text-[#646c68]"> · {fill(t.summaryOpen, { n: check.open })}</span> : null}</p>
+      {check.lines.length ? <p className="mt-3 text-sm font-semibold text-[#1f1f1f]">{fill(t.summary, { done: check.done, total: check.lines.length })}{check.open ? <span className="font-normal text-[#595959]"> · {fill(t.summaryOpen, { n: check.open })}</span> : null}</p>
         : <p className="mt-3 text-sm text-[#315c43]">{t.allMet}</p>}
-      {check.later.length > 0 && <p className="mt-1 text-xs leading-5 text-[#5d6561]">{fill(t.later, { n: check.later.length, credits: check.laterCredits, upper: check.upperCredits })}</p>}
-      {check.lines.length > 0 && <ul className="mt-3 divide-y divide-[#ece9e2] border-y border-[#ece9e2]">{check.lines.map((line, index) => {
+      {check.later.length > 0 && <p className="mt-1 text-xs leading-5 text-[#595959]">{fill(t.later, { n: check.later.length, credits: check.laterCredits, upper: check.upperCredits })}</p>}
+      {check.lines.length > 0 && <ul className="mt-3 divide-y divide-[#eeeeee] border-y border-[#eeeeee]">{check.lines.map((line, index) => {
         const [symbol, tone] = mark(line.ok, line.have);
         const remaining = line.target === null ? 1 : Math.max(1, Math.ceil((line.target - line.have) / (line.unit === "credits" ? 3 : 1)));
         return <li key={index} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2.5">
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-[#24312d]"><span aria-hidden="true" className={`mr-1.5 font-semibold ${tone}`}>{symbol}</span>{line.title}</p>
-            <p className="mt-0.5 text-[11px] text-[#646c68]">{fill(t.needs, { need: line.need })}{line.genEdCode ? ` · Gen Ed ${line.genEdCode}` : ""}</p>
-            {line.courses.length > 0 && <p className="mt-0.5 text-xs text-[#5d6561]">{fill(t.planned, { list: placed(line.courses) })}</p>}
+            <p className="text-sm text-[#1f1f1f]"><span aria-hidden="true" className={`mr-1.5 font-semibold ${tone}`}>{symbol}</span>{line.title}</p>
+            <p className="mt-0.5 text-xs text-[#595959]">{fill(t.needs, { need: line.need })}{line.genEdCode ? ` · Gen Ed ${line.genEdCode}` : ""}</p>
+            {line.courses.length > 0 && <p className="mt-0.5 text-xs text-[#595959]">{fill(t.planned, { list: placed(line.courses) })}</p>}
             {line.ok === false && line.kind === "courses" && <PlaceChips ids={line.options.filter((id) => /^[A-Z]{4}\d{3}[A-Z]?$/.test(id))} language={language} choicesFor={choicesFor} onPlace={onPlace} />}
-            {line.ok === false && line.kind === "genEd" && line.genEdCode && <Link href={`/plan?gened=${genEdParam([{ code: line.genEdCode, count: remaining }])}`} className="mt-0.5 inline-flex min-h-6 items-center text-[11px] font-medium text-[#536d64] underline underline-offset-2 hover:text-[#273c38]">{fill(t.findGenEd, { code: line.genEdCode })}</Link>}
-            {line.kind === "other" && <p className="mt-0.5 text-[11px] text-[#646c68]">{t.other}</p>}
+            {line.ok === false && line.kind === "genEd" && line.genEdCode && <Link href={`/plan?gened=${genEdParam([{ code: line.genEdCode, count: remaining }])}`} className="mt-0.5 inline-flex min-h-6 items-center text-xs font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{fill(t.findGenEd, { code: line.genEdCode })}</Link>}
+            {line.kind === "other" && <p className="mt-0.5 text-xs text-[#595959]">{t.other}</p>}
           </div>
-          <span className={`shrink-0 text-xs tabular-nums ${line.ok ? "text-[#315c43]" : "text-[#8a5a17]"}`}>{line.ok === null ? t.checkYourself : `${line.have} / ${line.target} ${unitText(language, line.unit, line.target ?? 1)}`}</span>
+          <span className={`shrink-0 text-xs tabular-nums ${line.ok ? "text-[#315c43]" : "text-[#7d5c00]"}`}>{line.ok === null ? t.checkYourself : `${line.have} / ${line.target} ${unitText(language, line.unit, line.target ?? 1)}`}</span>
         </li>;
       })}</ul>}
     </>}
-    <p className="mt-3 rounded-lg bg-[#edf3ef] px-3 py-2 text-[11px] leading-5 text-[#315c43]">{t.auditPrivacy}</p>
+    <p className="mt-3 rounded-lg bg-[#eeeeee] px-3 py-2 text-xs leading-5 text-[#315c43]">{t.auditPrivacy}</p>
   </section>;
 }

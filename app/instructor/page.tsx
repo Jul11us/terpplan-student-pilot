@@ -54,16 +54,16 @@ function InstructorFinder({ language, term }: { language: Language; term: string
   const t = copy[language];
   const [text, setText] = useState("");
   const { found: shown, searching } = useInstructorNames(text);
-  return <section className="rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5">
+  return <section className="rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5">
 
-    <input value={text} onChange={(event) => setText(event.target.value)} placeholder={t.findPlaceholder} aria-label={t.findTitle} autoComplete="off" className="mt-4 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-3 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
-    {searching && <p className="mt-3 text-xs text-[#646c68]">{t.searching}</p>}
+    <input value={text} onChange={(event) => setText(event.target.value)} placeholder={t.findPlaceholder} aria-label={t.findTitle} autoComplete="off" className="mt-4 w-full rounded-xl border border-[#d4d4d4] bg-white px-4 py-3 text-sm text-[#1f1f1f] outline-none focus:border-[#c4122a] focus:ring-2 focus:ring-[#c4122a]/30" />
+    {searching && <p className="mt-3 text-xs text-[#595959]">{t.searching}</p>}
     {/* A full page load, so the instructor page reads its new name from the address. */}
     {shown && (shown.names.length
-      ? <ul className="mt-3 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{shown.names.map((name) => <li key={name}><a href={`/instructor?${new URLSearchParams({ name, term })}`} className="flex min-h-11 items-center justify-between px-4 text-sm font-medium text-[#273c38] hover:text-[#a34a39]">{name}<span aria-hidden="true">→</span></a></li>)}</ul>
-      : <p className="mt-3 text-xs text-[#646c68]">{t.findNone}</p>)}
-    {shown?.more && <p className="mt-2 text-xs text-[#646c68]">{t.findMore}</p>}
-    <p className="mt-4 text-xs text-[#5d6561]">{t.compareHint} <a href="/instructor/compare" className="font-semibold text-[#a34a39] hover:underline">{t.compareOpen}</a></p>
+      ? <ul className="mt-3 divide-y divide-[#eeeeee] rounded-xl border border-[#e2e2e2] bg-white">{shown.names.map((name) => <li key={name}><a href={`/instructor?${new URLSearchParams({ name, term })}`} className="flex min-h-11 items-center justify-between px-4 text-sm font-medium text-[#404040] hover:text-[#c4122a]">{name}<span aria-hidden="true">→</span></a></li>)}</ul>
+      : <p className="mt-3 text-xs text-[#595959]">{t.findNone}</p>)}
+    {shown?.more && <p className="mt-2 text-xs text-[#595959]">{t.findMore}</p>}
+    <p className="mt-4 text-xs text-[#595959]">{t.compareHint} <a href="/instructor/compare" className="font-semibold text-[#c4122a] hover:underline">{t.compareOpen}</a></p>
   </section>;
 }
 
@@ -102,35 +102,35 @@ export default function InstructorPage() {
 
   return <main lang={language} className="tool-page instructor">
     <SiteHeader language={language} onLanguage={switchLanguage} />
-    <div className="mx-auto max-w-3xl px-4 pb-12 pt-6">
+    <div className="mx-auto max-w-[76rem] px-5 pb-12 pt-6 sm:px-8 tool-narrow">
       {query && !query.name && <ToolHeading icon="people" label="PlanetTerp" title={t.findTitle} action={["/instructor/compare", language === "zh" ? "对比老师" : "Compare instructors"]}>{t.findIntro}</ToolHeading>}
       {query && !query.name && <InstructorFinder language={language} term={query.term} />}
       {query?.name && <ToolHeading icon="people" label="PlanetTerp" title={data?.status === "ok" && data.name ? data.name : query.name} action={["/instructor/compare", language === "zh" ? "对比老师" : "Compare instructors"]} />}
-      {query?.name && !data && !failed && <p className="mt-4 text-sm text-[#5d6561]">{t.loading}</p>}
-      {failed && <p role="alert" className="mt-4 text-sm text-[#8c352c]">{t.failed}</p>}
-      {data?.status === "unmatched" && <p className="mt-4 text-sm leading-6 text-[#48534f]">{t.unmatched} <a href={`https://planetterp.com/search?query=${encodeURIComponent(query?.name ?? "")}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a34a39] hover:underline">{t.search} ↗</a></p>}
+      {query?.name && !data && !failed && <p className="mt-4 text-sm text-[#595959]">{t.loading}</p>}
+      {failed && <p role="alert" className="mt-4 text-sm text-[#a50f22]">{t.failed}</p>}
+      {data?.status === "unmatched" && <p className="mt-4 text-sm leading-6 text-[#595959]">{t.unmatched} <a href={`https://planetterp.com/search?query=${encodeURIComponent(query?.name ?? "")}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#c4122a] hover:underline">{t.search} ↗</a></p>}
       {data?.status === "ok" && <>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          {typeof data.averageRating === "number" && <span className="rounded-full bg-[#f5efe2] px-2.5 py-1 text-[#795f2d]">{t.rating.replace("{r}", data.averageRating.toFixed(2))}{data.reviewCount ? ` · ${t.reviews.replace("{n}", String(data.reviewCount))}` : ""}</span>}
-          {data.overallGpa && <span className="rounded-full bg-[#edf3ef] px-2.5 py-1 text-[#315c43]">{t.gpa.replace("{g}", data.overallGpa.gpa.toFixed(2)).replace("{n}", String(data.overallGpa.students))}</span>}
-          {data.sourceUrl && <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a34a39] hover:underline">{t.allReviews} ↗</a>}
-          <a href={compareHref([data.name ?? query?.name ?? ""], query?.course ?? "")} className="font-semibold text-[#a34a39] hover:underline">{t.compare}</a>
+          {typeof data.averageRating === "number" && <span className="rounded-full bg-[#eeeeee] px-2.5 py-1 text-[#665000]">{t.rating.replace("{r}", data.averageRating.toFixed(2))}{data.reviewCount ? ` · ${t.reviews.replace("{n}", String(data.reviewCount))}` : ""}</span>}
+          {data.overallGpa && <span className="rounded-full bg-[#eeeeee] px-2.5 py-1 text-[#315c43]">{t.gpa.replace("{g}", data.overallGpa.gpa.toFixed(2)).replace("{n}", String(data.overallGpa.students))}</span>}
+          {data.sourceUrl && <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#c4122a] hover:underline">{t.allReviews} ↗</a>}
+          <a href={compareHref([data.name ?? query?.name ?? ""], query?.course ?? "")} className="font-semibold text-[#c4122a] hover:underline">{t.compare}</a>
         </div>
-        <h2 className="mt-6 text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.teaching.replace("{term}", term)}</h2>
-        {!data.courses?.length && <p className="mt-2 rounded-xl bg-[#f2f0eb] p-4 text-sm text-[#5d6561]">{t.none.replace("{term}", term)}</p>}
-        <div className="mt-2 space-y-3">{data.courses?.map((course) => <article key={course.courseId} className="rounded-xl border border-[#e7e4dc] bg-white p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold"><a href={`/course/${course.courseId}`} className="underline decoration-[#cfcac0] underline-offset-2 hover:text-[#a34a39]">{course.courseId}</a>{course.title ? <span className="font-normal text-[#5d6561]"> · {course.title}</span> : null}{course.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(course.credits, language)}</span> : null}</h3><Link href={`/plan?course=${course.courseId}`} className="text-xs font-semibold text-[#a34a39] hover:underline">{t.open}</Link></div>
-          <ul className="mt-2 divide-y divide-[#ece9e2]">{course.sections.map((section) => {
+        <h2 className="mt-6 text-xs font-semibold tracking-wide text-[#595959]">{t.teaching.replace("{term}", term)}</h2>
+        {!data.courses?.length && <p className="mt-2 rounded-xl bg-[#eeeeee] p-4 text-sm text-[#595959]">{t.none.replace("{term}", term)}</p>}
+        <div className="mt-2 space-y-3">{data.courses?.map((course) => <article key={course.courseId} className="rounded-xl border border-[#e2e2e2] bg-white p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold"><a href={`/course/${course.courseId}`} className="underline decoration-[#d4d4d4] underline-offset-2 hover:text-[#c4122a]">{course.courseId}</a>{course.title ? <span className="font-normal text-[#595959]"> · {course.title}</span> : null}{course.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#eeeeee] px-2 py-0.5 align-middle text-xs font-medium text-[#595959]">{creditsLabel(course.credits, language)}</span> : null}</h3><Link href={`/plan?course=${course.courseId}`} className="text-xs font-semibold text-[#c4122a] hover:underline">{t.open}</Link></div>
+          <ul className="mt-2 divide-y divide-[#eeeeee]">{course.sections.map((section) => {
             const open = section.openSeats;
             const badge = open === null ? t.seatsUnknown : open > 0 ? (section.seats !== null ? t.openOf.replace("{n}", String(open)).replace("{total}", String(section.seats)) : String(open)) : t.full;
             return <li key={section.sectionId} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2 text-xs">
-              <div className="min-w-0"><p className="font-semibold text-[#24312d]">{section.sectionId}</p>{(section.meetings ?? []).map((meeting, index) => <p key={index} className="text-[#48534f]">{meetingText(meeting)}</p>)}</div>
-              <div className="text-right"><span className={`inline-block rounded-full px-2.5 py-1 font-semibold ${open === null ? "bg-[#f1efe9] text-[#5d6561]" : open > 0 ? "bg-[#eaf4ec] text-[#367047]" : "bg-[#f5e9e5] text-[#8f4538]"}`}>{badge}</span>{section.waitlist ? <p className="mt-1 text-[11px] text-[#646c68]">{t.waitlist.replace("{n}", String(section.waitlist))}</p> : null}</div>
+              <div className="min-w-0"><p className="font-semibold text-[#1f1f1f]">{section.sectionId}</p>{(section.meetings ?? []).map((meeting, index) => <p key={index} className="text-[#595959]">{meetingText(meeting)}</p>)}</div>
+              <div className="text-right"><span className={`inline-block rounded-full px-2.5 py-1 font-semibold ${open === null ? "bg-[#eeeeee] text-[#595959]" : open > 0 ? "bg-[#eaf4ec] text-[#367047]" : "bg-[#fdeef0] text-[#c4122a]"}`}>{badge}</span>{section.waitlist ? <p className="mt-1 text-xs text-[#595959]">{t.waitlist.replace("{n}", String(section.waitlist))}</p> : null}</div>
             </li>;
           })}</ul>
         </article>)}</div>
-        {data.checkedAt && <p className="mt-4 text-xs text-[#646c68]">{t.readAt}: {formatSeatReadTime(data.checkedAt, language)}</p>}
-        <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.note}</p>
+        {data.checkedAt && <p className="mt-4 text-xs text-[#595959]">{t.readAt}: {formatSeatReadTime(data.checkedAt, language)}</p>}
+        <p className="mt-2 text-xs leading-5 text-[#595959]">{t.note}</p>
       </>}
     </div>
   </main>;

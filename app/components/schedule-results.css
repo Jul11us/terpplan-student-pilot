@@ -1,8 +1,8 @@
 @media screen {
   #schedule-results {
     --green: #285e4e;
-    --muted: #52635c;
-    --line: #dce4dd;
+    --muted: #595959;
+    --line: #e2e2e2;
     font-variant-numeric: tabular-nums;
   }
   .results-header, .results-mode, .results-mode button, .results-header label,
@@ -12,8 +12,8 @@
     gap: .6rem;
     flex-wrap: wrap;
   }
-  .results-header h3 { font: 600 1.6rem/1.2 Georgia, "Songti SC", serif; letter-spacing: -.03em; margin-right: auto }
-  .results-mode { background: #eff2ee; padding: .25rem; border-radius: .8rem; gap: .15rem }
+  .results-header h3 { font: 600 1.6rem/1.2 var(--font-ui); letter-spacing: -.03em; margin-right: auto }
+  .results-mode { background: #eeeeee; padding: .25rem; border-radius: .8rem; gap: .15rem }
   .results-mode button {
     border-radius: .6rem;
     min-height: 2.45rem;
@@ -22,14 +22,14 @@
     font-weight: 600;
     color: var(--muted);
   }
-  .results-mode button[aria-pressed=true] { background: #264b41; color: white; box-shadow: 0 1px 4px #24383122 }
-  .results-mode button[aria-pressed=false]:hover { background: #e2ebe6 }
+  .results-mode button[aria-pressed=true] { background: #1f1f1f; color: white; box-shadow: 0 1px 4px #24383122 }
+  .results-mode button[aria-pressed=false]:hover { background: #eeeeee }
   .results-mode svg { width: 1.1rem }
   .results-header label, .compare-controls label { font-size: .875rem; font-weight: 500; color: var(--muted) }
   .results-header select, .compare-controls select {
     background-color: white;
     border-radius: .65rem;
-    border: 1px solid #d4d9d1;
+    border: 1px solid #d4d4d4;
     font-size: .875rem;
     padding: .6rem 2rem .6rem .8rem;
     color: var(--tool-ink);
@@ -37,13 +37,13 @@
   .ranking-note { font-size: .875rem; margin-block: .55rem .95rem; color: var(--muted) }
   .ranking-note summary { width: fit-content }
   .ranking-note p { max-width: 52rem; margin-top: .45rem }
-  .result-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .8rem }
+  .result-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .8rem }
   .result-picker > button {
     text-align: left;
     align-content: start;
     padding: 1.05rem;
     background: white;
-    border: 1px solid #dce1db;
+    border: 1px solid #e2e2e2;
     border-radius: 1rem;
     transition: background-color .16s, border-color .16s;
     min-width: 0;
@@ -51,8 +51,8 @@
     gap: .8rem;
   }
   .result-picker button:disabled { cursor: wait; opacity: .7 }
-  .result-picker button:hover { border-color: #799e8e }
-  .result-picker button[aria-pressed=true] { background: #f1f8f3; border-color: #39755e; box-shadow: inset 0 0 0 1px #39755e }
+  .result-picker button:hover { border-color: #8c8c8c }
+  .result-picker button[aria-pressed=true] { background: #f5f5f5; border-color: #1f1f1f; box-shadow: inset 0 0 0 1px #1f1f1f }
   .result-name { font-size: 1.06rem; gap: .4rem }
   .result-score { margin-left: auto; font-size: .8125rem; color: var(--muted) }
   .result-score b { margin-left: .15rem; color: var(--tool-ink); font-size: 1rem }
@@ -69,52 +69,52 @@
     padding: .2rem .55rem;
     border-radius: .5rem;
   }
-  .seat-warning, .result-tags .seat-warning { background: #fff0dc; color: #8c412b; border-radius: .4rem; padding: .15rem .4rem; font-weight: 600 }
-  .week-title h4 { font: 600 1.35rem/1.25 Georgia, "Songti SC", serif }
-  .week-title button { margin-left: auto; font-size: .875rem; color: var(--green); padding: .4rem; font-weight: 600 }
+  .seat-warning, .result-tags .seat-warning { background: #fff8d9; color: #a50f22; border-radius: .4rem; padding: .15rem .4rem; font-weight: 600 }
+  .week-title h4 { font: 600 1.35rem/1.25 var(--font-ui); font-variant-numeric: lining-nums }
+  .week-title button { margin-left: auto; font-size: .875rem; color: var(--tool-ink); padding: .4rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
   .week-title button:hover { text-decoration: underline }
-  .week-title a { font-size: .875rem; padding: .55rem .85rem; border-radius: .65rem; color: white; background: var(--green); font-weight: 600 }
-  .week-title a:hover { background: #193d31 }
+  .week-title a { font-size: .875rem; padding: .55rem .85rem; border-radius: .65rem; color: white; background: var(--tool-brand); font-weight: 600 }
+  .week-title a:hover { background: #b5122b }
   .week-summary { margin-block: .45rem; font-size: .9375rem; font-weight: 600; gap: .4rem 1.2rem }
   .calendar-hint, .comparison-note { margin: .5rem 0 .9rem; font-size: .875rem; color: var(--muted); line-height: 1.5 }
-  .weekly-calendar .class-block { font-size: .8125rem; line-height: 1.24; border-left-width: 4px; border-radius: .55rem; text-align: left }
+  .weekly-calendar .class-block { font-size: .8125rem; line-height: 1.24; border: 0; box-shadow: none; border-radius: .35rem; text-align: left }
   .weekly-calendar .class-block strong { font-weight: 650; font-size: .875rem }
   .weekly-calendar .class-block a { text-decoration: underline; text-underline-offset: 2px }
-  .weekly-calendar .class-block a:hover { color: #80251c }
-  .weekly-calendar .sticky { font-size: .875rem; background: #f6f8f6; color: #3e554a }
+  .weekly-calendar .class-block a:hover { color: #a50f22 }
+  .weekly-calendar .sticky { font-size: .875rem; background: #f5f5f5; color: #595959 }
   .weekly-calendar .sticky ~ .relative > span.absolute { font-size: .75rem }
   .day-selector { display: none }
   .compare-controls { justify-content: space-between; margin-block: 1rem .4rem }
   .compare-controls input { width: 1.05rem; height: 1.05rem }
-  .comparison-scroll { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 1rem; scrollbar-width: thin; scrollbar-color: #a6bcb0 transparent }
+  .comparison-scroll { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 1rem; scrollbar-width: thin; scrollbar-color: #b3b3b3 transparent }
   .result-matrix { width: 100%; table-layout: fixed; font-size: .925rem; border-collapse: separate; border-spacing: 0 }
-  .result-matrix :is(th,td) { text-align: left; border-bottom: 1px solid #e5ece7; padding: .65rem .9rem; vertical-align: middle }
-  .result-matrix th:first-child { position: sticky; left: 0; width: 9rem; background: #f8faf7; font-size: .875rem; font-weight: 600; z-index: 1 }
-  .result-matrix thead th { position: sticky; top: 0; z-index: 2; background: #f6f8f6; vertical-align: top; font-weight: 600 }
+  .result-matrix :is(th,td) { text-align: left; border-bottom: 1px solid #eeeeee; padding: .65rem .9rem; vertical-align: middle }
+  .result-matrix th:first-child { position: sticky; left: 0; width: 9rem; background: #f5f5f5; font-size: .875rem; font-weight: 600; z-index: 1 }
+  .result-matrix thead th { position: sticky; top: 0; z-index: 2; background: #f5f5f5; vertical-align: top; font-weight: 600 }
   .result-matrix thead th:first-child { z-index: 3; top: 0 }
-  .result-matrix [data-base=true] { background: #f0f8f3 }
-  .result-matrix thead [data-base=true] { background: #e1f1e7 }
+  .result-matrix [data-base=true] { background: #f5f5f5 }
+  .result-matrix thead [data-base=true] { background: #eeeeee }
   .result-matrix small { margin-left: .45rem; background: white }
-  .result-matrix button { display: block; margin-top: .5rem; padding: .5rem .7rem; border-radius: .6rem; background: white; color: var(--green); border: 1px solid #a7c1b4; font-size: .875rem }
-  .result-matrix button:enabled:hover { background: var(--green); color: white }
+  .result-matrix button { display: block; margin-top: .5rem; padding: .5rem .7rem; border-radius: .6rem; background: white; color: var(--tool-ink); border: 1px solid #b3b3b3; font-size: .875rem }
+  .result-matrix button:enabled:hover { background: var(--tool-ink); color: white }
   .result-matrix button:disabled { opacity: .6 }
-  .metric-change { display: inline-block; color: #7b4127; background: #f9efe4; padding: .15rem .45rem; margin-left: .5rem; font-size: .8125rem; border-radius: .4rem }
+  .metric-change { display: inline-block; color: #a50f22; background: #eeeeee; padding: .15rem .45rem; margin-left: .5rem; font-size: .8125rem; border-radius: .4rem }
   .compare-course > td, .compare-course th:first-child { vertical-align: top; padding-block: 1rem }
   .compare-course th i { width: .6rem; height: .6rem; border-radius: .2rem; display: inline-block; margin-right: .45rem }
   .section-summary { font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere }
   .section-summary > span { display: inline-block; font-size: .8125rem; margin-left: .55rem }
-  .section-summary p { margin-top: .3rem; color: #43554d }
-  .section-summary p + p { padding-top: .3rem; border-top: 1px dashed #dce4dd }
-  .section-summary p span { color: #596861; font-size: .8125rem }
-  .week-preview { display: flex; gap: .25rem; font-size: .75rem; font-weight: 500; color: #57665f }
+  .section-summary p { margin-top: .3rem; color: #595959 }
+  .section-summary p + p { padding-top: .3rem; border-top: 1px dashed #e2e2e2 }
+  .section-summary p span { color: #595959; font-size: .8125rem }
+  .week-preview { display: flex; gap: .25rem; font-size: .75rem; font-weight: 500; color: #595959 }
   .week-preview > div { flex: 1; min-width: 0; text-align: center }
   .week-preview .preview-hours { display: flex; flex-direction: column; justify-content: space-between; padding-top: 1.25rem; flex: 0 0 2rem; font-size: .6875rem }
-  .preview-column { position: relative; background: #e8eee9; height: 6.3rem; margin-top: .2rem; border-radius: .25rem }
+  .preview-column { position: relative; background: #eeeeee; height: 6.3rem; margin-top: .2rem; border-radius: .25rem }
   .preview-column i { position: absolute; left: 0; right: 0; border-radius: .2rem; border-bottom: 1px solid white }
-  .week-blank { color: #647369; font-size: .875rem }
+  .week-blank { color: #595959; font-size: .875rem }
   .saved-comparison table { font-size: .875rem }
-  .saved-comparison td[data-changed=true] { background: #fff9ed; font-weight: 600 }
-  .saved-weeks > * { padding: .6rem; color: #40574b }
+  .saved-comparison td[data-changed=true] { background: #fafafa; font-weight: 600 }
+  .saved-weeks > * { padding: .6rem; color: #595959 }
   .saved-comparison thead span { font-size: .875rem }
 }
 @media screen and (max-width: 52rem) {
@@ -130,9 +130,9 @@
   .weekly-calendar .class-block, .weekly-calendar .class-block strong { font-size: .75rem }
 }
 @media screen and (width < 40rem) {
-  .day-selector { display: flex; padding: .55rem; gap: .2rem; flex-wrap: wrap; background: #f7f9f6 }
+  .day-selector { display: flex; padding: .55rem; gap: .2rem; flex-wrap: wrap; background: #f5f5f5 }
   .day-selector button { flex: 1; padding: .5rem .3rem; font-weight: 600; font-size: .8125rem; border-radius: .45rem; white-space: nowrap }
-  .day-selector button[aria-pressed=true] { background: #285e4e; color: white }
+  .day-selector button[aria-pressed=true] { background: #1f1f1f; color: white }
   .results-header h3 { width: 100%; font-size: 1.4rem }
   .results-mode { width: 100%; flex-wrap: nowrap }
   .results-mode button { flex: 1; justify-content: center; font-size: .875rem; padding-inline: .3rem }
@@ -159,10 +159,10 @@
   .saved-comparison .preview-hours { display: none }
 }
 
-.preview-legend { display: flex; gap: .4rem 1rem; flex-wrap: wrap; margin-block: .65rem; font-size: .8125rem; color: #42544c }
+.preview-legend { display: flex; gap: .4rem 1rem; flex-wrap: wrap; margin-block: .65rem; font-size: .8125rem; color: #595959 }
 .preview-legend span { display: inline-flex; gap: .35rem; align-items: center }
 .preview-legend i { width: .65rem; height: .65rem; border-radius: .2rem }
-.calendar-areas { margin-top: 1rem; font-size: .875rem; color: #51635c }
+.calendar-areas { margin-top: 1rem; font-size: .875rem; color: #595959 }
 .results-header:focus { outline: none }
 @media screen and (max-width: 46rem) {
   .option-compare .result-matrix th:first-child { width: 26%; overflow-wrap: anywhere }

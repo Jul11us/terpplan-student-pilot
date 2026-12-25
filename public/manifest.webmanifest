@@ -5,7 +5,7 @@
   "start_url": "/week?source=home-screen",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5f3ef",
+  "background_color": "#ffffff",
   "theme_color": "#273c38",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

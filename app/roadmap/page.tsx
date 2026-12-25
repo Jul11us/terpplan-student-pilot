@@ -153,7 +153,7 @@ function AddCourse({ language, onAdd, full }: { language: Language; onAdd: (id: 
   const shown = open && found?.query === query && query.length >= 2 ? found.results.slice(0, 6) : [];
   const code = query.toUpperCase().replace(/\s+/g, "");
   const add = (id: string) => { onAdd(id); setText(""); setFound(null); };
-  if (full) return <p className="mt-2 text-[11px] text-[#646c68]">{t.full}</p>;
+  if (full) return <p className="mt-2 text-xs text-[#595959]">{t.full}</p>;
   return <div className="relative mt-2">
     <input value={text} onChange={(event) => { setText(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => window.setTimeout(() => setOpen(false), 150)}
       onKeyDown={(event) => {
@@ -162,11 +162,11 @@ function AddCourse({ language, onAdd, full }: { language: Language; onAdd: (id: 
         const first = shown[0]?.course_id ?? (/^[A-Z]{4}\d{3}[A-Z]?$/.test(code) ? code : null);
         if (first) add(first);
       }}
-      placeholder={t.addPlaceholder} aria-label={t.add} className="w-full rounded-lg border border-dashed border-[#d3cfc6] bg-white/70 px-2.5 py-2 text-xs outline-none focus:border-[#a34a39] focus:bg-white" />
-    {shown.length > 0 && <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-[#dedbd3] bg-white shadow-lg">{shown.map((item) => <li key={item.course_id}>
-      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => add(item.course_id)} className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-[#f4f8f5]">
-        <span className="min-w-0"><span className="font-semibold text-[#24312d]">{item.course_id}</span> <span className="text-[#646c68]">{item.name}</span></span>
-        {item.credits && <span className="shrink-0 text-[#646c68]">{item.credits} {t.cr}</span>}
+      placeholder={t.addPlaceholder} aria-label={t.add} className="w-full rounded-lg border border-dashed border-[#d4d4d4] bg-white/70 px-2.5 py-2 text-xs outline-none focus:border-[#c4122a] focus:bg-white" />
+    {shown.length > 0 && <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-[#d4d4d4] bg-white shadow-lg">{shown.map((item) => <li key={item.course_id}>
+      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => add(item.course_id)} className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-[#f5f5f5]">
+        <span className="min-w-0"><span className="font-semibold text-[#1f1f1f]">{item.course_id}</span> <span className="text-[#595959]">{item.name}</span></span>
+        {item.credits && <span className="shrink-0 text-[#595959]">{item.credits} {t.cr}</span>}
       </button>
     </li>)}</ul>}
   </div>;
@@ -182,21 +182,21 @@ function CourseRow({ id, term, info, issues, roadmap, places, language, onRemove
   const editable = info === null || variableCredits(info);
   const issueText = (issue: CourseIssue) => issue.kind === "prereq" ? fill(t.issuePrereq, { list: issue.missing.map((node) => describeRequirement(node, labels)).join(t.and) })
     : issue.kind === "season" ? (term !== null && termSeason(term) === "winter" ? fill(t.issueSeasonWinter, { season: t.seasons[issue.only] }) : t.issueSeason[issue.only]) : t.issueRepeat;
-  return <li className="rounded-lg border border-[#e7e4dc] bg-white px-2.5 py-2">
+  return <li className="rounded-lg border border-[#e2e2e2] bg-white px-2.5 py-2">
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <p className="text-sm"><span className="font-semibold text-[#24312d]">{id}</span>{genEdText(info) && <span className="ml-1.5 text-[10px] font-medium text-[#536d64]">{genEdText(info)}</span>}</p>
-        {info && <p className="truncate text-[11px] text-[#646c68]" title={info.name}>{info.name}</p>}
-        {info === null && <p className="text-[11px] leading-4 text-[#745424]">{t.notInCatalog}</p>}
+        <p className="text-sm"><span className="font-semibold text-[#1f1f1f]">{id}</span>{genEdText(info) && <span className="ml-1.5 text-xs font-medium text-[#8c8c8c]">{genEdText(info)}</span>}</p>
+        {info && <p className="truncate text-xs text-[#595959]" title={info.name}>{info.name}</p>}
+        {info === null && <p className="text-xs leading-4 text-[#665000]">{t.notInCatalog}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {editable
-          ? <label className="flex items-center gap-1 text-[11px] text-[#646c68]"><input type="number" min={0} max={20} step={0.5} value={roadmap.credits?.[id] ?? ""} placeholder={info?.credits ?? "?"} onChange={(event) => onCredits(id, event.target.value === "" ? null : Number(event.target.value))} aria-label={fill(t.creditsFor, { id })} className="w-12 rounded border border-[#dedbd3] px-1 py-0.5 text-right text-xs" />{t.cr}</label>
-          : <span className="text-xs tabular-nums text-[#48534f]">{credits ?? "?"} {t.cr}</span>}
-        <button type="button" onClick={() => onRemove(id)} aria-label={fill(t.remove, { id })} className="grid h-7 w-7 place-items-center rounded-md text-base leading-none text-[#8b5148] hover:bg-[#f5e9e5]">×</button>
+          ? <label className="flex items-center gap-1 text-xs text-[#595959]"><input type="number" min={0} max={20} step={0.5} value={roadmap.credits?.[id] ?? ""} placeholder={info?.credits ?? "?"} onChange={(event) => onCredits(id, event.target.value === "" ? null : Number(event.target.value))} aria-label={fill(t.creditsFor, { id })} className="w-12 rounded border border-[#d4d4d4] px-1 py-0.5 text-right text-xs" />{t.cr}</label>
+          : <span className="text-xs tabular-nums text-[#595959]">{credits ?? "?"} {t.cr}</span>}
+        <button type="button" onClick={() => onRemove(id)} aria-label={fill(t.remove, { id })} className="grid h-7 w-7 place-items-center rounded-md text-base leading-none text-[#c4122a] hover:bg-[#fdeef0]">×</button>
       </div>
     </div>
-    {issues.map((issue, index) => <p key={index} className="mt-1 text-[11px] leading-4 text-[#8a5a17]">⚠ {issueText(issue)}</p>)}
+    {issues.map((issue, index) => <p key={index} className="mt-1 text-xs leading-4 text-[#7d5c00]">⚠ {issueText(issue)}</p>)}
     {/* The one-click move, when there is one, and the full "Move to…" list share a line with room between them,
         and wrap onto two lines in a narrow column. */}
     <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -205,9 +205,9 @@ function CourseRow({ id, term, info, issues, roadmap, places, language, onRemove
         // A one-click fix for the wrong regular semester: the nearest later term of the course's one season
         // (term codes sort in time order). A winter placement stays a check, not a move.
         const target = seasonIssue && term !== null && termSeason(term) !== "winter" ? places.filter((place) => place !== "earlier" && place > term && termSeason(place) === seasonIssue.only).sort()[0] : undefined;
-        return target ? <button type="button" onClick={() => onMove(id, target)} className="rounded-md border border-[#cfdcd3] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#273c38] hover:bg-[#edf3ef]">{fill(t.moveThere, { term: termLabel(target, language) })}</button> : null;
+        return target ? <button type="button" onClick={() => onMove(id, target)} className="rounded-md border border-[#d4d4d4] bg-white px-1.5 py-0.5 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{fill(t.moveThere, { term: termLabel(target, language) })}</button> : null;
       })()}
-      <select value="" onChange={(event) => { if (event.target.value) onMove(id, event.target.value); }} aria-label={fill(t.moveFor, { id })} className="min-h-6 max-w-full cursor-pointer bg-transparent text-[11px] text-[#646c68] hover:text-[#273c38]">
+      <select value="" onChange={(event) => { if (event.target.value) onMove(id, event.target.value); }} aria-label={fill(t.moveFor, { id })} className="min-h-6 max-w-full cursor-pointer bg-transparent text-xs text-[#595959] hover:text-[#404040]">
         <option value="">{t.move}</option>
         {places.filter((place) => place !== (term ?? "earlier")).map((place) => <option key={place} value={place}>{place === "earlier" ? t.earlierTitle : termLabel(place, language)}</option>)}
       </select>
@@ -228,12 +228,12 @@ function RoadmapPrint({ roadmap, info, check, rows, cs, benchmarks, catalog, min
   const lastTerm = roadmapTerms(roadmap).filter((term) => roadmap.terms[term]?.length).pop();
   const name = (term: string) => `${{ fall: "FALL", spring: "SPRING", winter: "JANUARY", summer: "SUMMER" }[termSeason(term)]} ${termYear(term)}`;
   const termTable = (term: string) => <table className="w-full border-collapse border border-black">
-    <thead><tr><th colSpan={3} className="border border-black bg-[#e5e5e5] py-0.5">{name(term)}</th></tr><tr className="italic"><th className="border border-black px-1 text-left font-normal">Course</th><th className="border border-black px-1 text-left font-normal">GenEd</th><th className="border border-black px-1 font-normal">Cr</th></tr></thead>
+    <thead><tr><th colSpan={3} className="border border-black bg-[#e2e2e2] py-0.5">{name(term)}</th></tr><tr className="italic"><th className="border border-black px-1 text-left font-normal">Course</th><th className="border border-black px-1 text-left font-normal">GenEd</th><th className="border border-black px-1 font-normal">Cr</th></tr></thead>
     <tbody>{(roadmap.terms[term] ?? []).map((id) => <tr key={id}><td className="border border-black px-1">{id}</td><td className="border border-black px-1">{genEdText(info[id])}</td><td className="border border-black px-1 text-center">{courseCredits(id, info[id], roadmap) ?? ""}</td></tr>)}
       {Array.from({ length: Math.max(0, (["winter", "summer"].includes(termSeason(term)) ? 2 : 6) - (roadmap.terms[term]?.length ?? 0)) }, (_, index) => <tr key={`blank-${index}`}><td className="border border-black px-1">&nbsp;</td><td className="border border-black px-1" /><td className="border border-black px-1" /></tr>)}
       <tr><td colSpan={2} className="border border-black px-1 italic">Semester Credits</td><td className="border border-black px-1 text-center">{check.terms[term]?.credits || ""}</td></tr></tbody>
   </table>;
-  return <div className="hidden text-[9px] leading-tight text-black print:block">
+  return <div className="hidden text-xs leading-tight text-black print:block">
     <style>{"@page { size: letter portrait; margin: 0.4in; }"}</style>
     <div className="flex justify-between gap-4"><span>Name: ______________________________</span><span>UID: ______________</span><span>Date: ______________</span></div>
     <h1 className="my-2 text-center text-base font-bold">Graduation Plan</h1>
@@ -248,7 +248,7 @@ function RoadmapPrint({ roadmap, info, check, rows, cs, benchmarks, catalog, min
     })}
     <p className="mb-2 text-right font-bold">Total Credits: {check.total}</p>
     <table className="w-full border-collapse border border-black" style={{ breakInside: "avoid" }}>
-      <thead><tr className="bg-[#e5e5e5]"><th className="border border-black px-1 text-left">GEN ED</th><th className="border border-black px-1 text-left">COURSE</th><th className="border border-black px-1 text-left">SEMESTER COMPLETED OR TO BE COMPLETED</th></tr></thead>
+      <thead><tr className="bg-[#e2e2e2]"><th className="border border-black px-1 text-left">GEN ED</th><th className="border border-black px-1 text-left">COURSE</th><th className="border border-black px-1 text-left">SEMESTER COMPLETED OR TO BE COMPLETED</th></tr></thead>
       <tbody>{rows.map((row, index) => <tr key={index}><td className="border border-black px-1">{genEdName(row.need, "en")}</td><td className="border border-black px-1">{row.id ?? ""}</td><td className="border border-black px-1">{row.id ? row.term ? termLabel(row.term, "en") : "Before Year 1" : ""}</td></tr>)}</tbody>
     </table>
     {cs && roadmap.major?.id === "CS" && <div className="mt-2 border border-black p-1" style={{ breakInside: "avoid" }}>
@@ -414,7 +414,7 @@ export default function RoadmapPage() {
   }, [missing]);
 
   const switchLanguage = () => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); };
-  if (!roadmap || !check) return <main lang={language} className="tool-page roadmap"><SiteHeader language={language} onLanguage={switchLanguage} current="roadmap" /><p className="mx-auto max-w-6xl px-5 py-10 text-sm text-[#646c68] sm:px-8">{t.loading}</p></main>;
+  if (!roadmap || !check) return <main lang={language} className="tool-page roadmap"><SiteHeader language={language} onLanguage={switchLanguage} current="roadmap" /><p className="mx-auto max-w-[76rem] px-5 py-10 sm:px-8 text-sm text-[#595959] sm:px-8">{t.loading}</p></main>;
 
   const places = ["earlier", ...roadmapTerms(roadmap)];
   const issueCount = Object.values(check.issues).reduce((sum, list) => sum + list.length, 0) + Object.values(check.terms).filter((term) => term.over).length;
@@ -507,12 +507,12 @@ export default function RoadmapPage() {
   const minorRoom = roadmapTerms(roadmap).filter((term) => term > now && ["fall", "spring"].includes(termSeason(term)))
     .reduce((sum, term) => sum + Math.max(0, USUAL_LOAD - (check.terms[term]?.credits ?? 0)), 0);
   const minorSummary = minorCheck && minorProgram?.program.items.length ? <div className="mt-3 space-y-2 text-xs leading-5">
-    <p className={`rounded-lg border px-3 py-2 ${minorCheck.remainingCredits <= 0 || minorCheck.remainingCredits <= minorRoom ? "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]" : "border-[#ead8b5] bg-[#fff8e8] text-[#745424]"}`}>
+    <p className={`rounded-lg border px-3 py-2 ${minorCheck.remainingCredits <= 0 || minorCheck.remainingCredits <= minorRoom ? "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]" : "border-[#ecd67a] bg-[#fff8d9] text-[#665000]"}`}>
       {minorCheck.remainingCredits <= 0 ? t.minorFitDone : `${fill(t.minorFit, { credits: minorCheck.remainingCredits, room: minorRoom })}${language === "zh" ? "" : " "}${minorCheck.remainingCredits <= minorRoom ? t.minorFits : t.minorTight}`}
     </p>
-    {!roadmap.major ? <p className="text-[#646c68]">{t.minorNoMajor}</p>
-      : minorCheck.overlap.length > 0 && <p className="text-[#48534f]">{fill(t.minorOverlap, { list: minorCheck.overlap.join(language === "zh" ? "、" : ", ") })}{minorCheck.overlapExcess > 0 && `${language === "zh" ? "" : " "}${fill(t.minorOverlapExcess, { n: minorCheck.overlapExcess, courses: language === "zh" ? "门" : minorCheck.overlapExcess === 1 ? "course" : "courses" })}`}</p>}
-    {roadmap.major?.id === "CS" && <p className="text-[#646c68]">{t.minorUlc}</p>}
+    {!roadmap.major ? <p className="text-[#595959]">{t.minorNoMajor}</p>
+      : minorCheck.overlap.length > 0 && <p className="text-[#595959]">{fill(t.minorOverlap, { list: minorCheck.overlap.join(language === "zh" ? "、" : ", ") })}{minorCheck.overlapExcess > 0 && `${language === "zh" ? "" : " "}${fill(t.minorOverlapExcess, { n: minorCheck.overlapExcess, courses: language === "zh" ? "门" : minorCheck.overlapExcess === 1 ? "course" : "courses" })}`}</p>}
+    {roadmap.major?.id === "CS" && <p className="text-[#595959]">{t.minorUlc}</p>}
   </div> : null;
   const tick = (key: string, on: boolean) => {
     if (!catalogMajor) return;
@@ -527,24 +527,24 @@ export default function RoadmapPage() {
     const list = roadmap.terms[term] ?? [];
     const state = term < now ? "past" : term === now ? "current" : "ahead";
     const small = season === "winter" || season === "summer";
-    return <section key={term} aria-label={termLabel(term, language)} className={`rounded-xl border p-3 ${small ? "border-[#e7e4dc] bg-[#f8f7f3]" : "border-[#e0ddd5] bg-[#fbfaf8]"}`}>
+    return <section key={term} aria-label={termLabel(term, language)} className={`rounded-xl border p-3 ${small ? "border-[#e2e2e2] bg-[#f5f5f5]" : "border-[#e2e2e2] bg-[#fafafa]"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h3 className="text-sm font-semibold text-[#24312d]">{termLabel(term, language)}{state !== "ahead" && <span className="ml-1.5 rounded-full bg-[#eeece6] px-1.5 py-0.5 text-[10px] font-medium text-[#5d6561]">{state === "past" ? t.past : t.current}</span>}</h3>
-        {list.length > 0 && <span className={`text-xs tabular-nums ${summary.over ? "font-semibold text-[#8c352c]" : "text-[#5d6561]"}`}>{fill(t.credits, { n: summary.credits })}</span>}
+        <h3 className="text-sm font-semibold text-[#1f1f1f]">{termLabel(term, language)}{state !== "ahead" && <span className="ml-1.5 rounded-full bg-[#eeeeee] px-1.5 py-0.5 text-xs font-medium text-[#595959]">{state === "past" ? t.past : t.current}</span>}</h3>
+        {list.length > 0 && <span className={`text-xs tabular-nums ${summary.over ? "font-semibold text-[#a50f22]" : "text-[#595959]"}`}>{fill(t.credits, { n: summary.credits })}</span>}
       </div>
-      {summary.over && <p className="mt-1 text-[11px] text-[#8c352c]">{fill(t.over, { limit: summary.limit })}</p>}
-      {summary.partTime && state === "ahead" && <p className="mt-1 text-[11px] text-[#8a5a17]">{t.partTime}</p>}
-      {summary.unknown.length > 0 && <p className="mt-1 text-[11px] text-[#646c68]">{fill(t.creditsUnknown, { n: summary.unknown.length })}</p>}
+      {summary.over && <p className="mt-1 text-xs text-[#a50f22]">{fill(t.over, { limit: summary.limit })}</p>}
+      {summary.partTime && state === "ahead" && <p className="mt-1 text-xs text-[#7d5c00]">{t.partTime}</p>}
+      {summary.unknown.length > 0 && <p className="mt-1 text-xs text-[#595959]">{fill(t.creditsUnknown, { n: summary.unknown.length })}</p>}
       {list.length > 0 && <ul className="mt-2 space-y-1.5">{list.map((id) => <CourseRow key={id} id={id} term={term} info={info[id]} issues={check.issues[`${term}|${id}`] ?? []} {...rowProps} />)}</ul>}
       <AddCourse language={language} full={list.length >= MAX_PER_TERM} onAdd={(id) => place(id, term)} />
       {list.length > 0 && term >= now && plannerTerms.includes(term) && <button type="button" onClick={() => sendToPlanner(term)} title={t.toPlannerHint}
-        className="mt-2 flex min-h-8 w-full items-center justify-center rounded-lg border border-[#cfdcd3] bg-white px-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.toPlanner}</button>}
+        className="mt-2 flex min-h-8 w-full items-center justify-center rounded-lg border border-[#d4d4d4] bg-white px-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.toPlanner}</button>}
     </section>;
   };
 
   return <main lang={language} className="tool-page roadmap print:bg-white">
     <div className="print:hidden"><SiteHeader language={language} onLanguage={switchLanguage} current="roadmap" /></div>
-    <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8 print:hidden">
+    <div className="mx-auto max-w-[76rem] px-5 pb-16 pt-8 sm:px-8 print:hidden">
       <ToolHeading icon="cap" label={language === "zh" ? "学位规划" : "Degree planning"} title={t.title} action={["/audit", language === "zh" ? "学位审计" : "Degree audit"]}>
         <details>
           <summary className="text-sm font-semibold">{language === "zh" ? "规划会检查哪些要求？" : "What does the plan check?"}</summary>
@@ -552,34 +552,34 @@ export default function RoadmapPage() {
         </details>
       </ToolHeading>
 
-      <section className="mt-6 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section className="mt-6 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-xs font-medium text-[#5d6561]">{t.start}<select value={roadmap.start} onChange={(event) => setStart(event.target.value)} className="min-h-9 rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728]">{starts.map((term) => <option key={term} value={term}>{termLabel(term, language)}</option>)}</select></label>
-          <label className="grid gap-1 text-xs font-medium text-[#5d6561]">{t.years}<select value={roadmap.years} onChange={(event) => setYears(Number(event.target.value))} className="min-h-9 rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728]">{Array.from({ length: MAX_YEARS - MIN_YEARS + 1 }, (_, index) => MIN_YEARS + index).map((years) => <option key={years} value={years}>{years}</option>)}</select></label>
+          <label className="grid gap-1 text-xs font-medium text-[#595959]">{t.start}<select value={roadmap.start} onChange={(event) => setStart(event.target.value)} className="min-h-9 rounded-lg border border-[#d4d4d4] bg-white px-2 text-sm text-[#1f1f1f]">{starts.map((term) => <option key={term} value={term}>{termLabel(term, language)}</option>)}</select></label>
+          <label className="grid gap-1 text-xs font-medium text-[#595959]">{t.years}<select value={roadmap.years} onChange={(event) => setYears(Number(event.target.value))} className="min-h-9 rounded-lg border border-[#d4d4d4] bg-white px-2 text-sm text-[#1f1f1f]">{Array.from({ length: MAX_YEARS - MIN_YEARS + 1 }, (_, index) => MIN_YEARS + index).map((years) => <option key={years} value={years}>{years}</option>)}</select></label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={fillTaken} className="min-h-9 rounded-lg border border-[#536d64] px-3 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.fillTaken}</button>
-            <button type="button" onClick={fillPlan} className="min-h-9 rounded-lg border border-[#536d64] px-3 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.fillPlan}</button>
-            <button type="button" onClick={() => window.print()} className="min-h-9 rounded-lg bg-[#273c38] px-3 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.print}</button>
-            {roadmapHasCourses(roadmap) && <button type="button" onClick={() => { if (window.confirm(t.clearConfirm)) update({ ...emptyRoadmap(roadmap.start), years: roadmap.years }); }} className="min-h-9 rounded-lg px-3 text-xs font-medium text-[#8b5148] hover:bg-[#f5e9e5]">{t.clear}</button>}
+            <button type="button" onClick={fillTaken} className="min-h-9 rounded-lg border border-[#8c8c8c] px-3 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.fillTaken}</button>
+            <button type="button" onClick={fillPlan} className="min-h-9 rounded-lg border border-[#8c8c8c] px-3 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.fillPlan}</button>
+            <button type="button" onClick={() => window.print()} className="min-h-9 rounded-lg bg-[#e21833] px-3 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.print}</button>
+            {roadmapHasCourses(roadmap) && <button type="button" onClick={() => { if (window.confirm(t.clearConfirm)) update({ ...emptyRoadmap(roadmap.start), years: roadmap.years }); }} className="min-h-9 rounded-lg px-3 text-xs font-medium text-[#c4122a] hover:bg-[#fdeef0]">{t.clear}</button>}
           </div>
         </div>
         <progress max={DEGREE_CREDITS} value={Math.min(check.total, DEGREE_CREDITS)} aria-label={language === "zh" ? "已规划学分" : "Planned credits"} />
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <span className={`font-semibold ${check.total >= DEGREE_CREDITS ? "text-[#315c43]" : "text-[#24312d]"}`}>{fill(t.total, { n: check.total })}</span>
-          <span className="text-[#48534f]">{fill(t.genEdDone, { n: filledRows, m: rows.length })}</span>
-          {cs && <span className="text-[#48534f]">{fill(t.majorShort, { n: cs.done, m: cs.lines.length })}</span>}
-          {catalogCheck && catalogCheck.lines.length > 0 && <span className="text-[#48534f]">{fill(t.majorShort, { n: catalogCheck.done, m: catalogCheck.lines.length })}</span>}
-          {minorCheck && minorCheck.lines.length > 0 && <span className="text-[#48534f]">{fill(t.minorShort, { n: minorCheck.done, m: minorCheck.lines.length })}</span>}
-          {auditCheck && auditCheck.lines.length > 0 && <span className="text-[#48534f]">{fill(t.auditShort, { n: auditCheck.done, m: auditCheck.lines.length })}</span>}
-          <span className={issueCount ? "text-[#8a5a17]" : "text-[#315c43]"}>{issueCount ? fill(t.issues, { n: issueCount }) : t.noIssues}</span>
+          <span className={`font-semibold ${check.total >= DEGREE_CREDITS ? "text-[#315c43]" : "text-[#1f1f1f]"}`}>{fill(t.total, { n: check.total })}</span>
+          <span className="text-[#595959]">{fill(t.genEdDone, { n: filledRows, m: rows.length })}</span>
+          {cs && <span className="text-[#595959]">{fill(t.majorShort, { n: cs.done, m: cs.lines.length })}</span>}
+          {catalogCheck && catalogCheck.lines.length > 0 && <span className="text-[#595959]">{fill(t.majorShort, { n: catalogCheck.done, m: catalogCheck.lines.length })}</span>}
+          {minorCheck && minorCheck.lines.length > 0 && <span className="text-[#595959]">{fill(t.minorShort, { n: minorCheck.done, m: minorCheck.lines.length })}</span>}
+          {auditCheck && auditCheck.lines.length > 0 && <span className="text-[#595959]">{fill(t.auditShort, { n: auditCheck.done, m: auditCheck.lines.length })}</span>}
+          <span className={issueCount ? "text-[#7d5c00]" : "text-[#315c43]"}>{issueCount ? fill(t.issues, { n: issueCount }) : t.noIssues}</span>
         </p>
         {notice && <p role="status" className="mt-2 text-xs text-[#315c43]">{notice}</p>}
-        <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.printNote}</p>
+        <p className="mt-2 text-xs leading-5 text-[#595959]">{t.printNote}</p>
       </section>
 
-      <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-semibold">{t.earlierTitle}</h2>{roadmap.earlier.length > 0 && <span className="text-xs tabular-nums text-[#5d6561]">{fill(t.credits, { n: check.earlierCredits })}</span>}</div>
-        <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.earlierHint}</p>
+      <section className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-semibold">{t.earlierTitle}</h2>{roadmap.earlier.length > 0 && <span className="text-xs tabular-nums text-[#595959]">{fill(t.credits, { n: check.earlierCredits })}</span>}</div>
+        <p className="mt-1 text-xs leading-5 text-[#595959]">{t.earlierHint}</p>
         {roadmap.earlier.length > 0 && <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">{roadmap.earlier.map((id) => <CourseRow key={id} id={id} term={null} info={info[id]} issues={[]} {...rowProps} />)}</ul>}
         <div className="max-w-sm"><AddCourse language={language} full={false} onAdd={(id) => place(id, "earlier")} /></div>
       </section>
@@ -593,7 +593,7 @@ export default function RoadmapPage() {
       {Array.from({ length: roadmap.years }, (_, index) => {
         const terms = yearTerms(roadmap.start, index);
         return <section key={index} id={`roadmap-year-${index + 1}`} className="year-block mt-6">
-          <h2 className="font-serif text-2xl">{fill(t.year, { n: index + 1 })} <span className="text-base text-[#646c68]">· {Number(roadmap.start.slice(0, 4)) + index}–{Number(roadmap.start.slice(0, 4)) + index + 1}</span></h2>
+          <h2 className="font-serif text-2xl">{fill(t.year, { n: index + 1 })} <span className="text-base text-[#595959]">· {Number(roadmap.start.slice(0, 4)) + index}–{Number(roadmap.start.slice(0, 4)) + index + 1}</span></h2>
           <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
             {termCard(terms.fall)}
             {termCard(terms.spring)}
@@ -602,69 +602,69 @@ export default function RoadmapPage() {
         </section>;
       })}
 
-      <section id="roadmap-major" className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section id="roadmap-major" className="mt-8 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4 sm:p-5">
         <h2 className="font-serif text-2xl">{t.majorTitle}</h2>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="grid w-full gap-1 text-xs font-medium text-[#5d6561] sm:w-auto">{t.majorLabel}<select value={majorValue} onChange={(event) => chooseMajor(event.target.value)} className="min-h-9 w-full rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728] sm:w-80">
+          <label className="grid w-full gap-1 text-xs font-medium text-[#595959] sm:w-auto">{t.majorLabel}<select value={majorValue} onChange={(event) => chooseMajor(event.target.value)} className="min-h-9 w-full rounded-lg border border-[#d4d4d4] bg-white px-2 text-sm text-[#1f1f1f] sm:w-80">
             <option value="">{t.majorNone}</option>
             <option value="CS">{t.majorCs}</option>
             {majorChoices.length > 0 && <optgroup label={t.majorCatalog}>{majorChoices.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</optgroup>}
           </select></label>
-          {roadmap.major?.id === "CS" && <label className="grid gap-1 text-xs font-medium text-[#5d6561]">{t.trackLabel}<select value={roadmap.major.track} onChange={(event) => update({ ...roadmap, major: { id: "CS", track: event.target.value as CsTrack } })} className="min-h-9 rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728]">{CS_TRACKS.map((track) => <option key={track} value={track}>{TRACK_NAMES[track][language]}</option>)}</select></label>}
-          {cs && <span className={`pb-2 text-sm font-semibold ${cs.done === cs.lines.length ? "text-[#315c43]" : "text-[#24312d]"}`}>{fill(t.majorDone, { n: cs.done, m: cs.lines.length })}</span>}
-          {catalogCheck && catalogCheck.lines.length > 0 && <span className={`pb-2 text-sm font-semibold ${catalogCheck.done === catalogCheck.lines.length ? "text-[#315c43]" : "text-[#24312d]"}`}>{fill(catalogCheck.open ? t.majorDoneOpen : t.majorDone, { n: catalogCheck.done, m: catalogCheck.lines.length, k: catalogCheck.open })}</span>}
+          {roadmap.major?.id === "CS" && <label className="grid gap-1 text-xs font-medium text-[#595959]">{t.trackLabel}<select value={roadmap.major.track} onChange={(event) => update({ ...roadmap, major: { id: "CS", track: event.target.value as CsTrack } })} className="min-h-9 rounded-lg border border-[#d4d4d4] bg-white px-2 text-sm text-[#1f1f1f]">{CS_TRACKS.map((track) => <option key={track} value={track}>{TRACK_NAMES[track][language]}</option>)}</select></label>}
+          {cs && <span className={`pb-2 text-sm font-semibold ${cs.done === cs.lines.length ? "text-[#315c43]" : "text-[#1f1f1f]"}`}>{fill(t.majorDone, { n: cs.done, m: cs.lines.length })}</span>}
+          {catalogCheck && catalogCheck.lines.length > 0 && <span className={`pb-2 text-sm font-semibold ${catalogCheck.done === catalogCheck.lines.length ? "text-[#315c43]" : "text-[#1f1f1f]"}`}>{fill(catalogCheck.open ? t.majorDoneOpen : t.majorDone, { n: catalogCheck.done, m: catalogCheck.lines.length, k: catalogCheck.open })}</span>}
         </div>
-        {!roadmap.major && <p className="mt-3 text-xs leading-5 text-[#646c68]">{t.majorPrompt}</p>}
+        {!roadmap.major && <p className="mt-3 text-xs leading-5 text-[#595959]">{t.majorPrompt}</p>}
         {cs && <>
-          <ul className="mt-3 divide-y divide-[#ece9e2] border-y border-[#ece9e2]">{cs.lines.map((item, index) => <li key={item.key} className="py-2.5">
-            {(index === 0 || cs.lines[index - 1]!.group !== item.group) && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#9a5040]">{fill(t.groups[item.group], { track: TRACK_NAMES[csTrack][language] })}</p>}
+          <ul className="mt-3 divide-y divide-[#eeeeee] border-y border-[#eeeeee]">{cs.lines.map((item, index) => <li key={item.key} className="py-2.5">
+            {(index === 0 || cs.lines[index - 1]!.group !== item.group) && <p className="mb-1.5 text-xs font-semibold tracking-[.08em] text-[#c4122a]">{fill(t.groups[item.group], { track: TRACK_NAMES[csTrack][language] })}</p>}
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-[#24312d]"><span aria-hidden="true" className={`mr-1.5 font-semibold ${item.ok ? "text-[#315c43]" : item.have > 0 ? "text-[#8a5a17]" : "text-[#b0aca3]"}`}>{item.ok ? "✓" : item.have > 0 ? "◐" : "○"}</span>{item.label[language]}</p>
-              {item.courses.length > 0 && <p className="mt-0.5 text-xs text-[#5d6561]">{item.courses.map((course) => `${course.id} · ${course.term ? termLabel(course.term, language) : t.genEdBefore}`).join(language === "zh" ? "，" : ", ")}</p>}
-              {item.note && <p className="mt-0.5 text-[11px] text-[#646c68]">{item.note[language]}</p>}
+              <p className="text-sm text-[#1f1f1f]"><span aria-hidden="true" className={`mr-1.5 font-semibold ${item.ok ? "text-[#315c43]" : item.have > 0 ? "text-[#7d5c00]" : "text-[#b3b3b3]"}`}>{item.ok ? "✓" : item.have > 0 ? "◐" : "○"}</span>{item.label[language]}</p>
+              {item.courses.length > 0 && <p className="mt-0.5 text-xs text-[#595959]">{item.courses.map((course) => `${course.id} · ${course.term ? termLabel(course.term, language) : t.genEdBefore}`).join(language === "zh" ? "，" : ", ")}</p>}
+              {item.note && <p className="mt-0.5 text-xs text-[#595959]">{item.note[language]}</p>}
               <PlaceChips ids={item.options} language={language} choicesFor={choicesFor} onPlace={addOffered} />
             </div>
-            <span className={`shrink-0 text-xs tabular-nums ${item.ok ? "text-[#315c43]" : "text-[#8a5a17]"}`}>{fill(t.progress, { have: item.have, need: item.need, unit: item.unit === "credits" ? t.creditUnit : item.unit === "areas" ? t.areaUnit : item.need === 1 ? t.courseOne : t.courseUnit })}</span>
+            <span className={`shrink-0 text-xs tabular-nums ${item.ok ? "text-[#315c43]" : "text-[#7d5c00]"}`}>{fill(t.progress, { have: item.have, need: item.need, unit: item.unit === "credits" ? t.creditUnit : item.unit === "areas" ? t.areaUnit : item.need === 1 ? t.courseOne : t.courseUnit })}</span>
             </div>
           </li>)}</ul>
           <h3 className="mt-5 text-sm font-semibold">{t.benchmarkTitle}</h3>
           <ul className="mt-2 space-y-2">{benchmarks.map((item) => {
             const list = item.missing.map((text) => text[language]).join(language === "zh" ? "、" : ", ");
-            const tone = item.missing.length ? "border-[#ead8b5] bg-[#fff8e8] text-[#745424]" : item.term ? "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]" : "border-[#e0ddd5] bg-white text-[#48534f]";
+            const tone = item.missing.length ? "border-[#ecd67a] bg-[#fff8d9] text-[#665000]" : item.term ? "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]" : "border-[#e2e2e2] bg-white text-[#595959]";
             return <li key={item.at} className={`rounded-lg border px-3 py-2 text-xs leading-5 ${tone}`}>
               <span className="font-semibold">{item.at} {t.creditUnit}</span> · {item.term ? fill(t.benchmarkReached, { at: item.at, term: termLabel(item.term, language) }) : fill(t.benchmarkNotReached, { at: item.at })}{" "}
               {item.term ? (item.missing.length ? fill(t.benchmarkMissing, { list }) : t.benchmarkOk) : (item.missing.length ? fill(t.benchmarkUnplanned, { list }) : t.benchmarkPlanned)}
             </li>;
           })}</ul>
-          <p className="mt-3 text-[11px] leading-5 text-[#646c68]">{t.majorNotes}</p>
+          <p className="mt-3 text-xs leading-5 text-[#595959]">{t.majorNotes}</p>
         </>}
         {catalogMajor && <CatalogMajor language={language} program={program?.program ?? null} failed={programFailed === catalogMajor.slug} check={catalogCheck} blocks={catalogBlocks}
           onBlocks={(blocks) => update({ ...roadmap, major: { ...catalogMajor, blocks } })} onTick={tick} termName={termName} snapshot={program?.builtAt ?? ""} choicesFor={choicesFor} onPlace={addOffered} />}
       </section>
 
-      <section id="roadmap-minor" className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section id="roadmap-minor" className="mt-8 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4 sm:p-5">
         <h2 className="font-serif text-2xl">{t.minorTitle}</h2>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="grid w-full gap-1 text-xs font-medium text-[#5d6561] sm:w-auto">{t.minorLabel}<select value={minorChoice?.slug ?? ""} onChange={(event) => update({ ...roadmap, minor: event.target.value ? { slug: event.target.value } : undefined })} className="min-h-9 w-full rounded-lg border border-[#dedbd3] bg-white px-2 text-sm text-[#202728] sm:w-80">
+          <label className="grid w-full gap-1 text-xs font-medium text-[#595959] sm:w-auto">{t.minorLabel}<select value={minorChoice?.slug ?? ""} onChange={(event) => update({ ...roadmap, minor: event.target.value ? { slug: event.target.value } : undefined })} className="min-h-9 w-full rounded-lg border border-[#d4d4d4] bg-white px-2 text-sm text-[#1f1f1f] sm:w-80">
             <option value="">{t.minorNone}</option>
             {minorChoices.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
           </select></label>
-          {minorCheck && minorCheck.lines.length > 0 && <span className={`pb-2 text-sm font-semibold ${minorCheck.done === minorCheck.lines.length ? "text-[#315c43]" : "text-[#24312d]"}`}>{fill(minorCheck.open ? t.majorDoneOpen : t.majorDone, { n: minorCheck.done, m: minorCheck.lines.length, k: minorCheck.open })}</span>}
+          {minorCheck && minorCheck.lines.length > 0 && <span className={`pb-2 text-sm font-semibold ${minorCheck.done === minorCheck.lines.length ? "text-[#315c43]" : "text-[#1f1f1f]"}`}>{fill(minorCheck.open ? t.majorDoneOpen : t.majorDone, { n: minorCheck.done, m: minorCheck.lines.length, k: minorCheck.open })}</span>}
         </div>
-        {!minorChoice && <p className="mt-3 text-xs leading-5 text-[#646c68]">{t.minorPrompt}</p>}
+        {!minorChoice && <p className="mt-3 text-xs leading-5 text-[#595959]">{t.minorPrompt}</p>}
         {minorChoice && <CatalogMajor kind="minor" language={language} program={minorProgram?.program ?? null} failed={minorFailed === minorChoice.slug} check={minorCheck} blocks={minorBlocks}
           onBlocks={(blocks) => update({ ...roadmap, minor: { ...minorChoice, blocks } })} onTick={tickMinor} termName={termName} snapshot={minorProgram?.builtAt ?? ""} choicesFor={choicesFor} onPlace={addOffered} extra={minorSummary} />}
       </section>
 
       <AuditSection language={language} saved={auditNeeds} check={auditCheck} planIds={new Set(ids)} now={now} termName={termName} onSaved={setAuditNeeds} onFill={(entries) => fillFrom(entries, t.fillTakenNone)} choicesFor={choicesFor} onPlace={addOffered} />
 
-      <section id="roadmap-gened" className="mt-8 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-4 sm:p-5">
+      <section id="roadmap-gened" className="mt-8 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-4 sm:p-5">
         <h2 className="font-serif text-2xl">{t.genEdTitle}</h2>
-        <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.genEdHint}</p>
-        <ul className="mt-3 divide-y divide-[#ece9e2] border-y border-[#ece9e2]">{rows.map((row, index) => <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm">
-          <span className="text-[#48534f]">{genEdName(row.need, language)}</span>
-          {row.id ? <span><span className="font-semibold text-[#24312d]">{row.id}</span> <span className="text-xs text-[#646c68]">· {row.term ? termLabel(row.term, language) : t.genEdBefore}</span></span> : <span className="text-xs font-semibold text-[#8a5a17]">{t.genEdMissing}</span>}
+        <p className="mt-1 text-xs leading-5 text-[#595959]">{t.genEdHint}</p>
+        <ul className="mt-3 divide-y divide-[#eeeeee] border-y border-[#eeeeee]">{rows.map((row, index) => <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm">
+          <span className="text-[#595959]">{genEdName(row.need, language)}</span>
+          {row.id ? <span><span className="font-semibold text-[#1f1f1f]">{row.id}</span> <span className="text-xs text-[#595959]">· {row.term ? termLabel(row.term, language) : t.genEdBefore}</span></span> : <span className="text-xs font-semibold text-[#7d5c00]">{t.genEdMissing}</span>}
         </li>)}</ul>
       </section>
     </div>

@@ -46,9 +46,9 @@ const texts = {
 } as const;
 
 const TREND_CLASS = {
-  rising: "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]",
-  stable: "border-[#e0ddd5] bg-[#f6f4ef] text-[#48534f]",
-  falling: "border-[#ead8b5] bg-[#fff8e8] text-[#745424]",
+  rising: "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]",
+  stable: "border-[#e2e2e2] bg-[#f5f5f5] text-[#595959]",
+  falling: "border-[#ecd67a] bg-[#fff8d9] text-[#665000]",
 } as const;
 
 export function PopularCourses({ term, lang, courseIds, onCourseClick }: PopularCoursesProps) {
@@ -68,11 +68,11 @@ export function PopularCourses({ term, lang, courseIds, onCourseClick }: Popular
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [term, courseKey, shared]);
-  return <section aria-label={t.title} className="mb-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 sm:px-5">
+  return <section aria-label={t.title} className="mb-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-3 sm:px-5">
     <PopularCourseList key={term + "|" + revision} term={term} lang={lang} onCourseClick={onCourseClick} />
-    <label className="flex items-start gap-2 text-xs text-[#48534f]"><input type="checkbox" checked={shared} onChange={(event) => setSharing(event.target.checked)} className="mt-0.5 accent-[#273c38]" />{t.share}</label>
-    <p className="mt-1 pl-5 text-[11px] leading-4 text-[#646c68]">{t.shareNote}</p>
-    {syncFailed && <p role="alert" className="mt-1 pl-5 text-xs text-[#8c352c]">{t.syncFailed}</p>}
+    <label className="flex items-start gap-2 text-xs text-[#595959]"><input type="checkbox" checked={shared} onChange={(event) => setSharing(event.target.checked)} className="mt-0.5 accent-[#404040]" />{t.share}</label>
+    <p className="mt-1 pl-5 text-xs leading-4 text-[#595959]">{t.shareNote}</p>
+    {syncFailed && <p role="alert" className="mt-1 pl-5 text-xs text-[#a50f22]">{t.syncFailed}</p>}
   </section>;
 }
 
@@ -98,18 +98,18 @@ function PopularCourseList({ term, lang, onCourseClick }: { term: string; lang: 
   // Nothing while loading or on error (only the sharing choice shows); a short line while there are too few
   // courses for a list.
   if (!state || state.error) return null;
-  if (state.courses.length < MIN_COURSES) return <p className="mb-2 text-xs text-[#646c68]"><span className="font-semibold text-[#48534f]">{t.title}</span> · {t.waiting}</p>;
+  if (state.courses.length < MIN_COURSES) return <p className="mb-2 text-xs text-[#595959]"><span className="font-semibold text-[#595959]">{t.title}</span> · {t.waiting}</p>;
 
   return <div className="mb-3">
-    <p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{t.title}</p>
+    <p className="text-xs font-semibold  text-[#c4122a]">{t.title}</p>
     <ol className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{state.courses.slice(0, SHOWN).map((course, index) => <li key={course.courseId} className={index >= 4 ? "hidden sm:block" : undefined}>
-      <button type="button" disabled={!onCourseClick} onClick={() => onCourseClick?.(course.courseId)} className="flex h-full w-full items-start gap-2.5 rounded-xl border border-[#e3e0d8] bg-white px-3 py-2.5 text-left enabled:hover:border-[#536d64] enabled:hover:bg-[#f7faf8]">
-        <span className="mt-0.5 w-5 shrink-0 text-xs font-semibold text-[#646c68]">{index + 1}</span>
+      <button type="button" disabled={!onCourseClick} onClick={() => onCourseClick?.(course.courseId)} className="flex h-full w-full items-start gap-2.5 rounded-xl border border-[#e2e2e2] bg-white px-3 py-2.5 text-left enabled:hover:border-[#8c8c8c] enabled:hover:bg-[#fafafa]">
+        <span className="mt-0.5 w-5 shrink-0 text-xs font-semibold text-[#595959]">{index + 1}</span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-[#24312d]">{course.courseId}</span><span className={`shrink-0 rounded-full border px-1.5 py-px text-[10px] font-medium ${TREND_CLASS[course.trendDirection]}`}>{t[course.trendDirection]}</span></span>
-          <span className="mt-0.5 block truncate text-xs text-[#5d6561]">{course.courseTitle}</span>
-          {course.credits ? <span className="mt-0.5 block text-[11px] text-[#646c68]">{creditsLabel(course.credits, lang)}</span> : null}
-          <span className="mt-1 block text-[11px] text-[#646c68]">{t.browsers(course.planCount)} · {t.stillPlanned(course.activeCount)}</span>
+          <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-[#1f1f1f]">{course.courseId}</span><span className={`shrink-0 rounded-full border px-1.5 py-px text-xs font-medium ${TREND_CLASS[course.trendDirection]}`}>{t[course.trendDirection]}</span></span>
+          <span className="mt-0.5 block truncate text-xs text-[#595959]">{course.courseTitle}</span>
+          {course.credits ? <span className="mt-0.5 block text-xs text-[#595959]">{creditsLabel(course.credits, lang)}</span> : null}
+          <span className="mt-1 block text-xs text-[#595959]">{t.browsers(course.planCount)} · {t.stillPlanned(course.activeCount)}</span>
         </span>
       </button>
     </li>)}</ol>

@@ -166,20 +166,20 @@ export function PlanSync({ active, language, onApplied }: { active: boolean; lan
   };
   const when = question.updatedAt ? new Date(question.updatedAt).toLocaleString(language === "zh" ? "zh-CN" : "en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   const keepDevice = () => { void upload(question.account, true).then(answered); };
-  return <div role="alert" className="mb-5 rounded-2xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3">
-    <p className="text-sm font-semibold text-[#5f4316]">{question.kind === "upload" ? t.uploadTitle : t.conflict}</p>
-    <p className="mt-0.5 text-xs leading-5 text-[#745424]">{question.otherAccount ? (question.kind === "upload" ? t.uploadOther : t.conflictOther) : question.kind === "upload" ? t.uploadBody : ""} {question.kind === "conflict" ? t.conflictWhen(when) : ""}</p>
-    <dl className="mt-2 grid gap-1 text-xs text-[#5f4316] sm:grid-cols-[auto_1fr] sm:gap-x-3">
+  return <div role="alert" className="mb-5 rounded-2xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3">
+    <p className="text-sm font-semibold text-[#574400]">{question.kind === "upload" ? t.uploadTitle : t.conflict}</p>
+    <p className="mt-0.5 text-xs leading-5 text-[#665000]">{question.otherAccount ? (question.kind === "upload" ? t.uploadOther : t.conflictOther) : question.kind === "upload" ? t.uploadBody : ""} {question.kind === "conflict" ? t.conflictWhen(when) : ""}</p>
+    <dl className="mt-2 grid gap-1 text-xs text-[#574400] sm:grid-cols-[auto_1fr] sm:gap-x-3">
       {question.server && <><dt className="font-semibold">{t.account}</dt><dd>{summary(question.server)}</dd></>}
       <dt className="font-semibold">{t.device}</dt><dd>{summary(question.local)}</dd>
     </dl>
     <div className="mt-2 flex flex-wrap gap-2">
       {question.kind === "upload" ? <>
-        <button type="button" onClick={keepDevice} className="rounded-lg bg-[#273c38] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.save}</button>
-        <button type="button" onClick={() => adopt(EMPTY, null, question.account)} className="rounded-lg border border-[#c99a4a] bg-white px-3 py-1.5 text-xs font-semibold text-[#5f4316] hover:bg-[#fffaf0]">{t.startEmpty}</button>
+        <button type="button" onClick={keepDevice} className="rounded-lg bg-[#e21833] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.save}</button>
+        <button type="button" onClick={() => adopt(EMPTY, null, question.account)} className="rounded-lg border border-[#d4a300] bg-white px-3 py-1.5 text-xs font-semibold text-[#574400] hover:bg-[#fafafa]">{t.startEmpty}</button>
       </> : <>
-        <button type="button" onClick={() => adopt(question.server!, question.updatedAt, question.account)} className="rounded-lg bg-[#273c38] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.useAccount}</button>
-        <button type="button" onClick={keepDevice} className="rounded-lg border border-[#c99a4a] bg-white px-3 py-1.5 text-xs font-semibold text-[#5f4316] hover:bg-[#fffaf0]">{t.useDevice}</button>
+        <button type="button" onClick={() => adopt(question.server!, question.updatedAt, question.account)} className="rounded-lg bg-[#e21833] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.useAccount}</button>
+        <button type="button" onClick={keepDevice} className="rounded-lg border border-[#d4a300] bg-white px-3 py-1.5 text-xs font-semibold text-[#574400] hover:bg-[#fafafa]">{t.useDevice}</button>
       </>}
     </div>
   </div>;

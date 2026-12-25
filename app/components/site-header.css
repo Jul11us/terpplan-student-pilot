@@ -1,8 +1,8 @@
 .tp-header {
-  background: #fffefa;
-  border-bottom: 1px solid #e6e5df;
-  color: #233631;
-  font: 500 .9375rem/1.4 "Segoe UI", Arial, sans-serif;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e2e2;
+  color: #1f1f1f;
+  font: 500 .9375rem/1.4 var(--font-ui);
 }
 .tp-bar, .tp-brand, .tp-header nav, .tp-actions, .tp-language, .tp-trigger, .tp-page-actions {
   display: flex;
@@ -15,10 +15,10 @@
   gap: 1.25rem;
   flex-wrap: wrap;
 }
-.tp-wide { max-width: 82.5rem }
+.tp-wide { max-width: 76rem }
 .tp-brand {
   gap: .6rem;
-  color: #20342e;
+  color: #1f1f1f;
   font: bold 1.65rem/1 Georgia, serif;
   letter-spacing: -.05em;
 }
@@ -28,7 +28,7 @@
   border-radius: .68rem;
   width: 2.35rem;
   height: 2.35rem;
-  background: #b83331;
+  background: #c4122a;
   font: bold 1.7rem Georgia, serif;
   color: white;
 }
@@ -39,8 +39,8 @@
   border-radius: .6rem;
   white-space: nowrap;
 }
-.tp-header nav :is(a, button):hover, .tp-language:hover, .tp-trigger[aria-expanded=true] { background: #f3f1ec }
-.tp-header nav a[aria-current] { color: #972e29; background: #faece7; font-weight: 600 }
+.tp-header nav :is(a, button):hover, .tp-language:hover, .tp-trigger[aria-expanded=true] { background: #eeeeee }
+.tp-header nav a[aria-current] { color: #a50f22; background: #fdeef0; font-weight: 600 }
 .tp-trigger, .tp-language { gap: .4rem }
 .tp-trigger[aria-expanded=true] svg:first-of-type { transform: rotate(180deg) }
 .tp-trigger svg:last-of-type, .tp-mobile-only { display: none }
@@ -51,7 +51,7 @@
   right: 0;
   z-index: 60;
   background: white;
-  border: 1px solid #e6e5df;
+  border: 1px solid #e2e2e2;
   box-shadow: 0 12px 32px #26363520;
   border-radius: 1rem;
   padding: .5rem;
@@ -60,11 +60,11 @@
   max-height: min(32rem, 75dvh);
   overflow: auto;
 }
-#tp-tools button { text-align: left; color: #a53730 }
+#tp-tools button { text-align: left; color: #c4122a }
 .tp-actions { gap: .6rem; margin-left: auto }
 .tp-actions > button { font-size: .875rem; min-height: 2.45rem }
-.tp-actions > button:first-child { border-color: #dadcd5; gap: .5rem; background: white }
-.tp-actions > button:first-child:hover { border-color: #83948d }
+.tp-actions > button:first-child { border-color: #d4d4d4; gap: .5rem; background: white }
+.tp-actions > button:first-child:hover { border-color: #8c8c8c }
 .tp-actions > button:first-child svg { width: 1rem; height: 1rem }
 .tp-actions kbd { padding: 0 .35rem; font-size: .75rem }
 .tp-language { padding-inline: .4rem }

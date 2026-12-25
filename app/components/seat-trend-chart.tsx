@@ -34,13 +34,13 @@ const texts = {
   },
 };
 
-const ACCENT = "#536d64";
-const GRID = "#e7e4dc";
+const ACCENT = "#8c8c8c";
+const GRID = "#e2e2e2";
 const DAY = 1000 * 60 * 60 * 24;
 
 // Demand from calm green to amber to red, in the site's palette.
 function demandColor(index: number) {
-  return index >= 80 ? "#8c352c" : index >= 60 ? "#a34a39" : index >= 40 ? "#745424" : "#315c43";
+  return index >= 80 ? "#a50f22" : index >= 60 ? "#c4122a" : index >= 40 ? "#665000" : "#315c43";
 }
 
 export function SeatTrendChart({ trend, lang }: SeatTrendChartProps) {
@@ -61,13 +61,13 @@ export function SeatTrendChart({ trend, lang }: SeatTrendChartProps) {
   const gradientId = `gradient-${trend.sectionId}`;
 
   return (
-    <div className="my-3 rounded-xl border border-[#e3e0d8] bg-white p-4">
+    <div className="my-3 rounded-xl border border-[#e2e2e2] bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h4 className="text-sm font-semibold text-[#24312d]">{t.openSeats}</h4>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#5d6561]">
-          <span>{t.velocity}: <strong className="font-semibold text-[#24312d]">{velocity > 0 ? `+${velocity.toFixed(1)}` : velocity.toFixed(1)}</strong> {t.seatsPerDay}</span>
-          {daysToFull !== null && <span>{t.daysToFull}: <strong className="font-semibold text-[#24312d]">{daysToFull}</strong> {t.daysUnit}</span>}
-          {daysToFull === null && currentOpen === 0 && <span className="font-semibold text-[#8c352c]">{t.alreadyFull}</span>}
+        <h4 className="text-sm font-semibold text-[#1f1f1f]">{t.openSeats}</h4>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#595959]">
+          <span>{t.velocity}: <strong className="font-semibold text-[#1f1f1f]">{velocity > 0 ? `+${velocity.toFixed(1)}` : velocity.toFixed(1)}</strong> {t.seatsPerDay}</span>
+          {daysToFull !== null && <span>{t.daysToFull}: <strong className="font-semibold text-[#1f1f1f]">{daysToFull}</strong> {t.daysUnit}</span>}
+          {daysToFull === null && currentOpen === 0 && <span className="font-semibold text-[#a50f22]">{t.alreadyFull}</span>}
           <span>{t.demand}: <strong className="font-semibold" style={{ color: demandColor(demandIndex) }}>{demandIndex}</strong></span>
         </div>
       </div>
@@ -91,13 +91,13 @@ export function SeatTrendChart({ trend, lang }: SeatTrendChartProps) {
         ))}
       </svg>
 
-      <div className="mt-2 flex justify-between gap-2 text-[11px] text-[#646c68]">
+      <div className="mt-2 flex justify-between gap-2 text-xs text-[#595959]">
         <span>{Math.floor((now - firstTime) / DAY)} {t.days}</span>
         <span>{t.openSeats}: {currentOpen}</span>
         <span>0 {t.days}</span>
       </div>
 
-      <p className="mt-3 text-[11px] leading-4 text-[#646c68]">{t.lastObserved}{snapshots[snapshots.length - 1].checkedAt.replace("T", " ").replace(".000Z", " UTC")}. {t.note}</p>
+      <p className="mt-3 text-xs leading-4 text-[#595959]">{t.lastObserved}{snapshots[snapshots.length - 1].checkedAt.replace("T", " ").replace(".000Z", " UTC")}. {t.note}</p>
     </div>
   );
 }

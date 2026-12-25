@@ -124,7 +124,7 @@ const copy = {
     fit: "Preferred-window fit", warning: "Some meeting times are missing, so those sections cannot be fully checked.",
     loadError: "Schedule options could not be generated. Please try again.", invalidWindow: "Enter both ends of the preferred window, with the start before the end.", back: "← Back to course search",
     weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    teacherPick: "Instructor", teacherAny: "Any", teacherSections: (n: number) => `${n} ${n === 1 ? "section" : "sections"}`, teacherAllFull: "all full", teacherSomeFull: "{n} full", teacherGone: "no sections this term",
+    teacherPick: "Instructor", teacherAny: "Any", teacherChoose: (n: number) => `Choose from ${n}`, teacherSections: (n: number) => `${n} ${n === 1 ? "section" : "sections"}`, teacherAllFull: "all full", teacherSomeFull: "{n} full", teacherGone: "no sections this term",
     teacherFullNote: "Every section taught by {names} is full right now, so these schedules use a full section and you would be on its waitlist.",
     pinned: "Required section", excludedSections: "Excluded sections", changeSections: "Change in course search",
     seatReadAt: "Seat data read", seatReadHint: "“Seat data read” is when TerpPlan read the source, not when UMD updated it.",
@@ -206,7 +206,7 @@ const copy = {
     fit: "符合时间偏好的比例", warning: "部分班次时间缺失，无法完整验证这些课程是否冲突。",
     loadError: "暂时无法生成排课方案，请重试。", invalidWindow: "请填写完整的偏好时间段，并确保开始时间早于结束时间。", back: "← 返回找课",
     weekdays: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
-    teacherPick: "任课老师", teacherAny: "不限", teacherSections: (n: number) => `${n} 个班`, teacherAllFull: "全满", teacherSomeFull: "{n} 个满", teacherGone: "这学期没有班",
+    teacherPick: "任课老师", teacherAny: "不限", teacherChoose: (n: number) => `从 ${n} 位里选`, teacherSections: (n: number) => `${n} 个班`, teacherAllFull: "全满", teacherSomeFull: "{n} 个满", teacherGone: "这学期没有班",
     teacherFullNote: "{names} 的班现在都满了，所以排出来的方案用的是满班，需要候补。",
     pinned: "指定班次", excludedSections: "已排除班次", changeSections: "返回找课修改班次",
     seatReadAt: "余位数据读取于", seatReadHint: "“余位数据读取于”是 TerpPlan 读取数据的时间，不代表 UMD 更新数据的时间。",
@@ -363,11 +363,11 @@ function ScoreBreakdown({ option, language }: { option: ScheduleOption; language
   const t = copy[language];
   const parts = (option.scoreParts ?? []).filter((part) => part.key === "base" || part.key === "rating" || Math.abs(part.points) >= 0.005);
   const signed = (value: number) => (value < 0 ? "−" : "+") + Math.abs(value).toFixed(2);
-  return <div className="mt-3 rounded-lg border border-[#dfe5e1] bg-white/80 p-3 text-[11px] leading-5 text-[#48534f]">
-    <p className="font-semibold text-[#273c38]">{t.scoreHow}</p>
+  return <div className="mt-3 rounded-lg border border-[#e2e2e2] bg-white/80 p-3 text-xs leading-5 text-[#595959]">
+    <p className="font-semibold text-[#404040]">{t.scoreHow}</p>
     <ul className="mt-1">{parts.map((part) => <li key={part.key} className="flex justify-between gap-3"><span>{fill(t.scorePart[part.key], { count: part.count ?? 0, time: part.at ?? "" })}</span><span className="tabular-nums">{signed(part.points)}</span></li>)}</ul>
-    <p className="mt-1 flex justify-between gap-3 border-t border-[#e6e4de] pt-1 font-semibold text-[#273c38]"><span>{t.scoreTotal}</span><span className="tabular-nums">{formatScore(option.score)}</span></p>
-    <p className="mt-1 text-[#646c68]">{t.scoreNote}</p>
+    <p className="mt-1 flex justify-between gap-3 border-t border-[#e2e2e2] pt-1 font-semibold text-[#404040]"><span>{t.scoreTotal}</span><span className="tabular-nums">{formatScore(option.score)}</span></p>
+    <p className="mt-1 text-[#595959]">{t.scoreNote}</p>
   </div>;
 }
 
@@ -378,7 +378,7 @@ function RoomLink({ building, room, language, className = "" }: { building?: str
   const label = roomLabel(building, room, language);
   const place = /online|tba|tbd/i.test(label) ? null : buildingFor(building);
   if (!place) return <span className={className}>{label}</span>;
-  return <a href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" title={`${place.name} · ${copy[language].openMap}`} className={`pointer-events-auto relative z-10 underline decoration-dotted underline-offset-2 hover:text-[#a34a39] ${className}`}>{label}</a>;
+  return <a href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" title={`${place.name} · ${copy[language].openMap}`} className={`pointer-events-auto relative z-10 underline decoration-dotted underline-offset-2 hover:text-[#c4122a] ${className}`}>{label}</a>;
 }
 
 export function WeeklyCalendar({ sections: courseSections, language, busyBlocks = [], onSelectSection, courseOrder }: { courseOrder?: string[]; sections: ScheduledSection[]; language: Language; busyBlocks?: BusyBlock[]; onSelectSection?: (section: ScheduledSection) => void }) {
@@ -402,10 +402,10 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
   const walks = tightWalks(courseSections);
   for (const section of sections) if (!section.meetings?.length) unknown.add(section.section_id);
   const tones = coursePalette(courseOrder ?? courseSections.map(section => section.course_id));
-  const colors = new Map(sections.map(section => [section.course_id, tones.get(section.course_id)?.[0] ?? "#e8ebe8"]));
-  const accent = (course: string) => tones.get(course)?.[1] ?? "#76807d";
+  const colors = new Map(sections.map(section => [section.course_id, tones.get(section.course_id)?.[0] ?? "#eeeeee"]));
+  const accent = (course: string) => tones.get(course)?.[1] ?? "#8c8c8c";
   const [mobileDay, setMobileDay] = useState("");
-  const columnClass = "relative border-l border-[#e6e4de] bg-[linear-gradient(to_bottom,transparent_74px,#e7e4dc_75px)] bg-[length:100%_75px]";
+  const columnClass = "relative border-l border-[#e2e2e2] bg-[linear-gradient(to_bottom,transparent_74px,#e7e4dc_75px)] bg-[length:100%_75px]";
   // Phones show the week as a list by day; the 900px grid would need sideways scrolling there.
   const byDay = DAYS.map((day, dayIndex) => ({
     day,
@@ -418,30 +418,30 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
     })).sort((a, b) => a.start - b.start),
   })).filter((entry) => entry.items.length);
   const dayFilter = byDay.some(entry => entry.day === mobileDay) ? mobileDay : "";
-  return <div className="weekly-calendar overflow-x-auto rounded-xl border border-[#e0ddd5] bg-white">
+  return <div className="weekly-calendar overflow-x-auto rounded-xl border border-[#e2e2e2] bg-white">
     {byDay.length > 1 && <div className="day-selector hidden" role="group" aria-label={language === "zh" ? "按天查看" : "Filter by day"}>
       <button type="button" aria-pressed={!dayFilter} onClick={() => setMobileDay("")}>{language === "zh" ? "全部" : "All"}</button>
       {byDay.map(entry => <button key={entry.day} type="button" aria-pressed={entry.day === dayFilter} onClick={() => setMobileDay(entry.day)}>{entry.label}</button>)}
     </div>}
-    <div className="divide-y divide-[#ece9e2] sm:hidden">{byDay.filter(entry => !dayFilter || entry.day === dayFilter).map((entry) => <div key={entry.day} className="px-4 py-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#59635f]">{entry.label}</p>
-      <div className="mt-2 space-y-2">{entry.items.map((item) => <div key={item.key} className="relative flex w-full gap-3 rounded-lg border border-[#ece9e2] p-2.5 text-left">
+    <div className="divide-y divide-[#eeeeee] sm:hidden">{byDay.filter(entry => !dayFilter || entry.day === dayFilter).map((entry) => <div key={entry.day} className="px-4 py-3">
+      <p className="text-xs font-semibold tracking-wide text-[#595959]">{entry.label}</p>
+      <div className="mt-2 space-y-2">{entry.items.map((item) => <div key={item.key} className="relative flex w-full gap-3 rounded-lg border border-[#eeeeee] p-2.5 text-left">
         {/* The whole card opens the section swap; the building is a separate link on top of it. */}
-        <button type="button" disabled={!onSelectSection || personalIds.has(item.section.section_id)} onClick={() => onSelectSection?.(item.section)} aria-label={`${item.section.section_id} · ${displayClock(item.start)}–${displayClock(item.end)}`} className="absolute inset-0 rounded-lg enabled:hover:bg-[#f4f8f5]" />
+        <button type="button" disabled={!onSelectSection || personalIds.has(item.section.section_id)} onClick={() => onSelectSection?.(item.section)} aria-label={`${item.section.section_id} · ${displayClock(item.start)}–${displayClock(item.end)}`} className="absolute inset-0 rounded-lg enabled:hover:bg-[#f5f5f5]" />
         <span aria-hidden="true" className="pointer-events-none relative w-1 shrink-0 rounded-full" style={{ backgroundColor: accent(item.section.course_id) }} />
         <span className="pointer-events-none relative min-w-0 text-sm leading-5">
-          <strong className="block text-[#24312d]">{displayClock(item.start)}–{displayClock(item.end)}</strong>
-          <span className="block text-[#48534f]">{personalIds.has(item.section.section_id) ? item.section.course_title : item.section.section_id}{!personalIds.has(item.section.section_id) && item.type ? ` · ${item.type}` : ""}</span>
-          {!personalIds.has(item.section.section_id) && <RoomLink building={item.meeting.building} room={item.meeting.room} language={language} className="block w-fit text-[#646c68]" />}
+          <strong className="block text-[#1f1f1f]">{displayClock(item.start)}–{displayClock(item.end)}</strong>
+          <span className="block text-[#595959]">{personalIds.has(item.section.section_id) ? item.section.course_title : item.section.section_id}{!personalIds.has(item.section.section_id) && item.type ? ` · ${item.type}` : ""}</span>
+          {!personalIds.has(item.section.section_id) && <RoomLink building={item.meeting.building} room={item.meeting.room} language={language} className="block w-fit text-[#595959]" />}
         </span>
       </div>)}</div>
     </div>)}</div>
     <div className="hidden sm:grid" style={{ gridTemplateColumns: `58px repeat(${gridDays.length}, minmax(0, 1fr))`, minWidth: 58 + gridDays.length * 120 }}>
-      <div className="sticky top-0 z-10 bg-white p-3 text-center text-[11px] text-[#646c68]">ET</div>
-      {gridDays.map((day) => <div key={day} className="sticky top-0 z-10 border-l border-[#e6e4de] bg-white p-3 text-center text-xs font-semibold text-[#59635f]">{t.weekdays[DAYS.indexOf(day)]}</div>)}
+      <div className="sticky top-0 z-10 bg-white p-3 text-center text-xs text-[#595959]">ET</div>
+      {gridDays.map((day) => <div key={day} className="sticky top-0 z-10 border-l border-[#e2e2e2] bg-white p-3 text-center text-xs font-semibold text-[#595959]">{t.weekdays[DAYS.indexOf(day)]}</div>)}
       <div className="relative" style={{ height }}>
         {/* Labels sit centred on their hour line, except the first and last, which would be half hidden under the day header or past the bottom edge. */}
-        {Array.from({ length: (lastMinute - firstMinute) / 60 + 1 }, (_, index) => <span key={index} className={`absolute right-2 text-[10px] text-[#646c68] ${index === 0 ? "translate-y-0.5" : index === (lastMinute - firstMinute) / 60 ? "-translate-y-full" : "-translate-y-1/2"}`} style={{ top: index * 60 * pixelsPerMinute }}>{hourLabel(firstMinute + index * 60)}</span>)}
+        {Array.from({ length: (lastMinute - firstMinute) / 60 + 1 }, (_, index) => <span key={index} className={`absolute right-2 text-xs text-[#595959] ${index === 0 ? "translate-y-0.5" : index === (lastMinute - firstMinute) / 60 ? "-translate-y-full" : "-translate-y-1/2"}`} style={{ top: index * 60 * pixelsPerMinute }}>{hourLabel(firstMinute + index * 60)}</span>)}
       </div>
       {gridDays.map((day) => <div key={day} className={columnClass} style={{ height }}>
         {sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting, index) => {
@@ -463,25 +463,25 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
           const room = roomLabel(meeting.building, meeting.room, language);
           const personal = personalIds.has(section.section_id);
           const title = (personal ? section.course_title : section.section_id) + " · " + displayClock(start) + "–" + displayClock(end) + (personal ? "" : " · " + room);
-          return [<div key={section.section_id + "-" + day + "-" + index} className="class-block absolute inset-x-1 flex flex-col justify-center-safe overflow-hidden rounded-md border border-white/80 text-center text-[10px] leading-tight text-[#24312d] shadow-sm" style={{ top: (clippedStart - firstMinute) * pixelsPerMinute, height: Math.max(30, (clippedEnd - clippedStart) * pixelsPerMinute), backgroundColor: colors.get(section.course_id), borderLeftColor: accent(section.course_id) }}>
+          return [<div key={section.section_id + "-" + day + "-" + index} className="class-block absolute inset-x-1 flex flex-col justify-center-safe overflow-hidden rounded-md border border-white/80 text-center text-xs leading-tight text-[#1f1f1f] shadow-sm" style={{ top: (clippedStart - firstMinute) * pixelsPerMinute, height: Math.max(30, (clippedEnd - clippedStart) * pixelsPerMinute), backgroundColor: colors.get(section.course_id), borderLeftColor: accent(section.course_id) }}>
             {/* The block opens the section swap; the building is a separate link on top of it. */}
-            <button type="button" disabled={!onSelectSection || personal} onClick={() => onSelectSection?.(section)} title={title} aria-label={title} className="absolute inset-0 rounded-md enabled:hover:ring-2 enabled:hover:ring-inset enabled:hover:ring-[#536d64]" />
+            <button type="button" disabled={!onSelectSection || personal} onClick={() => onSelectSection?.(section)} title={title} aria-label={title} className="absolute inset-0 rounded-md enabled:hover:ring-2 enabled:hover:ring-inset enabled:hover:ring-[#8c8c8c]" />
             <div className="pointer-events-none relative px-1.5 py-1"><strong className="block truncate">{personal ? section.course_title : `${section.course_id} · ${sectionNumber}`}</strong>{/* Every block reads the same three lines: course, time, room · type. Enlarged text that does not fit
                 loses the last line first (the room is also in the tooltip and the list below). */}<span className="block truncate">{displayClock(start)}–{displayClock(end)}</span>{!personal && <span className="block truncate"><RoomLink building={meeting.building} room={meeting.room} language={language} />{shortType ? " · " + shortType : ""}</span>}</div>
           </div>];
         }))}
       </div>)}
     </div>
-    <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-[#e6e4de] px-4 py-3 text-[11px] text-[#59635f]">
+    <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#595959]">
       {[...colors].filter(([courseId]) => !personalIds.has(courseId)).map(([courseId]) => <span key={courseId} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: accent(courseId) }} />{courseId}</span>)}
-      {busyBlocks.length > 0 && <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#dce2df]" />{language === "zh" ? "个人日程" : "Personal commitments"}</span>}
+      {busyBlocks.length > 0 && <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#e2e2e2]" />{language === "zh" ? "个人日程" : "Personal commitments"}</span>}
     </div>
-    {unknown.size > 0 ? <p className="border-t border-[#e6e4de] bg-[#fff8e8] px-4 py-3 text-xs text-[#745424]">{t.warning} {t.unknown}: {[...unknown].join(", ")}</p> : <p className="border-t border-[#e6e4de] px-4 py-3 text-xs text-[#646c68]">{t.noUnknown}</p>}
-    {online.size > 0 && <p className="border-t border-[#e6e4de] px-4 py-3 text-xs text-[#536d64]">{t.onlineAsync} {[...online].join(", ")}</p>}
-    {walks.length > 0 && <div className="border-t border-[#e6e4de] bg-[#fff8e8] px-4 py-3 text-xs text-[#745424]">
+    {unknown.size > 0 ? <p className="border-t border-[#e2e2e2] bg-[#fff8d9] px-4 py-3 text-xs text-[#665000]">{t.warning} {t.unknown}: {[...unknown].join(", ")}</p> : <p className="border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#595959]">{t.noUnknown}</p>}
+    {online.size > 0 && <p className="border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#8c8c8c]">{t.onlineAsync} {[...online].join(", ")}</p>}
+    {walks.length > 0 && <div className="border-t border-[#e2e2e2] bg-[#fff8d9] px-4 py-3 text-xs text-[#665000]">
       <p className="font-semibold">{t.walkTitle}</p>
       <ul className="mt-1 list-disc space-y-1 pl-4">{walks.map((walk) => <li key={walk.day + walk.from.sectionId + walk.to.sectionId}>{fill(t.walkLine, { day: t.weekdays[DAYS.indexOf(walk.day as (typeof DAYS)[number])] ?? walk.day, from: walk.from.sectionId, fromBuilding: walk.from.building, end: displayClock(walk.from.end), to: walk.to.sectionId, toBuilding: walk.to.building, start: displayClock(walk.to.start), gap: walk.gapMinutes, walk: walk.walkMinutes })}</li>)}</ul>
-      <p className="mt-2 text-[11px] text-[#8a6a35]">{t.walkNote}</p>
+      <p className="mt-2 text-xs text-[#d4a300]">{t.walkNote}</p>
     </div>}
   </div>;
 }
@@ -525,21 +525,21 @@ export function CalendarExport({ sections, term, termName, language, incomplete,
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const button = <button onClick={download} disabled={!calendar} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c] disabled:opacity-50">{t.exportCalendar}</button>;
+  const button = <button onClick={download} disabled={!calendar} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b] disabled:opacity-50">{t.exportCalendar}</button>;
   // In a row of buttons, the notes go to their own line after the buttons.
   if (compact) return <>
     {button}
-    {!calendar && <p className="order-last basis-full text-[11px] leading-5 text-[#646c68]">{t.exportUnavailable}</p>}
-    {skipped.length > 0 && <p className="order-last basis-full text-[11px] text-[#745424]">{t.exportSkipped} {skipped.join(", ")}</p>}
+    {!calendar && <p className="order-last basis-full text-xs leading-5 text-[#595959]">{t.exportUnavailable}</p>}
+    {skipped.length > 0 && <p className="order-last basis-full text-xs text-[#665000]">{t.exportSkipped} {skipped.join(", ")}</p>}
   </>;
-  return <div className="mb-3 rounded-xl border border-[#e3e0d8] bg-white p-3 sm:p-4">
+  return <div className="mb-3 rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
     <div className="flex flex-wrap items-center gap-3">
       {button}
-      <p className="w-full text-[11px] leading-5 text-[#646c68] sm:w-auto sm:min-w-0 sm:flex-1">{calendar ? t.exportHelp : t.exportUnavailable}</p>
+      <p className="w-full text-xs leading-5 text-[#595959] sm:w-auto sm:min-w-0 sm:flex-1">{calendar ? t.exportHelp : t.exportUnavailable}</p>
     </div>
-    {calendar && <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.exportNote}</p>}
-    {skipped.length > 0 && <p className="mt-2 text-[11px] text-[#745424]">{t.exportSkipped} {skipped.join(", ")}</p>}
-    {children && <div className="mt-3 border-t border-[#eeeae3] pt-3">{children}</div>}
+    {calendar && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.exportNote}</p>}
+    {skipped.length > 0 && <p className="mt-2 text-xs text-[#665000]">{t.exportSkipped} {skipped.join(", ")}</p>}
+    {children && <div className="mt-3 border-t border-[#eeeeee] pt-3">{children}</div>}
   </div>;
 }
 
@@ -831,80 +831,83 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   };
   return <section className="schedule-panel tool-panel">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{language === "zh" ? "排课方案" : "Schedule"}</p><h2 className="mt-2 font-serif text-3xl">{t.courses}</h2></div>
-      <button onClick={onBack} className="rounded-lg border border-[#d9d6ce] px-3 py-2 text-sm font-medium hover:bg-white">{t.back}</button>
+      <div><p className="text-xs font-semibold  text-[#c4122a]">{language === "zh" ? "排课方案" : "Schedule"}</p><h2 className="mt-2 font-serif text-3xl">{t.courses}</h2></div>
+      <button onClick={onBack} className="rounded-lg border border-[#d4d4d4] px-3 py-2 text-sm font-medium hover:bg-white">{t.back}</button>
     </div>
     {courses.length > 0 && <nav className="tool-jumps" aria-label={language === "zh" ? "排课快捷入口" : "Schedule shortcuts"}>
       <a href="#schedule-options">{t.preferences}</a>
       <a href="#schedule-results">{language === "zh" ? "查看排课结果" : "View schedules"}</a>
     </nav>}
     {planSwitch && <div className="mt-4">{planSwitch}</div>}
-    <PlanComparison term={term} language={language} activeSlot={choiceKey.endsWith(":B") ? "B" : "A"} currentCourses={courses} otherCourses={otherPlanCourses} preferences={preferences} choices={savedChoices} />
-    {!courses.length ? <p id="schedule-results" data-ready="true" className="mt-6 scroll-mt-6 rounded-xl bg-[#f2f0eb] p-5 text-sm text-[#646c68]">{t.addCourse}</p> : <>
+    {otherPlanCourses.length > 0 && <PlanComparison term={term} language={language} activeSlot={choiceKey.endsWith(":B") ? "B" : "A"} currentCourses={courses} otherCourses={otherPlanCourses} preferences={preferences} choices={savedChoices} />}
+    {!courses.length ? <p id="schedule-results" data-ready="true" className="mt-6 scroll-mt-6 rounded-xl bg-[#eeeeee] p-5 text-sm text-[#595959]">{t.addCourse}</p> : <>
       {creditMeter && <CreditMeter meter={creditMeter} language={language} />}
-      {creditsLabel && <p className={`${creditMeter ? "mt-2" : "mt-6"} text-xs font-medium text-[#48534f]`}>{creditsLabel}</p>}
-      {creditWarning && <p role="status" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs leading-5 text-[#745424]">⚠ {creditWarning}</p>}
+      {creditsLabel && <p className={`${creditMeter ? "mt-2" : "mt-6"} text-xs font-medium text-[#595959]`}>{creditsLabel}</p>}
+      {creditWarning && <p role="status" className="mt-2 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs leading-5 text-[#665000]">⚠ {creditWarning}</p>}
       {takenEditor && <div className="mt-2">{takenEditor}</div>}
-      <div className={`${creditsLabel ? "mt-2" : "mt-6"} space-y-2`}>{courses.map((course) => <article key={course.courseId} className="flex items-center justify-between gap-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3"><div className="min-w-0"><p className="font-semibold">{course.courseId}</p><p className="mt-0.5 text-xs text-[#646c68]">{course.courseTitle}</p><SeasonNote season={courseSeasons[course.courseId]} term={term} language={language} /><FillRiskNote risk={courseRisks[course.courseId]} language={language} />{prereqNeeds[course.courseId]?.length ? <p className="mt-1 text-xs font-medium text-[#745424]">⚠ {t.prereqNeeds.replace("{needs}", prereqNeeds[course.courseId].join("; "))}</p> : null}{(() => {
+      <div className={`${creditsLabel ? "mt-2" : "mt-6"} grid items-start gap-2 md:grid-cols-2`}>{courses.map((course) => <article key={course.courseId} className="flex items-start justify-between gap-4 rounded-xl border border-[#e2e2e2] bg-white px-4 py-3"><div className="min-w-0"><p className="font-semibold">{course.courseId}</p><p className="mt-0.5 text-xs text-[#595959]">{course.courseTitle}</p><SeasonNote season={courseSeasons[course.courseId]} term={term} language={language} /><FillRiskNote risk={courseRisks[course.courseId]} language={language} />{prereqNeeds[course.courseId]?.length ? <p className="mt-1 text-xs font-medium text-[#665000]">⚠ {t.prereqNeeds.replace("{needs}", prereqNeeds[course.courseId].join("; "))}</p> : null}{(() => {
         const kept = course.instructors ?? [];
         const listed = teachers.term === term ? teachers.byCourse[course.courseId] : undefined;
         // Before the first run has answered, with a section pinned (which already decides the instructor), or
         // with one instructor and no choice made, there is nothing to pick: the kept names are just listed.
-        if (!listed || course.pinnedSectionId || (listed.length < 2 && !kept.length)) return kept.length ? <p className="mt-1 text-xs text-[#536d64]">{t.onlyInstructors}: {kept.join(", ")}</p> : null;
+        if (!listed || course.pinnedSectionId || (listed.length < 2 && !kept.length)) return kept.length ? <p className="mt-1 text-xs text-[#8c8c8c]">{t.onlyInstructors}: {kept.join(", ")}</p> : null;
         // A kept instructor with no section this term still shows, so it can be taken off.
         const people = [...listed, ...kept.filter((name) => !listed.some((person) => sameTeacher(person.name, name))).map((name) => ({ name, sections: 0, full: 0, rating: null }))];
         const chosen = people.filter((person) => kept.some((name) => sameTeacher(name, person.name)));
         const allFull = chosen.length > 0 && chosen.some((person) => person.sections > 0) && chosen.every((person) => person.full >= person.sections);
-        const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-left text-xs ${on ? "border-[#273c38] bg-[#273c38] text-white" : "border-[#dedbd3] bg-white text-[#273c38] hover:border-[#536d64]"}`;
+        const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-left text-xs ${on ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#404040] hover:border-[#8c8c8c]"}`;
+        // Folded: popular courses list over forty instructors, which would push the schedules far down the page.
         return <div className="mt-2">
-          <p id={`teachers-${course.courseId}`} className="text-xs font-medium text-[#48534f]">{t.teacherPick}</p>
-          <div role="group" aria-labelledby={`teachers-${course.courseId}`} className="mt-1.5 flex flex-wrap gap-1.5">
+          <details className="teacher-pick">
+          <summary id={`teachers-${course.courseId}`}>{t.teacherPick}{language === "zh" ? "：" : ": "}<strong>{chosen.length ? chosen.map((person) => person.name).join(language === "zh" ? "、" : ", ") : t.teacherAny}</strong><span className="teacher-count">{t.teacherChoose(listed.length)}</span></summary>
+          <div role="group" aria-labelledby={`teachers-${course.courseId}`} className="mt-2 flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={!kept.length} onClick={() => onUpdateCourse(course.courseId, { instructors: undefined })} className={chip(!kept.length)}>{t.teacherAny}</button>
             {people.map((person) => {
               const on = chosen.includes(person);
               const facts = [person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.sections ? t.teacherSections(person.sections) : t.teacherGone, person.sections && person.full >= person.sections ? t.teacherAllFull : person.full ? t.teacherSomeFull.replace("{n}", String(person.full)) : null].filter(Boolean).join(" · ");
-              return <button key={person.name} type="button" aria-pressed={on} onClick={() => toggleTeacher(course, person.name)} className={chip(on)}><span className="font-semibold">{person.name}</span><span className={`ml-1.5 ${on ? "text-[#d5e2dc]" : "text-[#646c68]"}`}>{facts}</span></button>;
+              return <button key={person.name} type="button" aria-pressed={on} onClick={() => toggleTeacher(course, person.name)} className={chip(on)}><span className="font-semibold">{person.name}</span><span className={`ml-1.5 ${on ? "text-[#e2e2e2]" : "text-[#595959]"}`}>{facts}</span></button>;
             })}
           </div>
-          {allFull && <p role="status" className="mt-1.5 text-xs leading-5 text-[#745424]">{t.teacherFullNote.replace("{names}", chosen.map((person) => person.name).join(language === "zh" ? "、" : ", "))}</p>}
+          </details>
+          {allFull && <p role="status" className="mt-1.5 text-xs leading-5 text-[#665000]">{t.teacherFullNote.replace("{names}", chosen.map((person) => person.name).join(language === "zh" ? "、" : ", "))}</p>}
         </div>;
-      })()}{course.pinnedSectionId && <p className="mt-1 text-xs font-medium text-[#315c43]">{t.pinned}: {course.pinnedSectionId}</p>}{course.excludedSectionIds?.length ? <p className="mt-1 text-xs text-[#8f4538]">{t.excludedSections}: {course.excludedSectionIds.join(", ")}</p> : null}{(course.pinnedSectionId || course.excludedSectionIds?.length) && <button onClick={onBack} className="mt-1 text-xs font-medium text-[#536d64] underline underline-offset-2">{t.changeSections}</button>}</div><button onClick={() => onRemove(course.courseId)} className="shrink-0 whitespace-nowrap rounded-lg border border-[#dedbd3] px-3 py-2 text-xs font-medium text-[#5d6561] hover:bg-[#f6f4ef]">{t.remove}</button></article>)}</div>
-      <div className="mt-4 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3">
-        <label htmlFor="waitlist-course" className="block text-sm font-semibold text-[#48534f]">{t.waitlistCourse}</label>
-        <select id="waitlist-course" value={waitlistCourseId ?? ""} onChange={(event) => onWaitlistCourseChange(event.target.value)} aria-describedby={waitlistCourseId ? "waitlist-course-rule" : undefined} className="mt-2 w-full max-w-sm rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm">
+      })()}{course.pinnedSectionId && <p className="mt-1 text-xs font-medium text-[#315c43]">{t.pinned}: {course.pinnedSectionId}</p>}{course.excludedSectionIds?.length ? <p className="mt-1 text-xs text-[#c4122a]">{t.excludedSections}: {course.excludedSectionIds.join(", ")}</p> : null}{(course.pinnedSectionId || course.excludedSectionIds?.length) && <button onClick={onBack} className="mt-1 text-xs font-medium text-[#8c8c8c] underline underline-offset-2">{t.changeSections}</button>}</div><button onClick={() => onRemove(course.courseId)} className="shrink-0 whitespace-nowrap rounded-lg border border-[#d4d4d4] px-3 py-2 text-xs font-medium text-[#595959] hover:bg-[#f5f5f5]">{t.remove}</button></article>)}</div>
+      <details open={waitlistCourseId ? true : undefined} className="mt-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-3">
+        <summary className="text-sm font-semibold">{t.waitlistCourse}</summary>
+        <select id="waitlist-course" aria-label={t.waitlistCourse} value={waitlistCourseId ?? ""} onChange={(event) => onWaitlistCourseChange(event.target.value)} aria-describedby={waitlistCourseId ? "waitlist-course-rule" : undefined} className="mt-2 w-full max-w-sm rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm">
           <option value="">{t.waitlistDefault}</option>
           {courses.map((course) => <option key={course.courseId} value={course.courseId}>{course.courseId} · {course.courseTitle}</option>)}
         </select>
-        {waitlistCourseId && <p id="waitlist-course-rule" className="mt-2 text-xs leading-5 text-[#5d6561]">{t.waitlistRule.replace("{course}", waitlistCourseId)}</p>}
+        {waitlistCourseId && <p id="waitlist-course-rule" className="mt-2 text-xs leading-5 text-[#595959]">{t.waitlistRule.replace("{course}", waitlistCourseId)}</p>}
         {/* What the choice did to the options below, said here because often the options look the same. */}
-        <p role="status" className={`text-xs leading-5 ${waitlistOutcome ? "mt-1.5" : ""} ${waitlistOutcome === "shown" ? "font-medium text-[#745424]" : "text-[#5d6561]"}`}>{waitlistCourseId && waitlistOutcome ? t.waitlistOutcome[waitlistOutcome].replace("{course}", waitlistCourseId) : ""}</p>
-      </div>
-      <div id="schedule-options" className="mt-5 rounded-xl border border-[#e3e0d8] bg-white p-4 sm:p-5">
+        <p role="status" className={`text-xs leading-5 ${waitlistOutcome ? "mt-1.5" : ""} ${waitlistOutcome === "shown" ? "font-medium text-[#665000]" : "text-[#595959]"}`}>{waitlistCourseId && waitlistOutcome ? t.waitlistOutcome[waitlistOutcome].replace("{course}", waitlistCourseId) : ""}</p>
+      </details>
+      <div id="schedule-options" className="mt-3 rounded-xl border border-[#e2e2e2] bg-white p-4 sm:p-5">
         {/* The full form is long enough to push the schedules far down, so it folds; the quick settings stay out. */}
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => togglePrefs(!prefsOpen)} aria-expanded={prefsOpen} aria-controls="schedule-preferences-form" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-left"><span className="whitespace-nowrap font-semibold">{t.preferences}</span>{prefsSet ? <span className="whitespace-nowrap text-xs text-[#5d6561]">· {t.prefsSet.replace("{n}", String(prefsSet))}</span> : null}<span className="whitespace-nowrap rounded-md border border-[#d9d6ce] px-2 py-0.5 text-[11px] font-medium text-[#48534f]">{prefsOpen ? t.prefsHide : t.prefsShow} <span aria-hidden="true">{prefsOpen ? "▲" : "▼"}</span></span></button>
-          {formPrefsSet && <button type="button" onClick={clearPrefs} title={t.resetHint} className="shrink-0 rounded-lg border border-[#d9d6ce] px-3 py-1.5 text-xs font-semibold text-[#48534f] hover:bg-[#f7f5f0]">{t.resetPrefs}</button>}
+          <button type="button" onClick={() => togglePrefs(!prefsOpen)} aria-expanded={prefsOpen} aria-controls="schedule-preferences-form" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-left"><span className="whitespace-nowrap font-semibold">{t.preferences}</span>{prefsSet ? <span className="whitespace-nowrap text-xs text-[#595959]">· {t.prefsSet.replace("{n}", String(prefsSet))}</span> : null}<span className="whitespace-nowrap rounded-md border border-[#d4d4d4] px-2 py-0.5 text-xs font-medium text-[#595959]">{prefsOpen ? t.prefsHide : t.prefsShow} <span aria-hidden="true">{prefsOpen ? "▲" : "▼"}</span></span></button>
+          {formPrefsSet && <button type="button" onClick={clearPrefs} title={t.resetHint} className="shrink-0 rounded-lg border border-[#d4d4d4] px-3 py-1.5 text-xs font-semibold text-[#595959] hover:bg-[#f5f5f5]">{t.resetPrefs}</button>}
         </div>
-        {clearedPrefs && !formPrefsSet && <p role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-[#edf3ef] px-3 py-2 text-xs text-[#315c43]">{t.resetDone}<button type="button" onClick={() => { setFormPrefs(clearedPrefs); setClearedPrefs(null); }} className="font-semibold underline underline-offset-2">{t.undo}</button></p>}
+        {clearedPrefs && !formPrefsSet && <p role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-[#eeeeee] px-3 py-2 text-xs text-[#315c43]">{t.resetDone}<button type="button" onClick={() => { setFormPrefs(clearedPrefs); setClearedPrefs(null); }} className="font-semibold underline underline-offset-2">{t.undo}</button></p>}
         <div className="mt-4">
-          <p className="mb-2 text-xs font-medium text-[#5d6561]">{t.presetsTitle}</p>
-          <div className="flex flex-wrap gap-2">{PRESET_KEYS.map((key) => { const on = presetActive(key, presetFields); return <button key={key} type="button" aria-pressed={on} onClick={() => applyPreset(key)} title={t.presetHint[key]} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? "border-[#536d64] bg-[#edf3ef] text-[#273c38]" : "border-[#d9d6ce] bg-white text-[#48534f] hover:bg-[#f7f5f0]"}`}>{on ? "✓ " : ""}{t.preset[key]}</button>; })}</div>
-          <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.presetsNote}</p>
+          <p className="mb-2 text-xs font-medium text-[#595959]">{t.presetsTitle}</p>
+          <div className="flex flex-wrap gap-2">{PRESET_KEYS.map((key) => { const on = presetActive(key, presetFields); return <button key={key} type="button" aria-pressed={on} onClick={() => applyPreset(key)} title={t.presetHint[key]} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? "border-[#8c8c8c] bg-[#eeeeee] text-[#404040]" : "border-[#d4d4d4] bg-white text-[#595959] hover:bg-[#f5f5f5]"}`}>{on ? "✓ " : ""}{t.preset[key]}</button>; })}</div>
+          {prefsOpen && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.presetsNote}</p>}
         </div>
         <div id="schedule-preferences-form" hidden={!prefsOpen}>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.earliest}<input type="time" value={earliestStart} onChange={(event) => setEarliestStart(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm text-[#202728]" /></label>
-          <label className="grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.window} · {t.start}<input type="time" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm text-[#202728]" /></label>
-          <label className="grid gap-1.5 text-xs font-medium text-[#5d6561]">{t.window} · {t.end}<input type="time" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm text-[#202728]" /></label>
-          <label className="flex items-end gap-2 pb-2 text-xs text-[#5d6561]"><input type="checkbox" checked={strictTime} disabled={!windowStart || !windowEnd} onChange={(event) => setStrictTime(event.target.checked)} />{t.strict}</label>
+          <label className="grid gap-1.5 text-xs font-medium text-[#595959]">{t.earliest}<input type="time" value={earliestStart} onChange={(event) => setEarliestStart(event.target.value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#1f1f1f]" /></label>
+          <label className="grid gap-1.5 text-xs font-medium text-[#595959]">{t.window} · {t.start}<input type="time" value={windowStart} onChange={(event) => setWindowStart(event.target.value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#1f1f1f]" /></label>
+          <label className="grid gap-1.5 text-xs font-medium text-[#595959]">{t.window} · {t.end}<input type="time" value={windowEnd} onChange={(event) => setWindowEnd(event.target.value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#1f1f1f]" /></label>
+          <label className="flex items-end gap-2 pb-2 text-xs text-[#595959]"><input type="checkbox" checked={strictTime} disabled={!windowStart || !windowEnd} onChange={(event) => setStrictTime(event.target.checked)} />{t.strict}</label>
         </div>
         {/* A time no class meets at (a slip of the time picker, like 02:06) quietly filters everything, so it is pointed out. */}
         {([[t.earliest, earliestStart, setEarliestStart], [`${t.window} · ${t.start}`, windowStart, setWindowStart], [`${t.window} · ${t.end}`, windowEnd, setWindowEnd]] as const)
           .filter(([, value]) => value && (value < "06:00" || value > "23:00"))
-          .map(([field, value, clear]) => <p key={field} role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[#fff8e8] px-3 py-2 text-xs text-[#745424]">⚠ {fill(t.oddTime, { field, time: displayClock(minutes(value) ?? 0) })}<button type="button" onClick={() => clear("")} className="font-semibold underline underline-offset-2">{t.clearTime}</button></p>)}
+          .map(([field, value, clear]) => <p key={field} role="status" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs text-[#665000]">⚠ {fill(t.oddTime, { field, time: displayClock(minutes(value) ?? 0) })}<button type="button" onClick={() => clear("")} className="font-semibold underline underline-offset-2">{t.clearTime}</button></p>)}
         <div className="mt-4">
-          <label className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#5d6561]">{t.earlyLabel}
-            <select value={earlyBefore} onChange={(event) => setEarlyBefore(event.target.value)} className="rounded-lg border border-[#dedbd3] bg-white px-3 py-1.5 text-sm text-[#202728]">
+          <label className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#595959]">{t.earlyLabel}
+            <select value={earlyBefore} onChange={(event) => setEarlyBefore(event.target.value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-1.5 text-sm text-[#1f1f1f]">
               <option value="off">{t.earlyOff}</option>
               <option value="08:00">8:00am</option>
               <option value="08:30">8:30am</option>
@@ -914,28 +917,28 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
               <option value="11:00">11:00am</option>
             </select>
           </label>
-          <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.earlyHint}</p>
+          <p className="mt-1 text-xs leading-5 text-[#595959]">{t.earlyHint}</p>
         </div>
-        <div className="mt-4"><p className="mb-2 text-xs font-medium text-[#5d6561]">{t.excluded}</p><div className="flex flex-wrap gap-2">{DAYS.map((day, index) => <label key={day} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#e3e0d8] bg-[#fbfaf8] px-3 py-2 text-xs"><input type="checkbox" checked={excludedDays.includes(day)} onChange={(event) => setExcludedDays((current) => event.target.checked ? [...current, day] : current.filter((item) => item !== day))} />{t.weekdays[index]}</label>)}</div></div>
-        {!waitlistCourseId && <label className="mt-4 inline-flex items-center gap-2 text-xs text-[#5d6561]"><input type="checkbox" checked={openSeatsOnly} onChange={(event) => setOpenSeatsOnly(event.target.checked)} />{t.openOnly}</label>}
-        <label className="mt-2 flex items-start gap-2 text-xs text-[#5d6561]"><input type="checkbox" className="mt-0.5" checked={preferGpa} onChange={(event) => setPreferGpa(event.target.checked)} />{t.preferGpa}</label>
-        <label className="mt-2 flex items-start gap-2 text-xs text-[#5d6561]"><input type="checkbox" className="mt-0.5" checked={preferFewerDays} onChange={(event) => setPreferFewerDays(event.target.checked)} />{t.preferFewerDays}</label>
-        <label className="mt-2 flex items-start gap-2 text-xs text-[#5d6561]"><input type="checkbox" className="mt-0.5" checked={preferNearbyClasses} onChange={(event) => setPreferNearbyClasses(event.target.checked)} />{t.preferNearby}</label>
+        <div className="mt-4"><p className="mb-2 text-xs font-medium text-[#595959]">{t.excluded}</p><div className="flex flex-wrap gap-2">{DAYS.map((day, index) => <label key={day} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#e2e2e2] bg-[#fafafa] px-3 py-2 text-xs"><input type="checkbox" checked={excludedDays.includes(day)} onChange={(event) => setExcludedDays((current) => event.target.checked ? [...current, day] : current.filter((item) => item !== day))} />{t.weekdays[index]}</label>)}</div></div>
+        {!waitlistCourseId && <label className="mt-4 inline-flex items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={openSeatsOnly} onChange={(event) => setOpenSeatsOnly(event.target.checked)} />{t.openOnly}</label>}
+        <label className="mt-2 flex items-start gap-2 text-xs text-[#595959]"><input type="checkbox" className="mt-0.5" checked={preferGpa} onChange={(event) => setPreferGpa(event.target.checked)} />{t.preferGpa}</label>
+        <label className="mt-2 flex items-start gap-2 text-xs text-[#595959]"><input type="checkbox" className="mt-0.5" checked={preferFewerDays} onChange={(event) => setPreferFewerDays(event.target.checked)} />{t.preferFewerDays}</label>
+        <label className="mt-2 flex items-start gap-2 text-xs text-[#595959]"><input type="checkbox" className="mt-0.5" checked={preferNearbyClasses} onChange={(event) => setPreferNearbyClasses(event.target.checked)} />{t.preferNearby}</label>
         <fieldset className="mt-4">
-          <legend className="mb-2 text-xs font-medium text-[#5d6561]">{t.areasTitle}</legend>
-          <div className="flex flex-wrap gap-2">{CAMPUS_AREA_KEYS.map((area) => <label key={area} className="inline-flex cursor-pointer items-start gap-2 rounded-lg border border-[#e3e0d8] bg-[#fbfaf8] px-3 py-2 text-xs">
+          <legend className="mb-2 text-xs font-medium text-[#595959]">{t.areasTitle}</legend>
+          <div className="flex flex-wrap gap-2">{CAMPUS_AREA_KEYS.map((area) => <label key={area} className="inline-flex cursor-pointer items-start gap-2 rounded-lg border border-[#e2e2e2] bg-[#fafafa] px-3 py-2 text-xs">
             <input type="checkbox" className="mt-0.5" checked={campusAreas.includes(area)} onChange={(event) => setCampusAreas((current) => event.target.checked ? [...current, area] : current.filter((item) => item !== area))} />
-            <span>{t.area[area]}<span className="block text-[11px] text-[#646c68]">{t.areaExample[area]}</span></span>
+            <span>{t.area[area]}<span className="block text-xs text-[#595959]">{t.areaExample[area]}</span></span>
           </label>)}</div>
-          <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.areasNote}</p>
+          <p className="mt-2 text-xs leading-5 text-[#595959]">{t.areasNote}</p>
         </fieldset>
-        <label className="mt-2 flex items-center gap-2 text-xs text-[#5d6561]"><input type="checkbox" checked={includeFreshmanConnection} onChange={(event) => setIncludeFreshmanConnection(event.target.checked)} />{t.includeFc}</label>
-        <p className="mt-3 text-xs leading-5 text-[#646c68]">{t.windowHint}</p>
-        {courses.some((course) => course.pinnedSectionId) && <p className="mt-1 text-xs leading-5 text-[#646c68]">{t.pinnedNote}</p>}
+        <label className="mt-2 flex items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={includeFreshmanConnection} onChange={(event) => setIncludeFreshmanConnection(event.target.checked)} />{t.includeFc}</label>
+        <p className="mt-3 text-xs leading-5 text-[#595959]">{t.windowHint}</p>
+        {courses.some((course) => course.pinnedSectionId) && <p className="mt-1 text-xs leading-5 text-[#595959]">{t.pinnedNote}</p>}
         <PersonalSchedule blocks={busyBlocks} buffer={bufferMinutes} onBlocks={setBusyBlocks} onBuffer={setBufferMinutes} language={language} />
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-3"><p className="text-xs text-[#646c68]">{t.autoNote}</p><button onClick={event => {
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-3"><p className="text-xs text-[#595959]">{t.autoNote}</p><button onClick={event => {
         const trigger = event.currentTarget;
         void generate().then(() => requestAnimationFrame(() => {
           const results = document.getElementById("schedule-results");
@@ -944,25 +947,25 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             results?.scrollIntoView({ block: "start" });
           }
         }));
-      }} disabled={loading} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d302c] disabled:opacity-60">{loading ? t.generating : t.generate}</button></div>
+      }} disabled={loading} className="rounded-lg bg-[#e21833] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#b5122b] disabled:opacity-60">{loading ? t.generating : t.generate}</button></div>
     </>}
-    {undo && <div role="status" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3 text-sm text-[#273c38]">
+    {undo && <div role="status" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 text-sm text-[#404040]">
       <span className="min-w-0 flex-1">{language === "zh" ? `已应用：${undo.label}` : `Applied: ${undo.label}`}</span>
-      <button type="button" onClick={() => { undo.restore(); setUndo(null); }} className="rounded-lg border border-[#536d64] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#f4f8f5]">{language === "zh" ? "撤销" : "Undo"}</button>
-      <button type="button" onClick={() => setUndo(null)} aria-label={language === "zh" ? "关闭" : "Dismiss"} className="rounded-lg px-2 py-1 text-xs text-[#5d6561] hover:bg-white">✕</button>
+      <button type="button" onClick={() => { undo.restore(); setUndo(null); }} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#f5f5f5]">{language === "zh" ? "撤销" : "Undo"}</button>
+      <button type="button" onClick={() => setUndo(null)} aria-label={language === "zh" ? "关闭" : "Dismiss"} className="rounded-lg px-2 py-1 text-xs text-[#595959] hover:bg-white">✕</button>
     </div>}
     <div id={courses.length ? "schedule-results" : undefined} className="scroll-mt-6" data-ready={(upToDate || !windowValid) && !loading ? "true" : "false"} data-loading={loading ? "true" : "false"} aria-busy={loading}>
-    {loading && <p role="status" className="mt-5 text-sm text-[#5d6561]">{t.generating}</p>}
-    {error && <p role="alert" className="mt-4 rounded-xl border border-[#e7c6bf] bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]">{error}</p>}
-    {!windowValid && !error && <p role="alert" className="mt-4 rounded-xl border border-[#e7c6bf] bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]">{t.invalidWindow}</p>}
-    {warnings.length > 0 && <ul className="mt-5 space-y-2 rounded-xl border border-[#ead8b5] bg-[#fff8e8] p-4 text-sm text-[#745424]">{warnings.map((warning, index) => <li key={index}>{warningText(warning, language)}</li>)}</ul>}
-    {commitContext.savedIds.length > 0 && !canUseChosen && <div role="status" className="mt-4 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">
+    {loading && <p role="status" className="mt-5 text-sm text-[#595959]">{t.generating}</p>}
+    {error && <p role="alert" className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{error}</p>}
+    {!windowValid && !error && <p role="alert" className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{t.invalidWindow}</p>}
+    {warnings.length > 0 && <ul className="mt-5 space-y-2 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-sm text-[#665000]">{warnings.map((warning, index) => <li key={index}>{warningText(warning, language)}</li>)}</ul>}
+    {commitContext.savedIds.length > 0 && !canUseChosen && <div role="status" className="mt-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">
       <p>{ready ? t.pickedGone.replace("{ids}", [...commitContext.savedIds].sort().join(", ")) : error || !windowValid ? t.uncheckedPick : t.checkingPick}</p>
-      {replacementRequired && chosen && ready && <><p className="mt-2 text-xs leading-5">{t.confirmHint}</p><button type="button" onClick={() => commitOption(chosen)} className="mt-2 rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.confirmReplacement}</button></>}
+      {replacementRequired && chosen && ready && <><p className="mt-2 text-xs leading-5">{t.confirmHint}</p><button type="button" onClick={() => commitOption(chosen)} className="mt-2 rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.confirmReplacement}</button></>}
     </div>}
-    {confirmationError?.context === confirmationDomain && <p role="alert" className="mt-3 rounded-xl border border-[#e7c6bf] bg-[#fff0ec] px-4 py-3 text-xs leading-5 text-[#8c352c]">{confirmationError.message}{confirmationError.message === t.confirmationChanged && <> <button type="button" onClick={() => window.location.reload()} className="font-semibold underline underline-offset-2">{t.reloadPlan}</button></>}</p>}
+    {confirmationError?.context === confirmationDomain && <p role="alert" className="mt-3 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-xs leading-5 text-[#a50f22]">{confirmationError.message}{confirmationError.message === t.confirmationChanged && <> <button type="button" onClick={() => window.location.reload()} className="font-semibold underline underline-offset-2">{t.reloadPlan}</button></>}</p>}
     {generated.requestKey === requestKey && generated.choiceKey === choiceKey && <ScheduleRecovery diagnostics={generated.diagnostics ?? []} repairs={generated.repairs ?? []} blocks={busyBlocks} pinned={pinned} language={language} disabled={loading || !upToDate} onRepair={applyRepair} onBack={onBack} />}
-    {courses.length > 0 && options.length === 0 && !loading && !error && warnings.length > 0 && <p className="mt-4 text-sm text-[#5d6561]">{t.noOptions}</p>}
+    {courses.length > 0 && options.length === 0 && !loading && !error && warnings.length > 0 && <p className="mt-4 text-sm text-[#595959]">{t.noOptions}</p>}
     {options.length > 0 && <div className="mt-8">
       <div className="results-header" tabIndex={-1}>
         <h3>{t.options}</h3>
@@ -984,8 +987,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         <summary>{zh ? "排序与评分说明" : "How ranking works"}</summary>
         <p>{t.ranking} {optionSort !== "best" && t.sortedNote}</p>
       </details>
-      {prefsChanged && windowValid && <p role="status" className="mt-3 rounded-xl border border-[#d9e3dc] bg-[#f4f8f5] px-4 py-3 text-sm text-[#315c43]">{t.updating}</p>}
-      {prefsChanged && !windowValid && <p role="status" className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-sm text-[#745424]">{t.staleOptions}</p>}
+      {prefsChanged && windowValid && <p role="status" className="mt-3 rounded-xl border border-[#e2e2e2] bg-[#f5f5f5] px-4 py-3 text-sm text-[#315c43]">{t.updating}</p>}
+      {prefsChanged && !windowValid && <p role="status" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">{t.staleOptions}</p>}
       {comparing && options.length > 1 && chosen ?
         <OptionComparison options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
           language={language} preview={replacementRequired} ready={ready} onPick={option => {
@@ -1004,7 +1007,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
               aria-label={optionTitle(option)} aria-describedby={`option-score-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
               <span className="result-name">
                 <strong>{optionTitle(option)}</strong>
-                {active && <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none"><circle cx="8" cy="8" r="8" fill="#28644e" /><path d="M4 8l2.6 2.6L12 5" stroke="white" strokeWidth="1.7"/></svg>}
+                {active && <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none"><circle cx="8" cy="8" r="8" fill="#1f1f1f" /><path d="M4 8l2.6 2.6L12 5" stroke="white" strokeWidth="1.7"/></svg>}
                 <span className="result-score" id={`option-score-${options.indexOf(option)}`}>{t.score} <b>{formatScore(option.score)}</b></span>
               </span>
               <span className="result-metrics">
@@ -1022,11 +1025,11 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           })}
         </div>}
       {chosen && <div className="mt-6">
-        {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8e8] px-3 py-2 text-sm text-[#745424]">
+        {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm text-[#665000]">
           {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>
         </p>}
-        {replacementRequired && <p className="mb-3 rounded-lg bg-[#fff8e8] px-3 py-2 text-sm font-semibold text-[#745424]">{t.previewTitle}</p>}
-        {chosenMissing.length > 0 && <div role="alert" className="mb-4 rounded-xl border border-[#e7c6bf] bg-[#fff0ec] px-4 py-3 text-sm text-[#8c352c]"><p className="font-semibold">{t.incompleteTitle}</p><p className="mt-1 text-xs leading-5">{t.incompleteBody} <strong>{chosenMissing.join(", ")}</strong></p></div>}
+        {replacementRequired && <p className="mb-3 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm font-semibold text-[#665000]">{t.previewTitle}</p>}
+        {chosenMissing.length > 0 && <div role="alert" className="mb-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]"><p className="font-semibold">{t.incompleteTitle}</p><p className="mt-1 text-xs leading-5">{t.incompleteBody} <strong>{chosenMissing.join(", ")}</strong></p></div>}
         <div className="week-title">
           <h4>{optionTitle(chosen)} · {t.calendar}</h4>
           {optionKey(chosen) === pickedKey && <span className="picked-label">{t.pickedTag}</span>}
@@ -1051,15 +1054,15 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         </div>
         <p className="calendar-hint">{zh ? "点击课程可换班。个人日程不会出现在分享链接或日历导出中。" : "Select a class to see alternatives. Shared links and calendar exports exclude personal commitments."}</p>
         <WeeklyCalendar courseOrder={scheduleRequest.courseIds} sections={chosen.selectedSections} language={language} busyBlocks={busyBlocks} onSelectSection={(section) => { const control = document.getElementById(`section-swap-${section.section_id}`); control?.scrollIntoView({ block: "center", behavior: "smooth" }); control?.click(); }} />
-        <button type="button" onClick={() => openFeedback({ kind: "problem", context: reportDetails({ term: termName, sectionIds: chosen.selectedSections.map((section) => section.section_id) }) })} className="mt-2 inline-block text-xs font-medium text-[#a34a39] hover:underline">{t.reportSchedule}</button>
+        <button type="button" onClick={() => openFeedback({ kind: "problem", context: reportDetails({ term: termName, sectionIds: chosen.selectedSections.map((section) => section.section_id) }) })} className="mt-2 inline-block text-xs font-medium text-[#c4122a] hover:underline">{t.reportSchedule}</button>
         {/* Saving and sharing come after the timetable, once the student has looked the schedule over: one row of
             buttons, with what each does folded away under it. Notes that follow a click (the share link, My week
             saved) take their own line after the buttons. */}
         {canUseChosen && (() => {
           const weekKey = requestKey + "|" + chosen.selectedSections.map((section) => section.section_id).join(",");
-          const button = "rounded-lg border border-[#536d64] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]";
+          const button = "rounded-lg border border-[#8c8c8c] px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]";
           const colon = language === "zh" ? "：" : ": ";
-          return <div id="schedule-save" className="mb-3 mt-5 rounded-xl border border-[#e3e0d8] bg-white p-3 sm:p-4">
+          return <div id="schedule-save" className="mb-3 mt-5 rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
             <h4 className="font-semibold">{t.saveTitle}</h4>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <CalendarExport compact key={chosen.selectedSections.map((section) => section.section_id).join("|")} sections={chosen.selectedSections} term={term} termName={termName} language={language} incomplete={chosenMissing.length > 0} />
@@ -1069,18 +1072,18 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
               <button type="button" onClick={() => { if (writeMyWeek(weekFromSections(chosen.selectedSections, term, termName))) { setWeekSavedFor(weekKey); countUse("week"); } }} className={button}>{weekSavedFor === weekKey ? "✓ " : ""}{t.useWeek}</button>
               {/* The registration checklist below keeps this schedule saved for /register. */}
               <a href="/register" target="_blank" rel="noreferrer" className={button}>{t.registerView}</a>
-              {shareUrl && <div className="order-last basis-full"><label htmlFor="share-schedule-url" className="text-[11px] font-medium text-[#5d6561]">{shareCopied ? t.shareReady : t.shareCopyFailed}</label><input id="share-schedule-url" readOnly value={shareUrl} onFocus={(event) => event.target.select()} className="mt-1 w-full rounded-lg border border-[#dedbd3] bg-[#fbfaf8] px-3 py-2 text-xs text-[#273c38]" /><p className="mt-1 text-[11px] leading-5 text-[#536d64]">{t.shareCompare}</p></div>}
-              {weekSavedFor === weekKey && <a href="/week" className="order-last basis-full py-1 text-xs font-semibold text-[#a34a39] hover:underline">{t.weekSaved}</a>}
+              {shareUrl && <div className="order-last basis-full"><label htmlFor="share-schedule-url" className="text-xs font-medium text-[#595959]">{shareCopied ? t.shareReady : t.shareCopyFailed}</label><input id="share-schedule-url" readOnly value={shareUrl} onFocus={(event) => event.target.select()} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-[#fafafa] px-3 py-2 text-xs text-[#404040]" /><p className="mt-1 text-xs leading-5 text-[#8c8c8c]">{t.shareCompare}</p></div>}
+              {weekSavedFor === weekKey && <a href="/week" className="order-last basis-full py-1 text-xs font-semibold text-[#c4122a] hover:underline">{t.weekSaved}</a>}
             </div>
-            <details className="mt-3 text-[11px] leading-5 text-[#646c68]">
-              <summary className="min-h-6 cursor-pointer font-medium text-[#48534f]">{t.saveHelp}</summary>
+            <details className="mt-3 text-xs leading-5 text-[#595959]">
+              <summary className="min-h-6 cursor-pointer font-medium text-[#595959]">{t.saveHelp}</summary>
               <ul className="mt-1 list-disc space-y-1 pl-4">
-                <li><span className="font-semibold text-[#48534f]">{t.exportCalendar}</span>{colon}{TERM_CALENDARS[term] ? `${t.exportHelp} ${t.exportNote}` : t.exportUnavailable}</li>
-                <li><span className="font-semibold text-[#48534f]">{language === "zh" ? "打印 / 存为 PDF" : "Print / save as PDF"}</span>{colon}{printHint(language)}</li>
-                <li><span className="font-semibold text-[#48534f]">{t.shareSchedule}</span>{colon}{t.shareHint}</li>
-                <li><span className="font-semibold text-[#48534f]">{language === "zh" ? "生成分享图片" : "Share as image"}</span>{colon}{language === "zh" ? "把这周的课表画成一张图（普通 4:5 或 Instagram Story 竖版），带 TerpPlan 标识和分享链接的二维码。个人日程默认不显示。" : "Draws this week as a picture (a 4:5 post or an Instagram Story) with the TerpPlan mark and a QR code of the share link. Personal commitments are left out unless you turn them on."}</li>
-                <li><span className="font-semibold text-[#48534f]">{t.useWeek}</span>{colon}{t.weekHint}</li>
-                <li><span className="font-semibold text-[#48534f]">{t.registerView.replace(" ↗", "")}</span>{colon}{t.registerHint}</li>
+                <li><span className="font-semibold text-[#595959]">{t.exportCalendar}</span>{colon}{TERM_CALENDARS[term] ? `${t.exportHelp} ${t.exportNote}` : t.exportUnavailable}</li>
+                <li><span className="font-semibold text-[#595959]">{language === "zh" ? "打印 / 存为 PDF" : "Print / save as PDF"}</span>{colon}{printHint(language)}</li>
+                <li><span className="font-semibold text-[#595959]">{t.shareSchedule}</span>{colon}{t.shareHint}</li>
+                <li><span className="font-semibold text-[#595959]">{language === "zh" ? "生成分享图片" : "Share as image"}</span>{colon}{language === "zh" ? "把这周的课表画成一张图（普通 4:5 或 Instagram Story 竖版），带 TerpPlan 标识和分享链接的二维码。个人日程默认不显示。" : "Draws this week as a picture (a 4:5 post or an Instagram Story) with the TerpPlan mark and a QR code of the share link. Personal commitments are left out unless you turn them on."}</li>
+                <li><span className="font-semibold text-[#595959]">{t.useWeek}</span>{colon}{t.weekHint}</li>
+                <li><span className="font-semibold text-[#595959]">{t.registerView.replace(" ↗", "")}</span>{colon}{t.registerHint}</li>
               </ul>
             </details>
           </div>;
@@ -1089,7 +1092,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         <WeekLoadChart sections={chosen.selectedSections} language={language} />
         <WorkloadCard courses={chosen.selectedSections.map((section) => ({ courseId: section.course_id, credits: section.credits }))} language={language} />
         <FinalExamsCard term={term} courses={examCoursesFromSections(chosen.selectedSections)} language={language} />
-        <div className="mt-4 space-y-2">{chosen.selectedSections.map((section) => <article key={section.section_id} className="rounded-xl border border-[#e3e0d8] bg-white p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{section.course_id} · {section.course_title}</p><p className="mt-1 text-sm text-[#5d6561]">{section.section_id}</p>{/* One line per meeting (lecture, lab, discussion), so the times do not run together. */}<ul className="mt-1 space-y-0.5 text-sm text-[#5d6561]">{((section.meetings ?? []).length ? (section.meetings ?? []).map((meeting) => {
+        <div className="mt-4 space-y-2">{chosen.selectedSections.map((section) => <article key={section.section_id} className="rounded-xl border border-[#e2e2e2] bg-white p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{section.course_id} · {section.course_title}</p><p className="mt-1 text-sm text-[#595959]">{section.section_id}</p>{/* One line per meeting (lecture, lab, discussion), so the times do not run together. */}<ul className="mt-1 space-y-0.5 text-sm text-[#595959]">{((section.meetings ?? []).length ? (section.meetings ?? []).map((meeting) => {
           const start = minutes(meeting.start_time), end = minutes(meeting.end_time);
           const kind = meetingType(meeting.classtype);
           const type = kind ? t[kind] : null;
@@ -1099,17 +1102,17 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         }) : [language === "zh" ? "时间待定" : "Time TBA"]).map((line, index) => <li key={index}>{line}</li>)}</ul>
         {/* Each instructor in the chosen schedule opens the same details card as in course search. An
             instructor PlanetTerp has no page for keeps a plain name, since a card would have nothing in it. */}
-        {section.instructorRatings.length === 0 && section.instructors?.length ? <p className="mt-2 text-xs text-[#646c68]">{t.instructorTba}</p> : null}
-        {section.instructorRatings.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#646c68]">{section.instructorRatings.map((item) => {
+        {section.instructorRatings.length === 0 && section.instructors?.length ? <p className="mt-2 text-xs text-[#595959]">{t.instructorTba}</p> : null}
+        {section.instructorRatings.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#595959]">{section.instructorRatings.map((item) => {
           const label = item.name + (item.averageRating === null ? "" : " · " + item.averageRating.toFixed(2) + " / 5");
           return item.status === "unmatched" || item.status === "tba"
             ? <span key={item.name}>{label}</span>
             : <ProfessorDetailCard key={item.name} name={item.name} courseId={section.course_id} language={language}><span>{label}</span></ProfessorDetailCard>;
         })}</div>}
-        </div><div className="text-right"><span className={`inline-block rounded-full px-2.5 py-1 text-xs ${seatCount(section.open_seats) === 0 ? "bg-[#f5e9e5] font-semibold text-[#8f4538]" : "bg-[#f1efe9] text-[#5d6561]"}`}>{seatText(section.open_seats, t)}</span>{seatCount(section.open_seats) === 0 && <p className="mt-1 text-[11px] text-[#8f4538]">{[seatCount(section.waitlist) ? t.waitlisted.replace("{n}", String(seatCount(section.waitlist))) : seatCount(section.waitlist) === 0 ? t.noWaitlist : "", seatCount(section.holdfile) ? t.holdfiled.replace("{n}", String(seatCount(section.holdfile))) : ""].filter(Boolean).join(" · ")}</p>}{formatSeatReadTime(section.seatCheckedAt, language) && <p className="mt-1 text-[11px] text-[#646c68]">{t.seatReadAt}: {formatSeatReadTime(section.seatCheckedAt, language)}</p>}</div></div>
+        </div><div className="text-right"><span className={`inline-block rounded-full px-2.5 py-1 text-xs ${seatCount(section.open_seats) === 0 ? "bg-[#fdeef0] font-semibold text-[#c4122a]" : "bg-[#eeeeee] text-[#595959]"}`}>{seatText(section.open_seats, t)}</span>{seatCount(section.open_seats) === 0 && <p className="mt-1 text-xs text-[#c4122a]">{[seatCount(section.waitlist) ? t.waitlisted.replace("{n}", String(seatCount(section.waitlist))) : seatCount(section.waitlist) === 0 ? t.noWaitlist : "", seatCount(section.holdfile) ? t.holdfiled.replace("{n}", String(seatCount(section.holdfile))) : ""].filter(Boolean).join(" · ")}</p>}{formatSeatReadTime(section.seatCheckedAt, language) && <p className="mt-1 text-xs text-[#595959]">{t.seatReadAt}: {formatSeatReadTime(section.seatCheckedAt, language)}</p>}</div></div>
         <SectionSwap key={`${requestKey}:${prefsKey}:${chosen.selectedSections.map((item) => item.section_id).join("|")}`} section={section} language={language} request={{ ...scheduleRequest, selectedSectionIds: chosen.selectedSections.map((item) => item.section_id) }} disabled={!canUseChosen || chosenMissing.length > 0} forceOpen={false} onApply={(option) => applySwap(option, section.course_id)} />
         </article>)}</div>
-        <p className="mt-3 text-xs leading-5 text-[#646c68]">{t.seatReadHint}</p>
+        <p className="mt-3 text-xs leading-5 text-[#595959]">{t.seatReadHint}</p>
         {canUseChosen && <RegistrationChecklist option={chosen} others={options.filter((option) => option !== chosen)} missingCourseIds={chosenMissing} language={language} termName={termName} term={term} />}
       </div>}
     </div>}

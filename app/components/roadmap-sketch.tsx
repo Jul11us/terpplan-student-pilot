@@ -10,7 +10,7 @@ const SUBJECTS: Record<string, { fill: string; text: string }> = {
   MATH: { fill: "#e2eee6", text: "#21493a" },
   STAT: { fill: "#e2eee6", text: "#21493a" },
 };
-const OTHER = { fill: "#f6ecd3", text: "#5b4110" };
+const OTHER = { fill: "#eeeeee", text: "#665000" };
 
 // Year by year: fall, then spring. The last spring is still open.
 const YEARS = [
@@ -47,26 +47,26 @@ export function RoadmapSketch({ language }: { language: Language }) {
     const tone = SUBJECTS[id.slice(0, 4)] ?? OTHER;
     return <span key={id} className="rounded-[5px] px-1.5 py-[3px] text-[9.5px] font-semibold leading-none tracking-[.01em] sm:text-[10px]" style={{ backgroundColor: tone.fill, color: tone.text }}>{id}</span>;
   };
-  return <figure aria-hidden="true" className="rounded-2xl border border-[#e4e0d8] bg-white p-3 shadow-[0_1px_2px_rgba(32,39,40,.04),0_18px_40px_-22px_rgba(32,39,40,.28)] sm:p-4">
+  return <figure aria-hidden="true" className="rounded-2xl border border-[#e2e2e2] bg-white p-3 shadow-[0_1px_2px_rgba(32,39,40,.04),0_18px_40px_-22px_rgba(32,39,40,.28)] sm:p-4">
     <div className="px-1">
-      <p className="text-[11px] font-semibold tracking-wide text-[#5d6561]">{t.title}</p>
-      <div className="mt-2 flex flex-wrap gap-1.5">{t.totals.map((total, index) => <span key={total} className={`rounded-full border px-2.5 py-1 text-[10.5px] font-semibold ${index ? "border-[#e6e2da] bg-[#faf9f6] text-[#48534f]" : "border-[#d3e2d8] bg-[#f1f6f2] text-[#273c38]"}`}>{total}</span>)}</div>
+      <p className="text-[11px] font-semibold tracking-wide text-[#595959]">{t.title}</p>
+      <div className="mt-2 flex flex-wrap gap-1.5">{t.totals.map((total, index) => <span key={total} className={`rounded-full border px-2.5 py-1 text-[10.5px] font-semibold ${index ? "border-[#e2e2e2] bg-[#fafafa] text-[#595959]" : "border-[#d3e2d8] bg-[#f5f5f5] text-[#404040]"}`}>{total}</span>)}</div>
     </div>
     <div className="mt-3 space-y-1.5">{YEARS.map((terms, index) => <div key={index} className="grid grid-cols-[18px_minmax(0,1fr)_minmax(0,1fr)] items-stretch gap-1.5 sm:grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)]">
-      <span className="flex items-center justify-center font-serif text-sm text-[#a34a39]">{index + 1}</span>
-      {terms.map((courses, position) => <div key={position} className="min-w-0 rounded-lg bg-[#f8f6f2] p-1.5">
-        <p className="text-[9px] font-semibold uppercase tracking-[.08em] text-[#7a817d]">{t.term(position === 0, 2026 + index + position)}</p>
+      <span className="flex items-center justify-center font-serif text-sm text-[#c4122a]">{index + 1}</span>
+      {terms.map((courses, position) => <div key={position} className="min-w-0 rounded-lg bg-[#f5f5f5] p-1.5">
+        <p className="text-[9px] font-semibold tracking-[.08em] text-[#8c8c8c]">{t.term(position === 0, 2026 + index + position)}</p>
         <div className="mt-1 flex flex-wrap gap-1">
           {courses.map(pill)}
-          {!courses.length && <span className="rounded-[5px] border border-dashed border-[#cfcac0] px-1.5 py-[2px] text-[9.5px] font-medium leading-none text-[#7a817d]">+ {t.add}</span>}
+          {!courses.length && <span className="rounded-[5px] border border-dashed border-[#d4d4d4] px-1.5 py-[2px] text-[9.5px] font-medium leading-none text-[#8c8c8c]">+ {t.add}</span>}
         </div>
       </div>)}
     </div>)}</div>
-    <ul className="mt-3 divide-y divide-[#eeece6] border-t border-[#eeece6] px-1">{t.lines.map((line) => <li key={line.text} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-[11px]">
-      <span className="min-w-0 text-[#24312d]"><span className={`mr-1.5 font-semibold ${line.tone === "ok" ? "text-[#315c43]" : "text-[#8a5a17]"}`}>{line.mark}</span>{line.text}</span>
+    <ul className="mt-3 divide-y divide-[#eeeeee] border-t border-[#eeeeee] px-1">{t.lines.map((line) => <li key={line.text} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-[11px]">
+      <span className="min-w-0 text-[#1f1f1f]"><span className={`mr-1.5 font-semibold ${line.tone === "ok" ? "text-[#315c43]" : "text-[#7d5c00]"}`}>{line.mark}</span>{line.text}</span>
       <span className="flex items-center gap-2">
-        {"chip" in line && <span className="rounded-full border border-[#cfdcd3] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#273c38]"><span className="mr-0.5 text-[#536d64]">+</span>{line.chip}</span>}
-        <span className={`tabular-nums ${line.tone === "ok" ? "text-[#315c43]" : "text-[#8a5a17]"}`}>{line.detail}</span>
+        {"chip" in line && <span className="rounded-full border border-[#cfdcd3] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#404040]"><span className="mr-0.5 text-[#536d64]">+</span>{line.chip}</span>}
+        <span className={`tabular-nums ${line.tone === "ok" ? "text-[#315c43]" : "text-[#7d5c00]"}`}>{line.detail}</span>
       </span>
     </li>)}</ul>
   </figure>;

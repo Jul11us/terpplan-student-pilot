@@ -11,6 +11,6 @@ export function GenEdTags({ groups, language, className = "" }: { groups: string
   return <span className={`flex flex-wrap justify-end gap-1 ${className}`}>
     <span className="sr-only">Gen Ed:</span>
     {groups.map((group) => <span key={group.join("|")} title={group.map(name).join(or)} aria-label={group.map((code) => `${code} (${name(code)})`).join(or)}
-      className="whitespace-nowrap rounded-md border border-[#cdd6ea] bg-[#eef2fa] px-1.5 py-0.5 text-[10px] font-semibold leading-4 tracking-wide text-[#2f4a7a]">{group.join(" / ")}</span>)}
+      className="whitespace-nowrap rounded-md border border-[#cdd6ea] bg-[#eef2fa] px-1.5 py-0.5 text-xs font-semibold leading-4 tracking-wide text-[#2f4a7a]">{group.join(" / ")}</span>)}
   </span>;
 }

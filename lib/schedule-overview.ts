@@ -3,9 +3,9 @@ import { WEEK_DAYS } from "./week-load";
 import type { ScheduledSection, ScheduleOption } from "./planner";
 
 const swatches = [
-  ["#dceaff", "#4779b5"], ["#fce1d6", "#c26041"], ["#d8efe5", "#358368"],
-  ["#ebe2fa", "#8056ae"], ["#fff0c8", "#b67b25"], ["#d4eff2", "#2a8392"],
-  ["#fbe1eb", "#ae4d79"], ["#e9f1ce", "#739138"], ["#e1e4fa", "#535eba"], ["#f9e7cc", "#a96d2a"],
+  ["#d3e4ff", "#1d5fc4"], ["#ffdcb8", "#c25700"], ["#cfeedd", "#14804a"],
+  ["#e2d9ff", "#6a45c9"], ["#ffeb99", "#9a7400"], ["#c9eef5", "#087f96"],
+  ["#ffd6e6", "#c2256b"], ["#e2f0b4", "#5f7d00"], ["#d9dcff", "#3f48c4"], ["#e4e4e4", "#5c5c5c"],
 ] as const;
 
 // Use the same course order across all options, even when their sections are returned in a different order.

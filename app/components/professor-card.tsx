@@ -49,25 +49,25 @@ const labels = {
 } as const;
 
 export const BAND_COLORS: Record<string, string> = {
-  A: "bg-[#4e7d5c]", B: "bg-[#7fa07f]", C: "bg-[#c8b06a]", D: "bg-[#c08a5e]", F: "bg-[#a8584a]",
+  A: "bg-[#4e7d5c]", B: "bg-[#7fa07f]", C: "bg-[#d4a300]", D: "bg-[#d4a300]", F: "bg-[#c4122a]",
 };
 
 function GradeBar({ grades, language }: { grades: NonNullable<ProfessorCard["grades"]>; language: Language }) {
   const t = labels[language];
   return <div className="mt-1.5">
     {/* The bar is decoration for the numbers listed under it, which are the accessible form of the same data. */}
-    <div aria-hidden="true" className="flex h-2.5 overflow-hidden rounded-full bg-[#eceae3]">
+    <div aria-hidden="true" className="flex h-2.5 overflow-hidden rounded-full bg-[#eeeeee]">
       {grades.bands.filter((band) => band.students > 0).map((band) => <span key={band.band} style={{ width: `${band.percent}%` }} className={BAND_COLORS[band.band]} />)}
     </div>
     {/* Each letter is wrapped in a div, the only element HTML allows to group a dt/dd pair inside a dl. */}
-    <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-[#5d6561]">
+    <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[#595959]">
       {grades.bands.map((band) => <div key={band.band} className="inline-flex items-center gap-1">
         <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-sm ${BAND_COLORS[band.band]}`} />
         <dt className="font-semibold">{band.band}</dt>
         <dd>{band.percent}%</dd>
       </div>)}
     </dl>
-    <p className="mt-1 text-[11px] text-[#646c68]">
+    <p className="mt-1 text-xs text-[#595959]">
       {[t.students.replace("{n}", grades.students.toLocaleString()), grades.semesters ? t.semesters.replace("{n}", String(grades.semesters)) : null, grades.withdrew ? t.withdrew.replace("{n}", String(grades.withdrew)) : null].filter(Boolean).join(" · ")}
     </p>
   </div>;
@@ -76,33 +76,33 @@ function GradeBar({ grades, language }: { grades: NonNullable<ProfessorCard["gra
 function CardBody({ card, courseId, language }: { card: ProfessorCard; courseId: string; language: Language }) {
   const t = labels[language];
   const course = card.courseId ?? courseId;
-  if (card.status === "failed") return <p className="text-xs text-[#8c352c]">{t.failed}</p>;
-  if (!card.matched) return <p className="text-xs text-[#5d6561]">{t.unmatched}</p>;
+  if (card.status === "failed") return <p className="text-xs text-[#a50f22]">{t.failed}</p>;
+  if (!card.matched) return <p className="text-xs text-[#595959]">{t.unmatched}</p>;
   return <>
-    <p className="text-xs font-semibold text-[#3e4945]">{card.name}</p>
-    <p className="mt-1 text-xs text-[#48534f]">
+    <p className="text-xs font-semibold text-[#404040]">{card.name}</p>
+    <p className="mt-1 text-xs text-[#595959]">
       {card.averageRating === null ? t.noRating : <>★ {card.averageRating.toFixed(2)} / 5</>}
-      {card.reviewCount ? <span className="ml-1.5 text-[#646c68]">{t.reviews.replace("{n}", String(card.reviewCount))}</span> : null}
+      {card.reviewCount ? <span className="ml-1.5 text-[#595959]">{t.reviews.replace("{n}", String(card.reviewCount))}</span> : null}
     </p>
-    {card.gpa && <p className="mt-2 text-xs text-[#48534f]">
+    {card.gpa && <p className="mt-2 text-xs text-[#595959]">
       <span className="font-medium">{(card.gpa.scope === "course" ? t.gpaCourse : t.gpaAll).replace("{course}", course)}:</span> {card.gpa.gpa.toFixed(2)}
     </p>}
     <section className="mt-2">
-      <h4 className="text-[11px] font-semibold text-[#5d6561]">{(card.grades?.scope === "course" ? t.gradesCourse : t.gradesAll).replace("{course}", course)}</h4>
-      {card.grades ? <GradeBar grades={card.grades} language={language} /> : <p className="mt-1 text-[11px] text-[#646c68]">{t.noGrades}</p>}
+      <h4 className="text-xs font-semibold text-[#595959]">{(card.grades?.scope === "course" ? t.gradesCourse : t.gradesAll).replace("{course}", course)}</h4>
+      {card.grades ? <GradeBar grades={card.grades} language={language} /> : <p className="mt-1 text-xs text-[#595959]">{t.noGrades}</p>}
     </section>
-    <section className="mt-3 border-t border-[#ece9e2] pt-2">
+    <section className="mt-3 border-t border-[#eeeeee] pt-2">
       <ReviewThemes themes={card.themes} total={card.reviewCount} language={language} compact />
-      <h4 className="mt-2 text-[11px] font-semibold text-[#5d6561]">{t.comments}</h4>
+      <h4 className="mt-2 text-xs font-semibold text-[#595959]">{t.comments}</h4>
       {card.highlights.length ? <ul className="mt-1 space-y-1.5">
-        {card.highlights.map((item, index) => <li key={index} className="text-[11px] leading-5 text-[#3e4945]">
-          <span className="text-[#646c68]">{[item.courseId ?? course, item.rating !== null ? `★ ${item.rating}/5` : null].filter(Boolean).join(" · ")}</span>
+        {card.highlights.map((item, index) => <li key={index} className="text-xs leading-5 text-[#404040]">
+          <span className="text-[#595959]">{[item.courseId ?? course, item.rating !== null ? `★ ${item.rating}/5` : null].filter(Boolean).join(" · ")}</span>
           <span className="mt-0.5 block">{item.excerpt}</span>
         </li>)}
-      </ul> : <p className="mt-1 text-[11px] text-[#646c68]">{t.noComments}</p>}
+      </ul> : <p className="mt-1 text-xs text-[#595959]">{t.noComments}</p>}
     </section>
-    {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[11px] font-semibold text-[#9a5040] hover:underline">{t.source} ↗</a>}
-    <p className="mt-2 text-[10px] leading-4 text-[#8b918d]">{t.note}</p>
+    {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#c4122a] hover:underline">{t.source} ↗</a>}
+    <p className="mt-2 text-xs leading-4 text-[#8c8c8c]">{t.note}</p>
   </>;
 }
 
@@ -165,7 +165,7 @@ export default function ProfessorDetailCard({ name, courseId, language, children
       onFocus={show}
       // Focus and hover may open the panel before click fires. A click should keep it open.
       onClick={show}
-      className="grid h-4 w-4 flex-none place-items-center rounded-full border border-[#9aa59f] text-[10px] font-bold leading-none text-[#59635f] hover:border-[#536d64] hover:text-[#273c38]"
+      className="grid h-4 w-4 flex-none place-items-center rounded-full border border-[#d4a300] text-xs font-bold leading-none text-[#595959] hover:border-[#8c8c8c] hover:text-[#404040]"
     >i</button>
     {/* A div, not a span, because the body inside is block content; and a group rather than a tooltip, since
         a tooltip is meant to be a short label and this panel has headings and links a student can reach. */}
@@ -174,10 +174,10 @@ export default function ProfessorDetailCard({ name, courseId, language, children
       role="group"
       aria-label={`${t.open}: ${name}`}
       // On a phone the panel is a full-width sheet under the name; on a wider screen it floats beside it.
-      className="absolute left-0 top-full z-30 mt-1 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-[#e0ddd5] bg-white p-3 text-left font-normal shadow-lg"
+      className="absolute left-0 top-full z-30 mt-1 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-[#e2e2e2] bg-white p-3 text-left font-normal shadow-lg"
     >
-      <div className="mb-1 flex justify-end"><button type="button" onClick={() => hide(0)} className="rounded px-1.5 py-0.5 text-[11px] text-[#5d6561] hover:bg-[#f2f0eb]">{t.close}</button></div>
-      {card ? <CardBody card={card} courseId={courseId} language={language} /> : <p className="text-xs text-[#5d6561]">{loading ? t.loading : t.failed}</p>}
+      <div className="mb-1 flex justify-end"><button type="button" onClick={() => hide(0)} className="rounded px-1.5 py-0.5 text-xs text-[#595959] hover:bg-[#eeeeee]">{t.close}</button></div>
+      {card ? <CardBody card={card} courseId={courseId} language={language} /> : <p className="text-xs text-[#595959]">{loading ? t.loading : t.failed}</p>}
     </div>}
   </div>;
 }

@@ -25,10 +25,10 @@ const copy = {
 } as const;
 
 const TONE: Record<WorkloadLevel, string> = {
-  light: "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]",
-  moderate: "border-[#e0ddd5] bg-[#f6f4ef] text-[#48534f]",
-  heavy: "border-[#ead8b5] bg-[#fff8e8] text-[#745424]",
-  veryHeavy: "border-[#e7c6bf] bg-[#fff0ec] text-[#8c352c]",
+  light: "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]",
+  moderate: "border-[#e2e2e2] bg-[#f5f5f5] text-[#595959]",
+  heavy: "border-[#ecd67a] bg-[#fff8d9] text-[#665000]",
+  veryHeavy: "border-[#f0bcc4] bg-[#fdeef0] text-[#a50f22]",
 };
 
 // Course averages already looked up on this page (null: PlanetTerp has none).
@@ -57,16 +57,16 @@ export function WorkloadCard({ courses, language }: { courses: Array<{ courseId:
   if (!courses.length) return null;
   const loading = courses.some((course) => !known.has(course.courseId));
   const workload = semesterWorkload(courses.map((course) => ({ ...course, averageGpa: known.get(course.courseId) })));
-  return <div className="mb-3 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3">
+  return <div className="mb-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs font-semibold text-[#273c38]">{t.title}</p>
+      <p className="text-xs font-semibold text-[#404040]">{t.title}</p>
       {!loading && <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE[workload.level]}`}>{t.level[workload.level]}</span>}
     </div>
-    {loading ? <p className="mt-1 text-xs text-[#646c68]">{t.loading}</p> : <>
-      <p className="mt-1.5 text-xs leading-5 text-[#48534f]">{workload.hard.length
+    {loading ? <p className="mt-1 text-xs text-[#595959]">{t.loading}</p> : <>
+      <p className="mt-1.5 text-xs leading-5 text-[#595959]">{workload.hard.length
         ? t.hard.replace("{list}", workload.hard.map((item) => t.item.replace("{course}", item.courseId).replace("{g}", item.averageGpa.toFixed(2))).join(t.separator))
         : t.noHard}{workload.hard.length >= 2 ? " " + t.together : ""}</p>
-      <p className="mt-1 text-[11px] leading-4 text-[#646c68]">{t.note}</p>
+      <p className="mt-1 text-xs leading-4 text-[#595959]">{t.note}</p>
     </>}
   </div>;
 }

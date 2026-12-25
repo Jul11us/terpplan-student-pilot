@@ -81,24 +81,24 @@ export function RegistrationDayLink({ term, language }: { term: string; language
     setReminderDone(true);
   };
 
-  return <div className="mb-5 rounded-2xl border border-[#cddbd1] bg-[#edf3ef] px-4 py-3">
+  return <div className="mb-5 rounded-2xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="text-sm font-semibold text-[#273c38]">📋 {t.title}</p>
+        <p className="text-sm font-semibold text-[#404040]">📋 {t.title}</p>
         <p className="mt-0.5 text-xs leading-5 text-[#315c43]">{t.body(day.courses.length)}</p>
-        <div className="mt-1">{target ? <RegistrationCountdown date={reminder.date} time={reminder.time} language={language} /> : <p className="text-[11px] text-[#5d6561]">{t.setTime}</p>}</div>
+        <div className="mt-1">{target ? <RegistrationCountdown date={reminder.date} time={reminder.time} language={language} /> : <p className="text-xs text-[#595959]">{t.setTime}</p>}</div>
       </div>
-      <Link href="/register" className="shrink-0 rounded-lg bg-[#273c38] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1d302c]">{t.open} →</Link>
+      <Link href="/register" className="shrink-0 rounded-lg bg-[#e21833] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.open} →</Link>
     </div>
-    <div className="mt-3 border-t border-[#cddbd1] pt-3">
-      <p className="text-xs font-medium text-[#273c38]">{t.timeTitle}</p>
-      <p className="mt-0.5 text-[11px] leading-5 text-[#315c43]">{t.timeIntro}</p>
+    <div className="mt-3 border-t border-[#d4d4d4] pt-3">
+      <p className="text-xs font-medium text-[#404040]">{t.timeTitle}</p>
+      <p className="mt-0.5 text-xs leading-5 text-[#315c43]">{t.timeIntro}</p>
       <div className="mt-2 flex flex-wrap items-end gap-2">
-        <label className="text-[11px] text-[#5d6561]">{t.date}<input type="date" value={reminder.date} onChange={(event) => changeReminder({ date: event.target.value })} className="mt-1 block rounded-lg border border-[#c4d6cb] bg-white px-2 py-1.5 text-xs text-[#24312d]" /></label>
-        <label className="text-[11px] text-[#5d6561]">{t.time}<input type="time" value={reminder.time} onChange={(event) => changeReminder({ time: event.target.value })} className="mt-1 block rounded-lg border border-[#c4d6cb] bg-white px-2 py-1.5 text-xs text-[#24312d]" /></label>
-        <button type="button" onClick={downloadReminder} disabled={!reminder.date || !reminder.time} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c] disabled:cursor-not-allowed disabled:opacity-50">{t.addCalendar}</button>
+        <label className="text-xs text-[#595959]">{t.date}<input type="date" value={reminder.date} onChange={(event) => changeReminder({ date: event.target.value })} className="mt-1 block rounded-lg border border-[#d4d4d4] bg-white px-2 py-1.5 text-xs text-[#1f1f1f]" /></label>
+        <label className="text-xs text-[#595959]">{t.time}<input type="time" value={reminder.time} onChange={(event) => changeReminder({ time: event.target.value })} className="mt-1 block rounded-lg border border-[#d4d4d4] bg-white px-2 py-1.5 text-xs text-[#1f1f1f]" /></label>
+        <button type="button" onClick={downloadReminder} disabled={!reminder.date || !reminder.time} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b] disabled:cursor-not-allowed disabled:opacity-50">{t.addCalendar}</button>
       </div>
-      {reminderDone && <p role="status" className="mt-2 text-[11px] text-[#367047]">✓ {t.downloaded}</p>}
+      {reminderDone && <p role="status" className="mt-2 text-xs text-[#367047]">✓ {t.downloaded}</p>}
     </div>
   </div>;
 }

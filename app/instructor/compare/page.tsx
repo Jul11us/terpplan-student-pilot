@@ -196,38 +196,38 @@ export default function CompareInstructorsPage() {
 
   return <main lang={language} className="tool-page compare">
     <SiteHeader language={language} onLanguage={switchLanguage} current="compare" />
-    <div className="mx-auto max-w-5xl px-4 pb-12 pt-6">
+    <div className="mx-auto max-w-[76rem] px-5 pb-12 pt-6 sm:px-8">
       <ToolHeading icon="people" label="PlanetTerp" title={t.title} action={["/instructor", language === "zh" ? "查找老师" : "Find an instructor"]}>{t.intro}</ToolHeading>
 
-      <section className="mt-5 rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-5">
+      <section className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5">
         {names.length > 0 && <div className="mb-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.chosen}</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">{names.map((name, index) => <li key={name} className="inline-flex items-center gap-1 rounded-full border border-[#cddbd1] bg-[#edf3ef] py-1 pl-3 pr-1 text-sm font-medium text-[#273c38]">
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.chosen}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">{names.map((name, index) => <li key={name} className="inline-flex items-center gap-1 rounded-full border border-[#d4d4d4] bg-[#eeeeee] py-1 pl-3 pr-1 text-sm font-medium text-[#404040]">
             {display(index)}
-            <button type="button" onClick={() => remove(name)} aria-label={t.remove.replace("{name}", display(index))} className="grid h-6 w-6 place-items-center rounded-full text-[#48534f] hover:bg-white hover:text-[#8c352c]"><span aria-hidden="true">×</span></button>
+            <button type="button" onClick={() => remove(name)} aria-label={t.remove.replace("{name}", display(index))} className="grid h-6 w-6 place-items-center rounded-full text-[#595959] hover:bg-white hover:text-[#a50f22]"><span aria-hidden="true">×</span></button>
           </li>)}</ul>
         </div>}
 
         {/* The course comes first: most students arrive knowing the course, not the instructors' names. */}
-        <label htmlFor="compare-course" className="block text-xs font-semibold text-[#48534f]">{t.courseLabel}</label>
+        <label htmlFor="compare-course" className="block text-xs font-semibold text-[#595959]">{t.courseLabel}</label>
         <div className="mt-1.5 flex gap-2">
-          <input id="compare-course" value={courseText} onChange={(event) => setCourseText(event.target.value)} placeholder={t.coursePlaceholder} autoComplete="off" spellCheck={false} maxLength={60} className="w-full min-w-0 rounded-xl border border-[#dedbd3] bg-white px-4 py-3 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30" />
-          {courseText && <button type="button" onClick={() => setCourseText("")} className="shrink-0 rounded-xl border border-[#dcd9d0] px-3 text-xs font-medium text-[#48534f] hover:bg-white">{t.courseClear}</button>}
+          <input id="compare-course" value={courseText} onChange={(event) => setCourseText(event.target.value)} placeholder={t.coursePlaceholder} autoComplete="off" spellCheck={false} maxLength={60} className="w-full min-w-0 rounded-xl border border-[#d4d4d4] bg-white px-4 py-3 text-sm text-[#1f1f1f] outline-none focus:border-[#c4122a] focus:ring-2 focus:ring-[#c4122a]/30" />
+          {courseText && <button type="button" onClick={() => setCourseText("")} className="shrink-0 rounded-xl border border-[#d4d4d4] px-3 text-xs font-medium text-[#595959] hover:bg-white">{t.courseClear}</button>}
         </div>
         <div aria-live="polite">
-          {matches.searching && <p className="mt-2 text-xs text-[#646c68]">{t.searching}</p>}
+          {matches.searching && <p className="mt-2 text-xs text-[#595959]">{t.searching}</p>}
           {matches.found && (matches.found.length
-            ? <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white">{matches.found.map((item) => <li key={item.course_id}>
-              <button type="button" onClick={() => setCourseText(item.course_id)} className="flex min-h-11 w-full flex-wrap items-baseline gap-x-2 px-4 py-2 text-left text-sm text-[#273c38] hover:text-[#a34a39]"><span className="font-semibold">{item.course_id}</span><span className="min-w-0 flex-1 text-[#48534f]">{item.name}</span>{item.credits ? <span className="text-xs text-[#646c68]">{creditsLabel(item.credits, language)}</span> : null}</button>
+            ? <ul className="mt-2 divide-y divide-[#eeeeee] rounded-xl border border-[#e2e2e2] bg-white">{matches.found.map((item) => <li key={item.course_id}>
+              <button type="button" onClick={() => setCourseText(item.course_id)} className="flex min-h-11 w-full flex-wrap items-baseline gap-x-2 px-4 py-2 text-left text-sm text-[#404040] hover:text-[#c4122a]"><span className="font-semibold">{item.course_id}</span><span className="min-w-0 flex-1 text-[#595959]">{item.name}</span>{item.credits ? <span className="text-xs text-[#595959]">{creditsLabel(item.credits, language)}</span> : null}</button>
             </li>)}</ul>
-            : <p className="mt-2 text-xs text-[#646c68]">{t.courseNone}</p>)}
+            : <p className="mt-2 text-xs text-[#595959]">{t.courseNone}</p>)}
         </div>
 
         {course && <div className="mt-3" aria-live="polite">
-          {!teaching ? <p className="text-xs text-[#646c68]">{t.teachingLoading.replace("{course}", course)}</p>
-            : teaching === "failed" ? <p className="text-xs leading-5 text-[#646c68]">{t.teachingFailed.replace("{course}", course)}</p>
+          {!teaching ? <p className="text-xs text-[#595959]">{t.teachingLoading.replace("{course}", course)}</p>
+            : teaching === "failed" ? <p className="text-xs leading-5 text-[#595959]">{t.teachingFailed.replace("{course}", course)}</p>
             : <>
-              <p className="text-sm font-semibold text-[#24312d]"><a href={`/course/${course}`} title={t.coursePage} className="underline decoration-[#cfcac0] underline-offset-2 hover:text-[#a34a39]">{course}</a>{teaching.title ? <span className="font-normal text-[#48534f]"> · {teaching.title}</span> : null}{teaching.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(teaching.credits, language)}</span> : null}</p>
+              <p className="text-sm font-semibold text-[#1f1f1f]"><a href={`/course/${course}`} title={t.coursePage} className="underline decoration-[#d4d4d4] underline-offset-2 hover:text-[#c4122a]">{course}</a>{teaching.title ? <span className="font-normal text-[#595959]"> · {teaching.title}</span> : null}{teaching.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#eeeeee] px-2 py-0.5 align-middle text-xs font-medium text-[#595959]">{creditsLabel(teaching.credits, language)}</span> : null}</p>
               {(() => {
                 const now = teaching.people.filter((person) => person.teaching), before = teaching.people.filter((person) => !person.teaching);
                 const term = formatTermName(teaching.term, language);
@@ -236,18 +236,18 @@ export default function CompareInstructorsPage() {
                 const chips = (people: typeof now) => <ul className="mt-2 flex flex-wrap gap-2">{people.map((person) => {
                   const chosen = has(person.name);
                   const facts = [person.rating !== null ? `★ ${person.rating.toFixed(2)}` : null, person.gpa !== null ? t.courseGpa.replace("{g}", person.gpa.toFixed(2)) : null, !person.teaching && person.latest ? formatTermName(person.latest, language) : null].filter(Boolean).join(" · ");
-                  return <li key={person.name}><button type="button" onClick={() => add(person.name)} disabled={chosen || names.length >= MAX_COMPARE} aria-pressed={chosen} className={`rounded-full border px-3 py-1.5 text-left text-xs ${chosen ? "border-[#cddbd1] bg-[#edf3ef] font-medium text-[#273c38]" : "border-[#dedbd3] bg-white text-[#273c38] hover:border-[#a34a39] disabled:cursor-not-allowed disabled:opacity-60"}`}>
-                    <span className="font-medium">{chosen ? "✓ " : "+ "}{person.name}</span>{facts ? <span className="ml-1.5 text-[#646c68]">{facts}</span> : null}
+                  return <li key={person.name}><button type="button" onClick={() => add(person.name)} disabled={chosen || names.length >= MAX_COMPARE} aria-pressed={chosen} className={`rounded-full border px-3 py-1.5 text-left text-xs ${chosen ? "border-[#d4d4d4] bg-[#eeeeee] font-medium text-[#404040]" : "border-[#d4d4d4] bg-white text-[#404040] hover:border-[#c4122a] disabled:cursor-not-allowed disabled:opacity-60"}`}>
+                    <span className="font-medium">{chosen ? "✓ " : "+ "}{person.name}</span>{facts ? <span className="ml-1.5 text-[#595959]">{facts}</span> : null}
                   </button></li>;
                 })}</ul>;
                 return <>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-xs font-semibold text-[#48534f]">{t.teachingNow.replace("{term}", term)}</h2>
-                    {room > 0 && waiting > 0 && <button type="button" onClick={() => addAll(now.map((person) => person.name))} className="rounded-lg border border-[#536d64] px-2.5 py-1 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{waiting > room ? t.addTop.replace("{n}", String(room)) : t.addAll}</button>}
+                    <h2 className="text-xs font-semibold text-[#595959]">{t.teachingNow.replace("{term}", term)}</h2>
+                    {room > 0 && waiting > 0 && <button type="button" onClick={() => addAll(now.map((person) => person.name))} className="rounded-lg border border-[#8c8c8c] px-2.5 py-1 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{waiting > room ? t.addTop.replace("{n}", String(room)) : t.addAll}</button>}
                   </div>
-                  {now.length ? chips(now) : <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{(teaching.sectionsRead ? t.teachingNone : t.sectionsUnread).replace("{term}", term)}</p>}
+                  {now.length ? chips(now) : <p className="mt-1.5 text-xs leading-5 text-[#595959]">{(teaching.sectionsRead ? t.teachingNone : t.sectionsUnread).replace("{term}", term)}</p>}
                   {before.length > 0 && <>
-                    <h2 className="mt-4 text-xs font-semibold text-[#48534f]">{t.taughtBefore}<span className="ml-1.5 font-normal text-[#646c68]">{t.taughtBeforeHint}</span></h2>
+                    <h2 className="mt-4 text-xs font-semibold text-[#595959]">{t.taughtBefore}<span className="ml-1.5 font-normal text-[#595959]">{t.taughtBeforeHint}</span></h2>
                     {chips(before)}
                   </>}
                 </>;
@@ -255,84 +255,84 @@ export default function CompareInstructorsPage() {
             </>}
         </div>}
 
-        <div className="mt-4 border-t border-[#ece9e2] pt-4">
-          <label htmlFor="compare-add" className="block text-xs font-semibold text-[#48534f]">{t.addLabel}</label>
+        <div className="mt-4 border-t border-[#eeeeee] pt-4">
+          <label htmlFor="compare-add" className="block text-xs font-semibold text-[#595959]">{t.addLabel}</label>
           {names.length >= MAX_COMPARE
-            ? <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{t.full}</p>
+            ? <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.full}</p>
             : <>
-              <input id="compare-add" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.addPlaceholder} autoComplete="off" className="mt-1.5 w-full rounded-xl border border-[#dedbd3] bg-white px-4 py-2.5 text-sm text-[#202728] outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30 sm:max-w-md" />
+              <input id="compare-add" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.addPlaceholder} autoComplete="off" className="mt-1.5 w-full rounded-xl border border-[#d4d4d4] bg-white px-4 py-2.5 text-sm text-[#1f1f1f] outline-none focus:border-[#c4122a] focus:ring-2 focus:ring-[#c4122a]/30 sm:max-w-md" />
               <div aria-live="polite">
-                {search.searching && <p className="mt-2 text-xs text-[#646c68]">{t.searching}</p>}
+                {search.searching && <p className="mt-2 text-xs text-[#595959]">{t.searching}</p>}
                 {search.found && (search.found.names.length
-                  ? <ul className="mt-2 divide-y divide-[#ece9e2] rounded-xl border border-[#e7e4dc] bg-white sm:max-w-md">{search.found.names.map((name) => <li key={name}>
-                    <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#273c38] hover:text-[#a34a39] disabled:cursor-default disabled:text-[#8b918d]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
+                  ? <ul className="mt-2 divide-y divide-[#eeeeee] rounded-xl border border-[#e2e2e2] bg-white sm:max-w-md">{search.found.names.map((name) => <li key={name}>
+                    <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#404040] hover:text-[#c4122a] disabled:cursor-default disabled:text-[#8c8c8c]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
                   </li>)}</ul>
-                  : <p className="mt-2 text-xs text-[#646c68]">{t.none}</p>)}
-                {search.found?.more && <p className="mt-2 text-xs text-[#646c68]">{t.more}</p>}
+                  : <p className="mt-2 text-xs text-[#595959]">{t.none}</p>)}
+                {search.found?.more && <p className="mt-2 text-xs text-[#595959]">{t.more}</p>}
               </div>
             </>}
         </div>
-        {picked && names.length < 2 && <p className="mt-4 rounded-xl bg-[#f2f0eb] p-3 text-sm leading-6 text-[#5d6561]">{names.length ? t.one : t.empty}</p>}
+        {picked && names.length < 2 && <p className="mt-4 rounded-xl bg-[#eeeeee] p-3 text-sm leading-6 text-[#595959]">{names.length ? t.one : t.empty}</p>}
       </section>
 
       {names.length > 0 && <>
         {names.length > 1 && allIn && <section className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.standsOut}</h2>
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.standsOut}</h2>
           {leads.length
-            ? <ul className="mt-2 flex flex-wrap gap-2">{leads.map((item) => <li key={item.metric} className="rounded-xl border border-[#cddbd1] bg-white px-3 py-2 text-sm"><span className="text-xs text-[#5d6561]">{t.lead[item.metric]}</span><span className="block font-semibold text-[#273c38]">{display(item.index)}</span></li>)}</ul>
-            : <p className="mt-2 text-sm leading-6 text-[#5d6561]">{t.nothing}</p>}
+            ? <ul className="mt-2 flex flex-wrap gap-2">{leads.map((item) => <li key={item.metric} className="rounded-xl border border-[#d4d4d4] bg-white px-3 py-2 text-sm"><span className="text-xs text-[#595959]">{t.lead[item.metric]}</span><span className="block font-semibold text-[#404040]">{display(item.index)}</span></li>)}</ul>
+            : <p className="mt-2 text-sm leading-6 text-[#595959]">{t.nothing}</p>}
         </section>}
 
         <section className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.table}</h2>
-          <div className="mt-2 overflow-x-auto rounded-2xl border border-[#e0ddd5] bg-white">
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.table}</h2>
+          <div className="mt-2 overflow-x-auto rounded-2xl border border-[#e2e2e2] bg-white">
             <table className="w-full border-collapse text-left text-sm">
-              <thead><tr className="border-b border-[#ece9e2] align-top">
-                <th scope="col" className={`${FIRST_COLUMN} w-[7.5rem] min-w-[7.5rem] text-[#646c68] sm:w-44`}>{t.metric}</th>
+              <thead><tr className="border-b border-[#eeeeee] align-top">
+                <th scope="col" className={`${FIRST_COLUMN} w-[7.5rem] min-w-[7.5rem] text-[#595959] sm:w-44`}>{t.metric}</th>
                 {names.map((name, index) => {
                   const card = shown[index];
-                  return <th key={name} scope="col" className="min-w-[8rem] px-3 py-3 font-semibold text-[#24312d] sm:px-4">
+                  return <th key={name} scope="col" className="min-w-[8rem] px-3 py-3 font-semibold text-[#1f1f1f] sm:px-4">
                     {display(index)}
-                    {!card && <span className="mt-0.5 block text-xs font-normal text-[#646c68]">{t.loading}</span>}
-                    {card?.status === "failed" && <span className="mt-0.5 block text-xs font-normal text-[#8c352c]">{t.failed} <button type="button" onClick={() => retry(name)} className="font-semibold underline underline-offset-2">{t.retry}</button></span>}
-                    {card && card.status !== "failed" && !card.matched && <span className="mt-0.5 block text-xs font-normal text-[#646c68]">{t.unmatched}</span>}
+                    {!card && <span className="mt-0.5 block text-xs font-normal text-[#595959]">{t.loading}</span>}
+                    {card?.status === "failed" && <span className="mt-0.5 block text-xs font-normal text-[#a50f22]">{t.failed} <button type="button" onClick={() => retry(name)} className="font-semibold underline underline-offset-2">{t.retry}</button></span>}
+                    {card && card.status !== "failed" && !card.matched && <span className="mt-0.5 block text-xs font-normal text-[#595959]">{t.unmatched}</span>}
                   </th>;
                 })}
               </tr></thead>
-              <tbody>{comparison.rows.map((row) => <tr key={row.metric} className="border-b border-[#f0ede6] align-top last:border-0">
-                <th scope="row" className={`${FIRST_COLUMN} text-[#48534f]`}>{t.rows[row.metric]}{row.close && <span className="mt-0.5 block font-normal text-[#646c68]">{t.close}</span>}</th>
+              <tbody>{comparison.rows.map((row) => <tr key={row.metric} className="border-b border-[#eeeeee] align-top last:border-0">
+                <th scope="row" className={`${FIRST_COLUMN} text-[#595959]`}>{t.rows[row.metric]}{row.close && <span className="mt-0.5 block font-normal text-[#595959]">{t.close}</span>}</th>
                 {row.cells.map((cell, index) => {
                   const card = shown[index];
                   const scope = course && row.metric === "gpa" ? card?.gpa?.scope : undefined;
                   const basis = row.metric === "leniency" && cell.value !== null ? card?.leniency : undefined;
-                  return <td key={names[index]} className={`px-3 py-3 sm:px-4 ${cell.lead ? "bg-[#f3f8f4]" : ""}`}>
-                    {cell.value === null ? (row.metric === "leniency" && card?.matched && card.leniency === undefined ? <span className="text-xs text-[#646c68]">{t.working}</span> : <span className="text-[#8b918d]">—</span>) : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#202728]"}`}>{format[row.metric](cell.value)}</span>}
-                    {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-[11px] font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : row.metric === "leniency" ? t.loosest : t.highest}</span>}
-                    {cell.thin && <span title={row.metric === "rating" ? t.thinReviews : t.thinGrades} className="ml-2 inline-block cursor-help rounded-full border border-[#ead8b5] bg-[#fff8e8] px-2 py-0.5 text-[11px] font-medium text-[#745424]">{t.thin}</span>}
-                    {scope && <span className="mt-0.5 block text-[11px] text-[#646c68]">{scopeLabel(scope)}</span>}
-                    {basis && <span className="mt-0.5 block text-[11px] text-[#646c68]">{t.leniencyBasis.replace("{c}", String(basis.courses)).replace("{n}", basis.students.toLocaleString("en-US"))}{basis.coverage < 90 ? ` · ${t.leniencyPartial.replace("{p}", String(basis.coverage))}` : ""}</span>}
+                  return <td key={names[index]} className={`px-3 py-3 sm:px-4 ${cell.lead ? "bg-[#f5f5f5]" : ""}`}>
+                    {cell.value === null ? (row.metric === "leniency" && card?.matched && card.leniency === undefined ? <span className="text-xs text-[#595959]">{t.working}</span> : <span className="text-[#8c8c8c]">—</span>) : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#1f1f1f]"}`}>{format[row.metric](cell.value)}</span>}
+                    {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-xs font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : row.metric === "leniency" ? t.loosest : t.highest}</span>}
+                    {cell.thin && <span title={row.metric === "rating" ? t.thinReviews : t.thinGrades} className="ml-2 inline-block cursor-help rounded-full border border-[#ecd67a] bg-[#fff8d9] px-2 py-0.5 text-xs font-medium text-[#665000]">{t.thin}</span>}
+                    {scope && <span className="mt-0.5 block text-xs text-[#595959]">{scopeLabel(scope)}</span>}
+                    {basis && <span className="mt-0.5 block text-xs text-[#595959]">{t.leniencyBasis.replace("{c}", String(basis.courses)).replace("{n}", basis.students.toLocaleString("en-US"))}{basis.coverage < 90 ? ` · ${t.leniencyPartial.replace("{p}", String(basis.coverage))}` : ""}</span>}
                   </td>;
                 })}
               </tr>)}</tbody>
             </table>
           </div>
-          {scopeNote && <p className={`mt-2 text-xs leading-5 ${comparison.gradeScope === "mixed" ? "rounded-lg border border-[#ead8b5] bg-[#fff8e8] px-3 py-2 text-[#745424]" : "text-[#646c68]"}`}>{scopeNote.replaceAll("{course}", course)}</p>}
-          {typeof prior === "number" && <p className="mt-2 text-xs leading-5 text-[#646c68]">{t.adjustedNote.replace("{prior}", prior.toFixed(2))}</p>}
-          {shown.some((card) => card?.leniency) && <p className="mt-1.5 text-xs leading-5 text-[#646c68]">{t.leniencyNote}</p>}
+          {scopeNote && <p className={`mt-2 text-xs leading-5 ${comparison.gradeScope === "mixed" ? "rounded-lg border border-[#ecd67a] bg-[#fff8d9] px-3 py-2 text-[#665000]" : "text-[#595959]"}`}>{scopeNote.replaceAll("{course}", course)}</p>}
+          {typeof prior === "number" && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.adjustedNote.replace("{prior}", prior.toFixed(2))}</p>}
+          {shown.some((card) => card?.leniency) && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.leniencyNote}</p>}
         </section>
 
         <section className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.grades}</h2>
-          <div className="mt-2 space-y-4 rounded-2xl border border-[#e0ddd5] bg-white p-4">
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.grades}</h2>
+          <div className="mt-2 space-y-4 rounded-2xl border border-[#e2e2e2] bg-white p-4">
             {names.map((name, index) => {
               const grades = shown[index]?.grades;
               return <div key={name}>
-                <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"><span className="font-semibold text-[#24312d]">{display(index)}</span>
-                  {grades && <span className="text-xs text-[#646c68]">{[scopeLabel(grades.scope), t.students.replace("{n}", grades.students.toLocaleString("en-US")), grades.semesters ? t.semesters.replace("{n}", String(grades.semesters)) : null].filter(Boolean).join(" · ")}</span>}</p>
-                {!shown[index] ? <p className="mt-1 text-xs text-[#646c68]">{t.loading}</p> : !grades ? <p className="mt-1 text-xs text-[#646c68]">{t.noGrades}</p> : <>
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"><span className="font-semibold text-[#1f1f1f]">{display(index)}</span>
+                  {grades && <span className="text-xs text-[#595959]">{[scopeLabel(grades.scope), t.students.replace("{n}", grades.students.toLocaleString("en-US")), grades.semesters ? t.semesters.replace("{n}", String(grades.semesters)) : null].filter(Boolean).join(" · ")}</span>}</p>
+                {!shown[index] ? <p className="mt-1 text-xs text-[#595959]">{t.loading}</p> : !grades ? <p className="mt-1 text-xs text-[#595959]">{t.noGrades}</p> : <>
                   {/* The bar is decoration for the percentages listed under it, which are the accessible form. */}
-                  <div aria-hidden="true" className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#eceae3]">{grades.bands.filter((band) => band.students > 0).map((band) => <span key={band.band} style={{ width: `${band.percent}%` }} className={BAND_COLORS[band.band]} />)}</div>
-                  <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[#5d6561]">{grades.bands.map((band) => <div key={band.band} className="inline-flex items-center gap-1"><span aria-hidden="true" className={`inline-block h-2 w-2 rounded-sm ${BAND_COLORS[band.band]}`} /><dt className="font-semibold">{band.band}</dt><dd className="tabular-nums">{band.percent}%</dd></div>)}</dl>
+                  <div aria-hidden="true" className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#eeeeee]">{grades.bands.filter((band) => band.students > 0).map((band) => <span key={band.band} style={{ width: `${band.percent}%` }} className={BAND_COLORS[band.band]} />)}</div>
+                  <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[#595959]">{grades.bands.map((band) => <div key={band.band} className="inline-flex items-center gap-1"><span aria-hidden="true" className={`inline-block h-2 w-2 rounded-sm ${BAND_COLORS[band.band]}`} /><dt className="font-semibold">{band.band}</dt><dd className="tabular-nums">{band.percent}%</dd></div>)}</dl>
                 </>}
               </div>;
             })}
@@ -340,21 +340,21 @@ export default function CompareInstructorsPage() {
         </section>
 
         <section className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5d6561]">{t.said}</h2>
+          <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.said}</h2>
           <div className={`mt-2 grid gap-3 sm:grid-cols-2 ${columns}`}>
             {names.map((name, index) => {
               const card = shown[index];
-              return <article key={name} className="min-w-0 rounded-2xl border border-[#e0ddd5] bg-white p-4">
-                <h3 className="text-sm font-semibold text-[#24312d]">{display(index)}</h3>
-                {!card ? <p className="mt-2 text-xs text-[#646c68]">{t.loading}</p> : card.status === "failed" ? <p className="mt-2 text-xs text-[#8c352c]">{t.failed}</p> : !card.matched ? <p className="mt-2 text-xs text-[#646c68]">{t.unmatched}</p> : <>
+              return <article key={name} className="min-w-0 rounded-2xl border border-[#e2e2e2] bg-white p-4">
+                <h3 className="text-sm font-semibold text-[#1f1f1f]">{display(index)}</h3>
+                {!card ? <p className="mt-2 text-xs text-[#595959]">{t.loading}</p> : card.status === "failed" ? <p className="mt-2 text-xs text-[#a50f22]">{t.failed}</p> : !card.matched ? <p className="mt-2 text-xs text-[#595959]">{t.unmatched}</p> : <>
                   <div className="mt-2"><ReviewThemes themes={card.themes} total={card.reviewCount} language={language} compact /></div>
-                  {card.highlights.length ? <ul className="mt-3 space-y-2.5">{card.highlights.map((item, at) => <li key={at} className="border-t border-[#ece9e2] pt-2.5 text-xs leading-5 text-[#3e4945]">
-                    <span className="text-[11px] text-[#646c68]">{[item.courseId, item.rating !== null ? `★ ${item.rating}/5` : null].filter(Boolean).join(" · ")}</span>
+                  {card.highlights.length ? <ul className="mt-3 space-y-2.5">{card.highlights.map((item, at) => <li key={at} className="border-t border-[#eeeeee] pt-2.5 text-xs leading-5 text-[#404040]">
+                    <span className="text-xs text-[#595959]">{[item.courseId, item.rating !== null ? `★ ${item.rating}/5` : null].filter(Boolean).join(" · ")}</span>
                     <span className="block">{item.excerpt}</span>
-                  </li>)}</ul> : <p className="mt-2 text-xs text-[#646c68]">{t.noComments}</p>}
+                  </li>)}</ul> : <p className="mt-2 text-xs text-[#595959]">{t.noComments}</p>}
                   <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
-                    <a href={`/instructor?${new URLSearchParams({ name: card.name, ...(course ? { course } : {}) })}`} className="text-[#a34a39] hover:underline">{t.sections}</a>
-                    {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#a34a39] hover:underline">{t.source} ↗</a>}
+                    <a href={`/instructor?${new URLSearchParams({ name: card.name, ...(course ? { course } : {}) })}`} className="text-[#c4122a] hover:underline">{t.sections}</a>
+                    {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#c4122a] hover:underline">{t.source} ↗</a>}
                   </p>
                 </>}
               </article>;
@@ -362,7 +362,7 @@ export default function CompareInstructorsPage() {
           </div>
         </section>
 
-        <p className="mt-4 text-[11px] leading-5 text-[#646c68]">{t.note}</p>
+        <p className="mt-4 text-xs leading-5 text-[#595959]">{t.note}</p>
       </>}
     </div>
   </main>;

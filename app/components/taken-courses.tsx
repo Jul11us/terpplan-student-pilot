@@ -59,25 +59,25 @@ export default function TakenCoursesEditor({ taken, language }: { taken: TakenCo
   };
 
   if (!open) {
-    return <p className="text-xs text-[#5d6561]">
+    return <p className="text-xs text-[#595959]">
       {all.length ? <>{t.some(all.length)}{credits !== undefined ? t.creditsShown(credits) : ""}{taken?.source === "audit" ? t.fromAudit : ""}</> : credits !== undefined ? <>{t.creditsOnly}{t.creditsShown(credits)}</> : t.none}{" "}
-      <button type="button" onClick={start} className="-my-1 py-1 font-semibold text-[#9a5040] underline-offset-2 hover:underline">{taken ? t.edit : t.add}</button>
+      <button type="button" onClick={start} className="-my-1 py-1 font-semibold text-[#c4122a] underline-offset-2 hover:underline">{taken ? t.edit : t.add}</button>
     </p>;
   }
-  return <div className="rounded-xl border border-[#e0ddd5] bg-white p-3">
-    <label className="block text-xs font-semibold text-[#48534f]">{t.label}
-      <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t.placeholder} rows={2} className="mt-1.5 w-full rounded-lg border border-[#dedbd3] px-3 py-2 text-sm font-normal text-[#202728]" />
+  return <div className="rounded-xl border border-[#e2e2e2] bg-white p-3">
+    <label className="block text-xs font-semibold text-[#595959]">{t.label}
+      <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t.placeholder} rows={2} className="mt-1.5 w-full rounded-lg border border-[#d4d4d4] px-3 py-2 text-sm font-normal text-[#1f1f1f]" />
     </label>
-    <p className="mt-1 text-[11px] text-[#646c68]">{t.help}</p>
-    <label className="mt-3 block text-xs font-semibold text-[#48534f]">{t.creditsLabel}
-      <input type="number" inputMode="decimal" min={0} max={250} step={1} value={draftCredits} onChange={(event) => setDraftCredits(event.target.value)} className="mt-1.5 block w-28 rounded-lg border border-[#dedbd3] px-3 py-2 text-sm font-normal text-[#202728]" />
+    <p className="mt-1 text-xs text-[#595959]">{t.help}</p>
+    <label className="mt-3 block text-xs font-semibold text-[#595959]">{t.creditsLabel}
+      <input type="number" inputMode="decimal" min={0} max={250} step={1} value={draftCredits} onChange={(event) => setDraftCredits(event.target.value)} className="mt-1.5 block w-28 rounded-lg border border-[#d4d4d4] px-3 py-2 text-sm font-normal text-[#1f1f1f]" />
     </label>
-    <p className="mt-1 text-[11px] text-[#646c68]">{t.creditsHelp}</p>
+    <p className="mt-1 text-xs text-[#595959]">{t.creditsHelp}</p>
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button type="button" onClick={save} className="rounded-lg bg-[#273c38] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.save}</button>
-      {taken && <button type="button" onClick={() => { writeTaken(null); setOpen(false); }} className="rounded-lg border border-[#d9d6ce] px-3 py-1.5 text-xs font-semibold text-[#48534f] hover:bg-[#f7f5f0]">{t.clear}</button>}
-      <button type="button" onClick={() => setOpen(false)} className="px-2 py-1.5 text-xs font-medium text-[#5d6561] hover:underline">{t.cancel}</button>
-      <Link href="/audit" className="ml-auto text-xs font-medium text-[#a34a39] hover:underline">{t.audit}</Link>
+      <button type="button" onClick={save} className="rounded-lg bg-[#e21833] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.save}</button>
+      {taken && <button type="button" onClick={() => { writeTaken(null); setOpen(false); }} className="rounded-lg border border-[#d4d4d4] px-3 py-1.5 text-xs font-semibold text-[#595959] hover:bg-[#f5f5f5]">{t.clear}</button>}
+      <button type="button" onClick={() => setOpen(false)} className="px-2 py-1.5 text-xs font-medium text-[#595959] hover:underline">{t.cancel}</button>
+      <Link href="/audit" className="ml-auto text-xs font-medium text-[#c4122a] hover:underline">{t.audit}</Link>
     </div>
   </div>;
 }

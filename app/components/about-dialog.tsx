@@ -72,20 +72,20 @@ export default function AboutDialog({ language, onClose }: { language: Language;
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#202728]/40 px-4 py-10 sm:items-center" onClick={onClose}>
-    <section role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl border border-[#e0ddd5] bg-[#fbfaf8] p-6 text-[#202728] shadow-xl sm:p-8">
+  return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1f1f1f]/40 px-4 py-10 sm:items-center" onClick={onClose}>
+    <section role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-6 text-[#1f1f1f] shadow-xl sm:p-8">
       <div className="flex items-start justify-between gap-4">
         <h2 id="about-title" className="font-serif text-2xl">{t.title}</h2>
-        <button ref={closeRef} onClick={onClose} aria-label={t.close} className="rounded-lg border border-[#dcd9d0] px-2.5 py-1 text-sm text-[#5d6561] hover:bg-white">✕</button>
+        <button ref={closeRef} onClick={onClose} aria-label={t.close} className="rounded-lg border border-[#d4d4d4] px-2.5 py-1 text-sm text-[#595959] hover:bg-white">✕</button>
       </div>
-      <p className="mt-4 text-sm leading-6 text-[#48534f]">{t.intro}</p>
-      <p className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-xs leading-5 text-[#745424]">{t.unofficial}</p>
-      <h3 className="mt-6 text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{t.dataTitle}</h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#48534f]">{t.data.map((item) => <li key={item}>{item}</li>)}</ul>
-      <h3 className="mt-5 text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{t.privacyTitle}</h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#48534f]">{[...t.privacy, ...(analyticsEnabled ? [t.analytics] : [])].map((item) => <li key={item}>{item}</li>)}</ul>
-      <h3 className="mt-5 text-xs font-semibold uppercase tracking-[.13em] text-[#9a5040]">{t.contactTitle}</h3>
-      <p className="mt-2 text-sm leading-6 text-[#48534f]">{t.contact} <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-[#a34a39] underline underline-offset-2">{CONTACT_EMAIL}</a></p>
+      <p className="mt-4 text-sm leading-6 text-[#595959]">{t.intro}</p>
+      <p className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-xs leading-5 text-[#665000]">{t.unofficial}</p>
+      <h3 className="mt-6 text-xs font-semibold  text-[#c4122a]">{t.dataTitle}</h3>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#595959]">{t.data.map((item) => <li key={item}>{item}</li>)}</ul>
+      <h3 className="mt-5 text-xs font-semibold  text-[#c4122a]">{t.privacyTitle}</h3>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#595959]">{[...t.privacy, ...(analyticsEnabled ? [t.analytics] : [])].map((item) => <li key={item}>{item}</li>)}</ul>
+      <h3 className="mt-5 text-xs font-semibold  text-[#c4122a]">{t.contactTitle}</h3>
+      <p className="mt-2 text-sm leading-6 text-[#595959]">{t.contact} <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-[#c4122a] underline underline-offset-2">{CONTACT_EMAIL}</a></p>
     </section>
   </div>;
 }

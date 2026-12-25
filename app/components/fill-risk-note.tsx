@@ -74,10 +74,10 @@ export function useFillRisks(courseIds: string[], term: string) {
 }
 
 const BADGE: Record<FillRisk["level"], string> = {
-  hours: "border-[#edcfc7] bg-[#f5e9e5] text-[#8f4538]",
-  day: "border-[#ead8b5] bg-[#fff8e8] text-[#745424]",
-  days: "border-[#dedbd3] bg-[#f2f0eb] text-[#5d6561]",
-  full: "border-[#dedbd3] bg-[#f2f0eb] text-[#5d6561]",
+  hours: "border-[#f0bcc4] bg-[#fdeef0] text-[#c4122a]",
+  day: "border-[#ecd67a] bg-[#fff8d9] text-[#665000]",
+  days: "border-[#d4d4d4] bg-[#eeeeee] text-[#595959]",
+  full: "border-[#d4d4d4] bg-[#eeeeee] text-[#595959]",
 };
 
 // "Fills within a day" as a badge, or the whole sentence with what to do about it. Rendered null when
@@ -88,6 +88,6 @@ export function FillRiskNote({ risk, language, compact = false }: { risk: FillRi
   // Hours rounded (at least one); days rounded up, so "within 3 days" holds (a "days" risk took over a day: 2 or 3).
   const span = risk.hours === null ? "" : risk.level === "days" ? t.days(Math.ceil(risk.hours / 24)) : t.hours(Math.max(1, Math.round(risk.hours)));
   const sentence = fill(t.note[risk.level], { span, term: formatTermName(risk.term, language) });
-  if (compact) return <span title={sentence} className={`ml-1.5 inline-block rounded-full border px-2 py-0.5 align-middle text-[10px] font-semibold ${BADGE[risk.level]}`}>{t.badge[risk.level]}</span>;
-  return <p className={`mt-1 text-xs font-medium ${risk.level === "hours" || risk.level === "day" ? "text-[#8f4538]" : "text-[#745424]"}`}>{risk.level === "hours" ? "⚡ " : ""}{sentence}</p>;
+  if (compact) return <span title={sentence} className={`ml-1.5 inline-block rounded-full border px-2 py-0.5 align-middle text-xs font-semibold ${BADGE[risk.level]}`}>{t.badge[risk.level]}</span>;
+  return <p className={`mt-1 text-xs font-medium ${risk.level === "hours" || risk.level === "day" ? "text-[#c4122a]" : "text-[#665000]"}`}>{risk.level === "hours" ? "⚡ " : ""}{sentence}</p>;
 }

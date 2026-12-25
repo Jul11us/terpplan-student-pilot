@@ -90,40 +90,40 @@ export default function RegisterPage() {
     setDay(latest);
     setSaveFailed(!registrationDayIsSaved());
   };
-  const chip = (key: string, text: string, large = false) => <button type="button" onClick={() => void write(key, text)} title={t.copied} className={`rounded-lg border border-[#d9d6ce] bg-[#fbfaf8] font-mono font-semibold text-[#24312d] hover:bg-white ${large ? "px-3 py-2 text-base" : "px-2 py-1 text-xs"}`}>{copied === key ? `✓ ${t.copied}` : text}</button>;
+  const chip = (key: string, text: string, large = false) => <button type="button" onClick={() => void write(key, text)} title={t.copied} className={`rounded-lg border border-[#d4d4d4] bg-[#fafafa] font-mono font-semibold text-[#1f1f1f] hover:bg-white ${large ? "px-3 py-2 text-base" : "px-2 py-1 text-xs"}`}>{copied === key ? `✓ ${t.copied}` : text}</button>;
   const when = day ? new Date(day.savedAt).toLocaleString(language === "zh" ? "zh-CN" : "en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
   return <main lang={language} className="tool-page register">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} />
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-8 sm:px-8">
+    <div className="mx-auto max-w-[76rem] px-5 pb-16 pt-8 sm:px-8 tool-narrow">
       <ToolHeading icon="audit" label="Testudo" title={day ? t.title(/^\d{6}$/.test(day.term) ? formatTermName(day.term, language) : day.termName) : t.eyebrow} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]} />
-      {saveFailed && <p role="alert" className="mt-3 rounded-xl border border-[#ead8b5] bg-[#fff8e8] px-4 py-3 text-xs leading-5 text-[#745424]">{t.saveFailed} <button type="button" onClick={retrySave} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
-      {loaded && !day && <div className="mt-4 rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-4"><p className="text-sm leading-6 text-[#5d6561]">{t.none}</p><Link href="/plan" className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-[#273c38] px-4 text-sm font-semibold text-white hover:bg-[#1d302c]">{t.goPlan} →</Link></div>}
+      {saveFailed && <p role="alert" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-xs leading-5 text-[#665000]">{t.saveFailed} <button type="button" onClick={retrySave} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
+      {loaded && !day && <div className="mt-4 rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-4"><p className="text-sm leading-6 text-[#595959]">{t.none}</p><Link href="/plan" className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-[#e21833] px-4 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.goPlan} →</Link></div>}
       {day && <>
-        <div className="mt-4 rounded-2xl border border-[#e0ddd5] bg-white p-4">
-          {reminder.date && reminder.time ? <RegistrationCountdown date={reminder.date} time={reminder.time} language={language} large /> : <p className="text-xs text-[#646c68]">{t.noTime}</p>}
+        <div className="mt-4 rounded-2xl border border-[#e2e2e2] bg-white p-4">
+          {reminder.date && reminder.time ? <RegistrationCountdown date={reminder.date} time={reminder.time} language={language} large /> : <p className="text-xs text-[#595959]">{t.noTime}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <a href="https://app.testudo.umd.edu/" target="_blank" rel="noreferrer" className="rounded-lg bg-[#a34a39] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8f3f30]">{t.testudo} ↗</a>
-            <button type="button" onClick={() => void write("all", day.courses.map((course) => `${course.courseId} ${course.section}`).join("\n"))} className="rounded-lg bg-[#273c38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d302c]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
-            <span className="text-xs text-[#5d6561]" aria-live="polite">{t.progress(day.done.length, day.courses.length)}</span>
+            <a href="https://app.testudo.umd.edu/" target="_blank" rel="noreferrer" className="rounded-lg bg-[#e21833] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.testudo} ↗</a>
+            <button type="button" onClick={() => void write("all", day.courses.map((course) => `${course.courseId} ${course.section}`).join("\n"))} className="rounded-lg border border-[#8c8c8c] bg-white px-4 py-2.5 text-sm font-semibold text-[#404040] hover:bg-[#eeeeee]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
+            <span className="text-xs text-[#595959]" aria-live="polite">{t.progress(day.done.length, day.courses.length)}</span>
           </div>
         </div>
-        {failed && <p role="alert" className="mt-3 text-xs text-[#8c352c]">{t.copyFailed}</p>}
+        {failed && <p role="alert" className="mt-3 text-xs text-[#a50f22]">{t.copyFailed}</p>}
         <ol className="mt-4 space-y-3">{day.courses.map((course) => {
           const done = day.done.includes(registrationCourseKey(day.term, course.courseId, course.section));
-          return <li key={course.courseId} className={`rounded-2xl border p-4 ${done ? "border-[#cddbd1] bg-[#edf3ef]" : "border-[#e3e0d8] bg-white"}`}>
+          return <li key={course.courseId} className={`rounded-2xl border p-4 ${done ? "border-[#d4d4d4] bg-[#eeeeee]" : "border-[#e2e2e2] bg-white"}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className={`text-sm text-[#48534f] ${done ? "line-through" : ""}`}>{course.title}{course.full && <span className="ml-2 rounded-full bg-[#f5e9e5] px-1.5 py-0.5 text-[10px] font-semibold text-[#8f4538] no-underline">{t.full}</span>}</p>
+                <p className={`text-sm text-[#595959] ${done ? "line-through" : ""}`}>{course.title}{course.full && <span className="ml-2 rounded-full bg-[#fdeef0] px-1.5 py-0.5 text-xs font-semibold text-[#c4122a] no-underline">{t.full}</span>}</p>
                 <div className="mt-2 flex flex-wrap gap-2">{chip(`${course.courseId}:course`, course.courseId, true)}{chip(`${course.courseId}:section`, course.section, true)}</div>
               </div>
-              <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm font-medium text-[#273c38]"><input type="checkbox" checked={done} onChange={(event) => changeDone(course.courseId, course.section, event.target.checked)} className="h-4 w-4 accent-[#273c38]" />{t.registered}</label>
+              <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm font-medium text-[#404040]"><input type="checkbox" checked={done} onChange={(event) => changeDone(course.courseId, course.section, event.target.checked)} className="h-4 w-4 accent-[#404040]" />{t.registered}</label>
             </div>
-            {!done && <div className="mt-3 border-t border-[#eeebe4] pt-2 text-xs text-[#5d6561]">{course.backups.length ? <><span>{t.backups}</span> <span className="mt-1 flex flex-wrap gap-1.5">{course.backups.map((backup) => <span key={backup.section} className="inline-flex items-center gap-1">{chip(`${course.courseId}:${backup.section}`, backup.section)}{backup.full && <span className="text-[10px] font-semibold text-[#8f4538]">{t.full}</span>}</span>)}</span></> : t.noBackups}</div>}
+            {!done && <div className="mt-3 border-t border-[#eeeeee] pt-2 text-xs text-[#595959]">{course.backups.length ? <><span>{t.backups}</span> <span className="mt-1 flex flex-wrap gap-1.5">{course.backups.map((backup) => <span key={backup.section} className="inline-flex items-center gap-1">{chip(`${course.courseId}:${backup.section}`, backup.section)}{backup.full && <span className="text-xs font-semibold text-[#c4122a]">{t.full}</span>}</span>)}</span></> : t.noBackups}</div>}
           </li>;
         })}</ol>
-        {day.missing.length > 0 && <p className="mt-3 rounded-lg border border-[#e7c6bf] bg-[#fff0ec] px-3 py-2 text-xs text-[#8c352c]">{t.missing} {day.missing.join(", ")}</p>}
-        <p className="mt-4 text-[11px] leading-5 text-[#646c68]">{t.confirm} {!saveFailed && t.saved(when)}</p>
+        {day.missing.length > 0 && <p className="mt-3 rounded-lg border border-[#f0bcc4] bg-[#fdeef0] px-3 py-2 text-xs text-[#a50f22]">{t.missing} {day.missing.join(", ")}</p>}
+        <p className="mt-4 text-xs leading-5 text-[#595959]">{t.confirm} {!saveFailed && t.saved(when)}</p>
       </>}
     </div>
   </main>;

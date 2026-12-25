@@ -37,10 +37,10 @@ const copy = {
 
 const SANS = `"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial, Helvetica, sans-serif`;
 const SERIF = `Georgia, "Songti SC", "Noto Serif CJK SC", "SimSun", serif`;
-const INK = "#202728", MUTED = "#646c68", LINE = "#e3e0d8", BG = "#f5f3ef", BRAND = "#bd302f";
+const INK = "#1f1f1f", MUTED = "#595959", LINE = "#e2e2e2", BG = "#f5f5f5", BRAND = "#c4122a";
 // A light fill and a strong edge per course, in the site's muted palette.
-const FILLS = ["#dbe8e0", "#f3dfd6", "#e2e2f2", "#f4ead0", "#d9e9ee", "#ece0ec", "#e6ecd6", "#f0e2d0", "#dde4ea", "#efe6dd"];
-const EDGES = ["#2f6b52", "#a34a39", "#4d4f9c", "#9a7420", "#2c6f86", "#86507f", "#5f7a2c", "#a2622c", "#486178", "#7d6450"];
+const FILLS = ["#dbe8e0", "#f0bcc4", "#e2e2f2", "#eeeeee", "#d9e9ee", "#ece0ec", "#eeeeee", "#e2e2e2", "#dde4ea", "#e2e2e2"];
+const EDGES = ["#2f6b52", "#c4122a", "#4d4f9c", "#d4a300", "#2c6f86", "#86507f", "#5f7a2c", "#d4a300", "#486178", "#d4a300"];
 
 const clock = (value: number, short = false) => {
   const hour = Math.floor(value / 60), minute = value % 60;
@@ -107,12 +107,12 @@ export function drawScheduleImage(canvas: HTMLCanvasElement, model: ImageModel, 
 
   ctx.fillStyle = "#fff"; roundRect(ctx, P, gridTop, W - 2 * P, gridBottom - gridTop, 22); ctx.fill();
   ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke();
-  ctx.font = `600 24px ${SANS}`; ctx.fillStyle = "#48534f"; ctx.textAlign = "center";
+  ctx.font = `600 24px ${SANS}`; ctx.fillStyle = "#595959"; ctx.textAlign = "center";
   model.days.forEach((day, index) => ctx.fillText(texts.days[day] ?? day, gridLeft + columnWidth * (index + 0.5), gridTop + 32));
   ctx.textAlign = "right"; ctx.font = `400 19px ${SANS}`;
   const step = (model.to - model.from) / 60 > 12 ? 120 : 60;
   for (let minutes = model.from; minutes <= model.to; minutes += 60) {
-    ctx.strokeStyle = minutes === model.from ? LINE : "#efede8"; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = minutes === model.from ? LINE : "#eeeeee"; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(gridLeft, y(minutes)); ctx.lineTo(W - P - 14, y(minutes)); ctx.stroke();
     if ((minutes - model.from) % step === 0 && minutes < model.to) { ctx.fillStyle = MUTED; ctx.fillText(clock(minutes, true), gridLeft - 12, y(minutes) + 20); }
   }
@@ -122,7 +122,7 @@ export function drawScheduleImage(canvas: HTMLCanvasElement, model: ImageModel, 
     if (column < 0) continue;
     const x = gridLeft + column * columnWidth + 5, w = columnWidth - 10, top1 = y(block.start) + 2, h = Math.max(22, y(block.end) - y(block.start) - 4);
     const busy = block.courseId === null;
-    ctx.fillStyle = busy ? "#ebe9e4" : FILLS[block.color % FILLS.length]; roundRect(ctx, x, top1, w, h, 10); ctx.fill();
+    ctx.fillStyle = busy ? "#eeeeee" : FILLS[block.color % FILLS.length]; roundRect(ctx, x, top1, w, h, 10); ctx.fill();
     if (!busy) { ctx.fillStyle = EDGES[block.color % EDGES.length]; roundRect(ctx, x, top1, 7, h, 3.5); ctx.fill(); }
     ctx.save(); roundRect(ctx, x, top1, w, h, 10); ctx.clip();
     ctx.textAlign = "left"; ctx.fillStyle = busy ? MUTED : INK;
@@ -153,7 +153,7 @@ export function drawScheduleImage(canvas: HTMLCanvasElement, model: ImageModel, 
   ctx.fillStyle = INK; ctx.font = `700 32px ${SANS}`; ctx.fillText(texts.scan, textLeft, footerTop + 56);
   ctx.fillStyle = MUTED; ctx.font = `400 24px ${SANS}`;
   wrap(ctx, texts.scanMore, textWidth).slice(0, 3).forEach((line, index) => ctx.fillText(line, textLeft, footerTop + 100 + index * 34));
-  ctx.fillStyle = "#a34a39"; ctx.font = `700 26px ${SANS}`; ctx.fillText("terpplan.com", textLeft, footerTop + qrSize - 14);
+  ctx.fillStyle = "#c4122a"; ctx.font = `700 26px ${SANS}`; ctx.fillText("terpplan.com", textLeft, footerTop + qrSize - 14);
   return true;
 }
 
@@ -204,26 +204,26 @@ export function ShareImage({ sections, busyBlocks, term, language, path, buttonC
     countUse("shareImage");
     try { await navigator.share({ files: [file] }); } catch { /* closed the share sheet */ }
   };
-  const choice = (active: boolean) => `rounded-md px-2.5 py-1 text-xs font-semibold ${active ? "bg-[#273c38] text-white" : "text-[#48534f] hover:bg-[#f1efe9]"}`;
+  const choice = (active: boolean) => `rounded-md px-2.5 py-1 text-xs font-semibold ${active ? "bg-[#1f1f1f] text-white" : "text-[#595959] hover:bg-[#eeeeee]"}`;
 
   return <>
     <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className={buttonClass}>{t.button}</button>
-    {open && <div className="order-last basis-full rounded-xl border border-[#e3e0d8] bg-[#fbfaf8] p-3">
+    {open && <div className="order-last basis-full rounded-xl border border-[#e2e2e2] bg-[#fafafa] p-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div role="group" className="inline-flex rounded-lg border border-[#d9d6ce] bg-white p-0.5">
+        <div role="group" className="inline-flex rounded-lg border border-[#d4d4d4] bg-white p-0.5">
           {(["post", "story"] as const).map((value) => <button key={value} type="button" aria-pressed={format === value} onClick={() => setFormat(value)} className={choice(format === value)}>{t[value]}</button>)}
         </div>
-        {busyBlocks.length > 0 && <label className="inline-flex items-center gap-1.5 text-xs text-[#48534f]"><input type="checkbox" checked={showBusy} onChange={(event) => setShowBusy(event.target.checked)} />{t.busy}</label>}
+        {busyBlocks.length > 0 && <label className="inline-flex items-center gap-1.5 text-xs text-[#595959]"><input type="checkbox" checked={showBusy} onChange={(event) => setShowBusy(event.target.checked)} />{t.busy}</label>}
       </div>
       <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
         {/* A picture drawn in this browser (a blob: URL), which next/image cannot optimize. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {current ? <img src={current.url} alt={t.button} className={`rounded-lg border border-[#e3e0d8] shadow-sm ${format === "story" ? "w-44 sm:w-52" : "w-56 sm:w-64"}`} />
-          : <p className="text-xs text-[#646c68]">{failed ? t.failed : t.making}</p>}
+        {current ? <img src={current.url} alt={t.button} className={`rounded-lg border border-[#e2e2e2] shadow-sm ${format === "story" ? "w-44 sm:w-52" : "w-56 sm:w-64"}`} />
+          : <p className="text-xs text-[#595959]">{failed ? t.failed : t.making}</p>}
         {current && <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-col sm:items-start">
-          <a href={current.url} download={fileName} onClick={() => countUse("shareImage")} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c]">{t.download}</a>
+          <a href={current.url} download={fileName} onClick={() => countUse("shareImage")} className="rounded-lg bg-[#1f1f1f] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1f1f1f]">{t.download}</a>
           {canShare && <button type="button" onClick={() => void share()} className={buttonClass}>{t.share}</button>}
-          <p className="basis-full text-[11px] leading-5 text-[#646c68] sm:basis-auto">{t.note}</p>
+          <p className="basis-full text-[11px] leading-5 text-[#595959] sm:basis-auto">{t.note}</p>
         </div>}
       </div>
     </div>}

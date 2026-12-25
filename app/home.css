@@ -1,15 +1,15 @@
 .tp-home {
-  --brick: #b4312d;
-  --ink: #1e342f;
-  background: #fffefa;
-  font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  --brick: #c4122a;
+  --ink: #1f1f1f;
+  background: #ffffff;
+  font-family: var(--font-ui);
 }
 .tp-home :is(a, button) { transition: color .18s, background-color .18s, border-color .18s, box-shadow .18s }
-.tp-home :is(button, a, summary):focus-visible { outline: 3px solid #347865; outline-offset: 3px }
+.tp-home :is(button, a, summary):focus-visible { outline: 3px solid #c4122a; outline-offset: 3px }
 .home-hero {
   position: relative;
   isolation: isolate;
-  background-color: #fffdf6;
+  background-color: #ffffff;
 }
 .home-hero::before {
   content: "";
@@ -32,26 +32,27 @@
   gap: 3.5rem;
   padding-block: 3.75rem 8rem;
 }
+/* The registration-day notice makes the text column taller; keep its last line above the trees. */
+@media (min-width: 58.01rem) { .hero-grid:has(.hero-copy > a) { padding-bottom: 14rem } }
 .hero-copy { padding-top: 1.125rem }
 .hero-school, .hero-links, .hero-note, .home-button { display: flex; align-items: center }
 .hero-school {
   color: var(--brick);
   font-size: .8125rem;
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: .15em;
+  
   gap: .625rem;
 }
 #home-title {
-  font: 500 clamp(3.5rem, 6.35vw, 5.125rem)/1.01 Georgia, "Times New Roman", serif;
-  letter-spacing: -.055em;
+  font: 700 clamp(2.75rem, 4.7vw, 3.85rem)/1.08 var(--font-ui);
+  letter-spacing: -.03em;
   margin: 1.15rem 0 1.4rem;
   color: var(--ink);
 }
-#home-title em { display: block; color: var(--brick); letter-spacing: -.04em }
-.tp-home:lang(zh) #home-title { font: bold clamp(3rem, 4.7vw, 3.85rem)/1.19 "Songti SC", SimSun, serif; letter-spacing: -.04em }
+#home-title em { display: block; font-style: normal; color: var(--brick); letter-spacing: -.04em }
+.tp-home:lang(zh) #home-title { font: bold clamp(3rem, 4.7vw, 3.85rem)/1.19 var(--font-ui); letter-spacing: -.04em }
 .tp-home:lang(zh) #home-title em { font-style: normal }
-.hero-lead { font-size: 1.1875rem; line-height: 1.55; color: #465450; max-width: 27rem; text-wrap: pretty }
+.hero-lead { font-size: 1.1875rem; line-height: 1.55; color: #595959; max-width: 27rem; text-wrap: pretty }
 .hero-links { gap: .85rem; flex-wrap: wrap; margin-top: 1.85rem }
 .home-button {
   display: inline-flex;
@@ -65,17 +66,17 @@
   box-shadow: 0 2px 3px #322a2010;
   border: 1px solid transparent;
 }
-.home-primary, .home-header-link { background: var(--brick); color: white }
-.home-primary:hover, .home-header-link:hover { background: #922724; box-shadow: 0 4px 12px #943b3026 }
+.home-primary, .home-header-link { background: #e21833; color: white }
+.home-primary:hover, .home-header-link:hover { background: #a50f22; box-shadow: 0 4px 12px #943b3026 }
 .home-header-link { font-size: .9375rem; padding: .65rem 1.2rem; border-radius: .65rem }
-.home-demo { border-color: #cecec5; background: #fffefa }
-.home-demo:hover { background: #f4f7f3; border-color: #86998e }
-.hero-note { margin-top: 1rem; font-size: .875rem; gap: .45rem; color: #51615a }
+.home-demo { border-color: #d4d4d4; background: #ffffff }
+.home-demo:hover { background: #f5f5f5; border-color: #8c8c8c }
+.hero-note { margin-top: 1rem; font-size: .875rem; gap: .45rem; color: #595959 }
 .hero-note svg { color: #277559 }
 .timetable-sketch {
   background: #fff;
   border-radius: 1.4rem;
-  border: 1px solid #e1e2da;
+  border: 1px solid #e2e2e2;
   box-shadow: 0 18px 50px -14px #37362230, 0 3px 8px #28271908;
   min-width: 0;
   container-type: inline-size;
@@ -86,28 +87,28 @@
 .week-heading { margin-bottom: 1rem }
 .week-heading > svg { color: var(--brick) }
 .week-heading strong { font-size: 1.125rem; font-weight: 650; letter-spacing: -.025em }
-.week-heading > span { color: #65736e; font-size: .875rem }
-.week-heading .sketch-control { width: 2.15rem; height: 2.15rem; border: 1px solid #e3e6e1; border-radius: .65rem; color: #42564e }
+.week-heading > span { color: #595959; font-size: .875rem }
+.week-heading .sketch-control { width: 2.15rem; height: 2.15rem; border: 1px solid #e2e2e2; border-radius: .65rem; color: #595959 }
 .week-heading .sketch-control svg { width: 1rem; height: 1rem }
 .week-chart { grid-template-columns: 2.35rem minmax(0, 1fr); row-gap: .875rem }
 .week-chart .week-axis, .week-chart .week-columns { height: 18rem }
 .course-stacked { display: none }
 .week-choices { margin: 1.35rem auto 0; justify-content: center; gap: .5rem }
 .week-choices button {
-  border: 1px solid #dedfd9;
+  border: 1px solid #e2e2e2;
   border-radius: 2rem;
   padding: .45rem 1rem;
   font-size: .875rem;
   font-weight: 500;
-  color: #314e44;
+  color: #404040;
 }
-.week-choices button:hover { border-color: #729e89; background: #eff8f2 }
-.week-choices button[aria-pressed=true] { color: white; background: #2d5d50; border-color: #2d5d50 }
+.week-choices button:hover { border-color: #8c8c8c; background: #f5f5f5 }
+.week-choices button[aria-pressed=true] { color: white; background: #1f1f1f; border-color: #1f1f1f }
 .timetable-sketch figcaption {
   margin-top: .85rem;
-  border-top: 1px solid #e8ebe6;
+  border-top: 1px solid #eeeeee;
   min-height: 2.65rem;
-  color: #3b6354;
+  color: #595959;
   font-size: .875rem;
   line-height: 1.35;
   padding-top: .6rem;
@@ -135,12 +136,10 @@
 .home-steps { background: white }
 .home-steps ol { grid-template-columns: repeat(3, 1fr); gap: 3rem; padding-block: 3.15rem }
 .home-steps li { display: flex; align-items: start; gap: 1.1rem }
-.step-icon { flex: none; display: grid; place-items: center; border-radius: 1rem; width: 3.25rem; height: 3.25rem; background: #fce9e4; color: #b5352b }
-.home-steps li:nth-child(2) .step-icon { background: #e6f2eb; color: #2d6a52 }
-.home-steps li:nth-child(3) .step-icon { background: #fff1d4; color: #996313 }
-.home-steps h3 { font: bold 1.38rem/1.3 Georgia, serif; letter-spacing: -.03em }
-.home-steps p { margin-top: .45rem; color: #52605b; line-height: 1.55 }
-.tp-home h2.font-serif { font-family: Georgia, serif; letter-spacing: -.03em; line-height: 1.2 }
+.step-icon { flex: none; display: grid; place-items: center; border-radius: 1rem; width: 3.25rem; height: 3.25rem; background: #1f1f1f; color: white }
+.home-steps h3 { font: bold 1.38rem/1.3 var(--font-ui); letter-spacing: -.03em }
+.home-steps p { margin-top: .45rem; color: #595959; line-height: 1.55 }
+.tp-home h2.font-serif { font-family: var(--font-ui); letter-spacing: -.03em; line-height: 1.2 }
 @media (max-width: 71rem) {
   .hero-grid { gap: 2rem; padding-block: 3rem 7rem }
   .home-steps ol { gap: 1.75rem }

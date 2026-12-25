@@ -65,7 +65,7 @@ export function FinalExamsCard({ term, courses, language }: { term: string; cour
   const untimed = plan.exams.filter((exam) => !("time" in exam));
   const incomplete = untimed.length > 0;
   const problem = plan.clashes.length > 0 || plan.busyDays.length > 0 || incomplete;
-  const tone = plan.clashes.length ? "border-[#e7c6bf] bg-[#fff0ec] text-[#8c352c]" : plan.busyDays.length ? "border-[#ead8b5] bg-[#fff8e8] text-[#745424]" : incomplete ? "border-[#d9dcd9] bg-[#f3f4f2] text-[#5d6561]" : "border-[#cddbd1] bg-[#edf3ef] text-[#315c43]";
+  const tone = plan.clashes.length ? "border-[#f0bcc4] bg-[#fdeef0] text-[#a50f22]" : plan.busyDays.length ? "border-[#ecd67a] bg-[#fff8d9] text-[#665000]" : incomplete ? "border-[#d4d4d4] bg-[#f5f5f5] text-[#595959]" : "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]";
   // Only a term's own posted table goes on a calendar; estimates stay on the page.
   const events = examEvents(plan, { summary: t.eventSummary, description: t.eventDescription });
   const download = () => {
@@ -79,32 +79,32 @@ export function FinalExamsCard({ term, courses, language }: { term: string; cour
   };
   const verdict = plan.clashes.length ? (plan.clashes.length === 1 ? t.clash : t.clashes).replace("{n}", String(plan.clashes.length)) : plan.busyDays.length ? t.busy : incomplete ? t.incomplete : t.clear;
   const row = (exam: CourseExam) => {
-    if (!("time" in exam)) return <li key={exam.courseId} className="flex flex-wrap gap-x-2 text-[#5d6561]"><span className="font-semibold text-[#48534f]">{exam.courseId}</span><span>{exam.kind === "online" ? t.online : t.unknown}</span></li>;
+    if (!("time" in exam)) return <li key={exam.courseId} className="flex flex-wrap gap-x-2 text-[#595959]"><span className="font-semibold text-[#595959]">{exam.courseId}</span><span>{exam.kind === "online" ? t.online : t.unknown}</span></li>;
     const flagged = clashing.has(exam.courseId);
     // Phones: the course, then its day and time under it. Wider screens: day, time and course in columns.
-    return <li key={exam.courseId} className={`grid gap-x-2 sm:grid-cols-[6.5rem_7.5rem_minmax(0,1fr)] sm:items-baseline ${flagged ? "font-semibold text-[#8c352c]" : busy.has(exam.courseId) ? "text-[#745424]" : "text-[#48534f]"}`}>
-      <span className="sm:order-last"><span className="font-semibold">{exam.courseId}</span>{exam.kind !== "standard" && <span className="ml-1.5 text-[11px] font-normal text-[#646c68]">{exam.kind === "common" ? t.common : t.evening}</span>}</span>
+    return <li key={exam.courseId} className={`grid gap-x-2 sm:grid-cols-[6.5rem_7.5rem_minmax(0,1fr)] sm:items-baseline ${flagged ? "font-semibold text-[#a50f22]" : busy.has(exam.courseId) ? "text-[#665000]" : "text-[#595959]"}`}>
+      <span className="sm:order-last"><span className="font-semibold">{exam.courseId}</span>{exam.kind !== "standard" && <span className="ml-1.5 text-xs font-normal text-[#595959]">{exam.kind === "common" ? t.common : t.evening}</span>}</span>
       <span className="flex gap-2 sm:contents"><span>{examDayLabel(exam.time.day, plan.dates, plan.official, language)}</span><span className="tabular-nums">{timeText(exam.time)}</span></span>
     </li>;
   };
-  return <div className="mb-3 rounded-xl border border-[#e3e0d8] bg-white px-4 py-3">
+  return <div className="mb-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs font-semibold text-[#273c38]">{t.title}{!plan.official && <span className="ml-1.5 font-normal text-[#646c68]">· {t.estimated}</span>}</p>
+      <p className="text-xs font-semibold text-[#404040]">{t.title}{!plan.official && <span className="ml-1.5 font-normal text-[#595959]">· {t.estimated}</span>}</p>
       <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{verdict}</span>
     </div>
-    {incomplete && <p className="mt-1.5 text-xs leading-5 text-[#5d6561]">{t.incompleteNote.replace("{courses}", untimed.map((exam) => exam.courseId).join(", "))}</p>}
-    {plan.clashes.map(([a, b]) => <p key={a + b} className="mt-1.5 text-xs leading-5 text-[#8c352c]">{t.clashNote.replace("{a}", a).replace("{b}", b)}</p>)}
-    {plan.busyDays.map((entry) => <p key={entry.day} className="mt-1.5 text-xs leading-5 text-[#745424]">{t.busyNote.replace("{day}", examDayLabel(entry.day, plan.dates, plan.official, language)).replace("{n}", String(entry.courseIds.length))}</p>)}
+    {incomplete && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.incompleteNote.replace("{courses}", untimed.map((exam) => exam.courseId).join(", "))}</p>}
+    {plan.clashes.map(([a, b]) => <p key={a + b} className="mt-1.5 text-xs leading-5 text-[#a50f22]">{t.clashNote.replace("{a}", a).replace("{b}", b)}</p>)}
+    {plan.busyDays.map((entry) => <p key={entry.day} className="mt-1.5 text-xs leading-5 text-[#665000]">{t.busyNote.replace("{day}", examDayLabel(entry.day, plan.dates, plan.official, language)).replace("{n}", String(entry.courseIds.length))}</p>)}
     {/* Open from the start when something needs a look; counted only when the student opens it. */}
     <details open={problem} className="mt-1.5">
-      <summary onClick={(event) => { if (!(event.currentTarget.parentElement as HTMLDetailsElement).open) countUse("exams"); }} className="min-h-6 cursor-pointer text-xs font-medium text-[#48534f]">{t.show}</summary>
+      <summary onClick={(event) => { if (!(event.currentTarget.parentElement as HTMLDetailsElement).open) countUse("exams"); }} className="min-h-6 cursor-pointer text-xs font-medium text-[#595959]">{t.show}</summary>
       <ul className="mt-1.5 space-y-1.5 text-xs leading-5 sm:space-y-1">{plan.exams.map(row)}</ul>
       {events.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <button type="button" onClick={download} className="rounded-lg border border-[#536d64] px-3 py-1.5 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.exportExams}</button>
-        <a href="https://app.testudo.umd.edu/soc/exam/" target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#a34a39] hover:underline">{t.testudo} ↗</a>
-        <p className="basis-full text-[11px] leading-4 text-[#646c68]">{t.exportNote}</p>
+        <button type="button" onClick={download} className="rounded-lg border border-[#8c8c8c] px-3 py-1.5 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.exportExams}</button>
+        <a href="https://app.testudo.umd.edu/soc/exam/" target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#c4122a] hover:underline">{t.testudo} ↗</a>
+        <p className="basis-full text-xs leading-4 text-[#595959]">{t.exportNote}</p>
       </div>}
-      <p className="mt-2 text-[11px] leading-4 text-[#646c68]">{(plan.official ? t.official : t.estimate).replace("{term}", formatTermName(term, language)).replace("{from}", formatTermName(plan.from, language))} <a href={REGISTRAR} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#a34a39] hover:underline">{t.source} ↗</a></p>
+      <p className="mt-2 text-xs leading-4 text-[#595959]">{(plan.official ? t.official : t.estimate).replace("{term}", formatTermName(term, language)).replace("{from}", formatTermName(plan.from, language))} <a href={REGISTRAR} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#c4122a] hover:underline">{t.source} ↗</a></p>
     </details>
   </div>;
 }

@@ -8,8 +8,8 @@ import { formatSeatReadTime } from "@/lib/seat-time";
 
 type Language = "en" | "zh";
 const weekdays = { en: WEEKDAYS, zh: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] };
-const field = "min-w-0 rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-sm text-[#202728]";
-const button = "rounded-lg border border-[#536d64] px-3 py-2 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef] disabled:opacity-50";
+const field = "min-w-0 rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm text-[#1f1f1f]";
+const button = "rounded-lg border border-[#8c8c8c] px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-50";
 const dayLabel = (day: string, language: Language) => weekdays[language][WEEKDAYS.indexOf(day as typeof WEEKDAYS[number])] ?? day;
 
 export function PersonalSchedule({ blocks, buffer, onBlocks, onBuffer, language }: { blocks: BusyBlock[]; buffer: number; onBlocks: (blocks: BusyBlock[]) => void; onBuffer: (buffer: number) => void; language: Language }) {
@@ -21,17 +21,17 @@ export function PersonalSchedule({ blocks, buffer, onBlocks, onBuffer, language 
   const [end, setEnd] = useState("13:00");
   const [invalid, setInvalid] = useState(false);
   const reset = () => { setEditing(null); setLabel(""); setInvalid(false); };
-  return <section className="mt-5 border-t border-[#e8e5dd] pt-5">
+  return <section className="mt-5 border-t border-[#e2e2e2] pt-5">
     <h4 className="font-semibold">{zh ? "个人日程与课间缓冲" : "Personal schedule & class buffer"}</h4>
-    <p className="mt-1 text-xs leading-5 text-[#646c68]">{zh ? "固定日程每周重复，排课和换班会避开这些时段。日程名称不会随排课请求发送；登录后会和方案一起同步到你的账号。" : "Weekly commitments reserve these times when generating or changing sections. Event names are not sent with scheduling requests; when you are signed in, they sync to your account with your plan."}</p>
-    <label className="mt-3 flex flex-wrap items-center gap-3 text-xs font-medium text-[#5d6561]">{zh ? "两次上课之间至少留出" : "Minimum time between classes"}
+    <p className="mt-1 text-xs leading-5 text-[#595959]">{zh ? "固定日程每周重复，排课和换班会避开这些时段。日程名称不会随排课请求发送；登录后会和方案一起同步到你的账号。" : "Weekly commitments reserve these times when generating or changing sections. Event names are not sent with scheduling requests; when you are signed in, they sync to your account with your plan."}</p>
+    <label className="mt-3 flex flex-wrap items-center gap-3 text-xs font-medium text-[#595959]">{zh ? "两次上课之间至少留出" : "Minimum time between classes"}
       <select aria-label={zh ? "课间缓冲" : "Class buffer"} value={buffer} onChange={(event) => onBuffer(Number(event.target.value))} className={field}>
         {[...new Set([0, 5, 10, 15, 20, 30, 45, 60, 90, 120, buffer])].sort((a, b) => a - b).map((value) => <option key={value} value={value}>{value} {zh ? "分钟" : "min"}</option>)}
       </select>
     </label>
-    <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{zh ? "缓冲用于上课之间，不扩展个人日程；这是你设定的预留时间，不是步行时间估算。" : "The buffer applies between classes, without extending personal commitments. It reserves your chosen time; it is not a walking-time estimate."}</p>
-    {blocks.length > 0 && <ul className="mt-4 space-y-2">{blocks.map((block) => <li key={block.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f3f1eb] px-3 py-2 text-xs">
-      <div><strong>{block.label || (zh ? "固定日程" : "Commitment")}</strong><span className="ml-2 text-[#5d6561]">{block.days.map((day) => dayLabel(day, language)).join(" / ")} · {block.start}–{block.end}</span></div>
+    <p className="mt-1 text-xs leading-5 text-[#595959]">{zh ? "缓冲用于上课之间，不扩展个人日程；这是你设定的预留时间，不是步行时间估算。" : "The buffer applies between classes, without extending personal commitments. It reserves your chosen time; it is not a walking-time estimate."}</p>
+    {blocks.length > 0 && <ul className="mt-4 space-y-2">{blocks.map((block) => <li key={block.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#eeeeee] px-3 py-2 text-xs">
+      <div><strong>{block.label || (zh ? "固定日程" : "Commitment")}</strong><span className="ml-2 text-[#595959]">{block.days.map((day) => dayLabel(day, language)).join(" / ")} · {block.start}–{block.end}</span></div>
       <div className="flex gap-2"><button type="button" className={button} onClick={() => { setEditing(block.id); setLabel(block.label ?? ""); setDays(block.days); setStart(block.start); setEnd(block.end); setInvalid(false); }}>{zh ? "编辑" : "Edit"}</button><button type="button" className={button} onClick={() => { onBlocks(blocks.filter((item) => item.id !== block.id)); if (editing === block.id) reset(); }}>{zh ? "删除" : "Delete"}</button></div>
     </li>)}</ul>}
     <form className="mt-4 space-y-3" onSubmit={(event) => {
@@ -43,12 +43,12 @@ export function PersonalSchedule({ blocks, buffer, onBlocks, onBuffer, language 
       onBlocks(next); reset();
     }}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-xs text-[#5d6561]">{zh ? "日程名称（可选）" : "Event name (optional)"}<input aria-label={zh ? "日程名称" : "Event name"} value={label} maxLength={80} onChange={(event) => setLabel(event.target.value)} placeholder={zh ? "例如：打工、午饭" : "e.g. work, lunch"} className={field} /></label>
-        <label className="grid gap-1 text-xs text-[#5d6561]">{zh ? "日程开始" : "Commitment starts"}<input type="time" value={start} onChange={(event) => setStart(event.target.value)} className={field} /></label>
-        <label className="grid gap-1 text-xs text-[#5d6561]">{zh ? "日程结束" : "Commitment ends"}<input type="time" value={end} onChange={(event) => setEnd(event.target.value)} className={field} /></label>
+        <label className="grid gap-1 text-xs text-[#595959]">{zh ? "日程名称（可选）" : "Event name (optional)"}<input aria-label={zh ? "日程名称" : "Event name"} value={label} maxLength={80} onChange={(event) => setLabel(event.target.value)} placeholder={zh ? "例如：打工、午饭" : "e.g. work, lunch"} className={field} /></label>
+        <label className="grid gap-1 text-xs text-[#595959]">{zh ? "日程开始" : "Commitment starts"}<input type="time" value={start} onChange={(event) => setStart(event.target.value)} className={field} /></label>
+        <label className="grid gap-1 text-xs text-[#595959]">{zh ? "日程结束" : "Commitment ends"}<input type="time" value={end} onChange={(event) => setEnd(event.target.value)} className={field} /></label>
       </div>
-      <fieldset><legend className="mb-2 text-xs text-[#5d6561]">{zh ? "重复日期" : "Repeats on"}</legend><div className="flex flex-wrap gap-2">{WEEKDAYS.map((day) => <label key={day} className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={days.includes(day)} onChange={(event) => setDays((current) => event.target.checked ? [...current, day] : current.filter((item) => item !== day))} />{dayLabel(day, language)}</label>)}</div></fieldset>
-      {invalid && <p role="alert" className="text-xs text-[#8c352c]">{zh ? "请选择至少一天，并填写开始早于结束的同一天时段；最多保存 24 项日程。" : "Choose at least one day and a same-day interval with start before end. Save up to 24 commitments."}</p>}
+      <fieldset><legend className="mb-2 text-xs text-[#595959]">{zh ? "重复日期" : "Repeats on"}</legend><div className="flex flex-wrap gap-2">{WEEKDAYS.map((day) => <label key={day} className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={days.includes(day)} onChange={(event) => setDays((current) => event.target.checked ? [...current, day] : current.filter((item) => item !== day))} />{dayLabel(day, language)}</label>)}</div></fieldset>
+      {invalid && <p role="alert" className="text-xs text-[#a50f22]">{zh ? "请选择至少一天，并填写开始早于结束的同一天时段；最多保存 24 项日程。" : "Choose at least one day and a same-day interval with start before end. Save up to 24 commitments."}</p>}
       <div className="flex gap-2"><button type="submit" className={button} disabled={!editing && blocks.length >= MAX_BUSY_BLOCKS}>{editing ? (zh ? "保存日程" : "Save commitment") : (zh ? "添加固定日程" : "Add commitment")}</button>{editing && <button type="button" className={button} onClick={reset}>{zh ? "取消" : "Cancel"}</button>}</div>
     </form>
   </section>;
@@ -122,44 +122,44 @@ export function ScheduleRecovery({ diagnostics, repairs, blocks, pinned, languag
   const zh = language === "zh";
   const [previewing, setPreviewing] = useState<number | null>(null);
   if (!diagnostics.length) return null;
-  return <section aria-label={zh ? "排课问题与解法" : "Schedule issues & fixes"} className="mt-5 rounded-xl border border-[#ead8b5] bg-[#fff8e8] p-4 sm:p-5">
-    <h3 className="font-semibold text-[#745424]">{zh ? "哪些限制挡住了排课？" : "What is blocking this schedule?"}</h3>
-    <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-5 text-[#745424]">{diagnostics.map((item, index) => <li key={index}>{diagnosisText(item, blocks, language)}{item.sample && <p className="mt-1 text-[11px]">{item.sample.days.map((day) => dayLabel(day, language)).join(" / ")} · {item.sectionIds?.[0]} {item.sample.leftStart}–{item.sample.leftEnd} · {item.sectionIds?.[1]} {item.sample.rightStart}–{item.sample.rightEnd}</p>}</li>)}</ul>
-    <p className="mt-4 text-xs leading-5 text-[#5d6561]">{repairs.length ? (zh ? "下面每个调整都已验证能排出包含其余全部课程的课表，改动最小的排在最前。先预览，确认后才会修改你的计划，之后也可以撤销。" : "Each fix below is checked to fit every remaining course, smallest change first. Preview it first; your plan changes only when you confirm, and you can undo it.") : (zh ? "尚未验证出只改一项就能解决的方案。可尝试调整多个限制，或返回找课修改班次。" : "A fix involving just one change has not been confirmed. Adjust multiple constraints or review sections in course search.")}</p>
+  return <section aria-label={zh ? "排课问题与解法" : "Schedule issues & fixes"} className="mt-5 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-4 sm:p-5">
+    <h3 className="font-semibold text-[#665000]">{zh ? "哪些限制挡住了排课？" : "What is blocking this schedule?"}</h3>
+    <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-5 text-[#665000]">{diagnostics.map((item, index) => <li key={index}>{diagnosisText(item, blocks, language)}{item.sample && <p className="mt-1 text-xs">{item.sample.days.map((day) => dayLabel(day, language)).join(" / ")} · {item.sectionIds?.[0]} {item.sample.leftStart}–{item.sample.leftEnd} · {item.sectionIds?.[1]} {item.sample.rightStart}–{item.sample.rightEnd}</p>}</li>)}</ul>
+    <p className="mt-4 text-xs leading-5 text-[#595959]">{repairs.length ? (zh ? "下面每个调整都已验证能排出包含其余全部课程的课表，改动最小的排在最前。先预览，确认后才会修改你的计划，之后也可以撤销。" : "Each fix below is checked to fit every remaining course, smallest change first. Preview it first; your plan changes only when you confirm, and you can undo it.") : (zh ? "尚未验证出只改一项就能解决的方案。可尝试调整多个限制，或返回找课修改班次。" : "A fix involving just one change has not been confirmed. Adjust multiple constraints or review sections in course search.")}</p>
     <div className="mt-3 space-y-2">{repairs.map((repair, index) => {
       const open = previewing === index;
       const full = repair.preview?.filter((item) => item.full).length ?? 0;
-      return <div key={`${repair.kind}-${repair.courseId ?? repair.day ?? repair.blockId ?? ""}`} className={`rounded-lg border bg-white p-3 ${index === 0 ? "border-[#9fbcae]" : "border-[#e7dcc3]"}`}>
+      return <div key={`${repair.kind}-${repair.courseId ?? repair.day ?? repair.blockId ?? ""}`} className={`rounded-lg border bg-white p-3 ${index === 0 ? "border-[#b3b3b3]" : "border-[#e2e2e2]"}`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#24312d]">{repairText(repair, blocks, language, pinned)}</p>
-            <p className="mt-1 text-[11px] leading-4 text-[#646c68]">{tradeOff(repair, blocks, language)}{full > 0 && repair.kind !== "allowFull" ? (zh ? ` 示例课表里有 ${full} 个班已满。` : ` ${full} section${full > 1 ? "s" : ""} in the example ${full > 1 ? "are" : "is"} full.`) : ""}</p>
+            <p className="text-sm font-semibold text-[#1f1f1f]">{repairText(repair, blocks, language, pinned)}</p>
+            <p className="mt-1 text-xs leading-4 text-[#595959]">{tradeOff(repair, blocks, language)}{full > 0 && repair.kind !== "allowFull" ? (zh ? ` 示例课表里有 ${full} 个班已满。` : ` ${full} section${full > 1 ? "s" : ""} in the example ${full > 1 ? "are" : "is"} full.`) : ""}</p>
           </div>
-          {index === 0 && <span className="shrink-0 rounded-full bg-[#e3f0e8] px-2 py-0.5 text-[11px] font-semibold text-[#24523a]">{zh ? "推荐 · 改动最小" : "Recommended · smallest change"}</span>}
+          {index === 0 && <span className="shrink-0 rounded-full bg-[#e3f0e8] px-2 py-0.5 text-xs font-semibold text-[#24523a]">{zh ? "推荐 · 改动最小" : "Recommended · smallest change"}</span>}
         </div>
-        {open && repair.preview && <div className="mt-3 rounded-lg border border-[#e3e0d8] bg-[#fbfaf8] p-2.5">
-          <p className="text-[11px] font-semibold text-[#48534f]">{zh ? "调整后的一种课表：" : "One schedule after this change:"}</p>
-          <ul className="mt-1.5 space-y-1 text-[11px] leading-4">{repair.preview.map((item) => {
+        {open && repair.preview && <div className="mt-3 rounded-lg border border-[#e2e2e2] bg-[#fafafa] p-2.5">
+          <p className="text-xs font-semibold text-[#595959]">{zh ? "调整后的一种课表：" : "One schedule after this change:"}</p>
+          <ul className="mt-1.5 space-y-1 text-xs leading-4">{repair.preview.map((item) => {
             const changed = item.courseId === repair.courseId || (pinned[item.courseId] !== undefined && pinned[item.courseId] !== item.sectionId);
-            return <li key={item.sectionId} className={`flex flex-wrap gap-x-2 rounded px-1.5 py-1 ${changed ? "bg-[#fff1d6]" : ""}`}>
-              <span className="font-semibold text-[#24312d]">{item.sectionId}</span>
-              <span className="text-[#5d6561]">{item.meetings.length ? item.meetings.map(previewTime).join(" · ") : "TBA"}</span>
-              {changed && <span className="font-semibold text-[#8a5a17]">{zh ? "变动" : "changed"}</span>}
-              {item.full && <span className="font-semibold text-[#a34a39]">{zh ? "已满" : "full"}</span>}
+            return <li key={item.sectionId} className={`flex flex-wrap gap-x-2 rounded px-1.5 py-1 ${changed ? "bg-[#fdeea8]" : ""}`}>
+              <span className="font-semibold text-[#1f1f1f]">{item.sectionId}</span>
+              <span className="text-[#595959]">{item.meetings.length ? item.meetings.map(previewTime).join(" · ") : "TBA"}</span>
+              {changed && <span className="font-semibold text-[#7d5c00]">{zh ? "变动" : "changed"}</span>}
+              {item.full && <span className="font-semibold text-[#c4122a]">{zh ? "已满" : "full"}</span>}
             </li>;
           })}</ul>
-          {repair.kind === "removeCourse" && <p className="mt-1.5 text-[11px] text-[#a34a39]">{zh ? `不包含 ${repair.courseId}。` : `Without ${repair.courseId}.`}</p>}
-          <p className="mt-1.5 text-[11px] text-[#646c68]">{zh ? "应用后会重新生成方案，最终课表可能是另一种同样可行的组合。" : "After applying, options are generated again; you may get another equally valid combination."}</p>
+          {repair.kind === "removeCourse" && <p className="mt-1.5 text-xs text-[#c4122a]">{zh ? `不包含 ${repair.courseId}。` : `Without ${repair.courseId}.`}</p>}
+          <p className="mt-1.5 text-xs text-[#595959]">{zh ? "应用后会重新生成方案，最终课表可能是另一种同样可行的组合。" : "After applying, options are generated again; you may get another equally valid combination."}</p>
         </div>}
         <div className="mt-3 flex flex-wrap gap-2">
           {open
-            ? <><button type="button" disabled={disabled} className="rounded-lg bg-[#273c38] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1d302c] disabled:opacity-50" onClick={() => { setPreviewing(null); onRepair(repair); }}>{zh ? "确认应用" : "Apply this fix"}</button>
+            ? <><button type="button" disabled={disabled} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b] disabled:opacity-50" onClick={() => { setPreviewing(null); onRepair(repair); }}>{zh ? "确认应用" : "Apply this fix"}</button>
               <button type="button" className={button} onClick={() => setPreviewing(null)}>{zh ? "取消" : "Cancel"}</button></>
             : <button type="button" disabled={disabled} className={button} onClick={() => setPreviewing(index)}>{zh ? "预览这个调整" : "Preview this fix"}</button>}
         </div>
       </div>;
     })}</div>
-    <button type="button" onClick={onBack} className="mt-3 text-xs font-medium text-[#745424] underline underline-offset-2">{zh ? "返回找课修改班次" : "Review sections in course search"}</button>
+    <button type="button" onClick={onBack} className="mt-3 text-xs font-medium text-[#665000] underline underline-offset-2">{zh ? "返回找课修改班次" : "Review sections in course search"}</button>
   </section>;
 }
 
@@ -193,30 +193,30 @@ export function SectionSwap({ section, language, request, disabled, forceOpen, o
     } catch { if (!abort.signal.aborted) setError(true); }
     finally { if (!abort.signal.aborted) setLoading(false); }
   };
-  return <div className="mt-3 border-t border-[#eeeae3] pt-3">
+  return <div className="mt-3 border-t border-[#eeeeee] pt-3">
     <button id={`section-swap-${section.section_id}`} type="button" className={button} disabled={disabled || loading} onClick={() => { if (open && result) setOpen(false); else void load(); }}>{loading ? (zh ? "正在检查备选班次…" : "Checking alternatives…") : (open && result ? (zh ? "收起备选班次" : "Hide alternatives") : (zh ? "直接换班" : "Change section"))}</button>
     {open && <div className="mt-3 space-y-3">
-      <p className="text-xs leading-5 text-[#646c68]">{zh ? "只替换这门课，其他课程的班号保持原样。备选班次符合当前筛选、个人日程和课间缓冲；替换后会保存为指定班次。" : "Replace this course while keeping every other section. Alternatives respect your filters, commitments and buffer. The replacement becomes your required section."}</p>
-      {error && <p role="alert" className="text-xs text-[#8c352c]">{zh ? "无法刷新备选班次，或课表数据已变化。请重新生成课表后再试。" : "Alternatives could not be refreshed or the schedule changed. Regenerate your schedule and try again."}</p>}
-      {result?.warnings?.some(({ code }) => code === "gpaLookupTimedOut") && <p role="status" className="text-xs text-[#745424]">{gpaTimeoutText(language)}</p>}
-      {result?.options.length === 0 && <p role="status" className="text-xs text-[#745424]">{zh ? "没有找到兼容的其他班次。可返回找课调整教师或排除班次，或放宽时间限制。" : "No other compatible section was found. Review instructor/section filters or relax time constraints."}</p>}
+      <p className="text-xs leading-5 text-[#595959]">{zh ? "只替换这门课，其他课程的班号保持原样。备选班次符合当前筛选、个人日程和课间缓冲；替换后会保存为指定班次。" : "Replace this course while keeping every other section. Alternatives respect your filters, commitments and buffer. The replacement becomes your required section."}</p>
+      {error && <p role="alert" className="text-xs text-[#a50f22]">{zh ? "无法刷新备选班次，或课表数据已变化。请重新生成课表后再试。" : "Alternatives could not be refreshed or the schedule changed. Regenerate your schedule and try again."}</p>}
+      {result?.warnings?.some(({ code }) => code === "gpaLookupTimedOut") && <p role="status" className="text-xs text-[#665000]">{gpaTimeoutText(language)}</p>}
+      {result?.options.length === 0 && <p role="status" className="text-xs text-[#665000]">{zh ? "没有找到兼容的其他班次。可返回找课调整教师或排除班次，或放宽时间限制。" : "No other compatible section was found. Review instructor/section filters or relax time constraints."}</p>}
       {result?.options.map((option) => {
         const candidate = option.selectedSections.find((item) => item.course_id === section.course_id)!;
         const original = result.current.selectedSections.find((item) => item.course_id === section.course_id)!;
         const seats = candidate.open_seats;
         const known = seats !== null && seats !== undefined && seats !== "";
-        return <article key={candidate.section_id} className="rounded-lg border border-[#dce4de] bg-[#f7faf7] p-3">
-          <div className="flex flex-wrap items-start justify-between gap-2"><strong className="text-sm">{candidate.section_id}</strong><span className="text-xs text-[#59635f]">{known ? (Number(seats) === 0 ? (zh ? "已满" : "Full") : `${seats} ${zh ? "个空位" : "seats open"}`) : (zh ? "余位未知" : "Seats unknown")}</span></div>
-          <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs leading-5 text-[#646c68]"><span>{zh ? "原班次：" : "Before:"}</span><div>{meetingSummary(original, language).map((line, index) => <p key={index}>{line}</p>)}</div></div>
+        return <article key={candidate.section_id} className="rounded-lg border border-[#e2e2e2] bg-[#fafafa] p-3">
+          <div className="flex flex-wrap items-start justify-between gap-2"><strong className="text-sm">{candidate.section_id}</strong><span className="text-xs text-[#595959]">{known ? (Number(seats) === 0 ? (zh ? "已满" : "Full") : `${seats} ${zh ? "个空位" : "seats open"}`) : (zh ? "余位未知" : "Seats unknown")}</span></div>
+          <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs leading-5 text-[#595959]"><span>{zh ? "原班次：" : "Before:"}</span><div>{meetingSummary(original, language).map((line, index) => <p key={index}>{line}</p>)}</div></div>
           <div className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs leading-5 text-[#315c43]"><span>{zh ? "换班后：" : "After:"}</span><div>{meetingSummary(candidate, language).map((line, index) => <p key={index}>{line}</p>)}</div></div>
-          <p className="mt-2 text-xs text-[#59635f]">{candidate.instructorRatings.map((rating) => `${rating.name}${rating.averageRating === null ? "" : ` · ${rating.averageRating.toFixed(2)}/5`}`).join(" · ") || (zh ? "教师待定" : "Instructor TBA")}</p>
-          <p className="mt-1 text-[11px] text-[#646c68]">{zh ? "整周课间空档：" : "Weekly gaps: "}{result.current.gapMinutes} → {option.gapMinutes} {zh ? "分钟" : "min"} · {zh ? "到校天数：" : "Campus days: "}{result.current.campusDays.length} → {option.campusDays.length}{result.current.tightWalkCount || option.tightWalkCount ? <>{zh ? " · 课间来不及走：" : " · Hard-to-reach classes: "}{result.current.tightWalkCount ?? 0} → {option.tightWalkCount ?? 0}</> : null}</p>
-          {formatSeatReadTime(candidate.seatCheckedAt, language) && <p className="mt-1 text-[11px] text-[#646c68]">{zh ? "余位读取于：" : "Seats read: "}{formatSeatReadTime(candidate.seatCheckedAt, language)}</p>}
-          {option.unknownSectionIds.length > 0 && <p className="mt-2 text-xs text-[#745424]">{zh ? "部分上课时间待定，请先核实。" : "Some meeting times are unconfirmed; check them before registering."}</p>}
+          <p className="mt-2 text-xs text-[#595959]">{candidate.instructorRatings.map((rating) => `${rating.name}${rating.averageRating === null ? "" : ` · ${rating.averageRating.toFixed(2)}/5`}`).join(" · ") || (zh ? "教师待定" : "Instructor TBA")}</p>
+          <p className="mt-1 text-xs text-[#595959]">{zh ? "整周课间空档：" : "Weekly gaps: "}{result.current.gapMinutes} → {option.gapMinutes} {zh ? "分钟" : "min"} · {zh ? "到校天数：" : "Campus days: "}{result.current.campusDays.length} → {option.campusDays.length}{result.current.tightWalkCount || option.tightWalkCount ? <>{zh ? " · 课间来不及走：" : " · Hard-to-reach classes: "}{result.current.tightWalkCount ?? 0} → {option.tightWalkCount ?? 0}</> : null}</p>
+          {formatSeatReadTime(candidate.seatCheckedAt, language) && <p className="mt-1 text-xs text-[#595959]">{zh ? "余位读取于：" : "Seats read: "}{formatSeatReadTime(candidate.seatCheckedAt, language)}</p>}
+          {option.unknownSectionIds.length > 0 && <p className="mt-2 text-xs text-[#665000]">{zh ? "部分上课时间待定，请先核实。" : "Some meeting times are unconfirmed; check them before registering."}</p>}
           <button type="button" disabled={disabled} className={`${button} mt-3`} onClick={() => onApply(option)}>{zh ? `换成 ${candidate.section_id}` : `Use ${candidate.section_id}`}</button>
         </article>;
       })}
-      {result && result.total > result.options.length && <p className="text-xs text-[#646c68]">{zh ? `显示 ${result.options.length} / ${result.total} 个兼容班次。` : `Showing ${result.options.length} of ${result.total} compatible sections.`}</p>}
+      {result && result.total > result.options.length && <p className="text-xs text-[#595959]">{zh ? `显示 ${result.options.length} / ${result.total} 个兼容班次。` : `Showing ${result.options.length} of ${result.total} compatible sections.`}</p>}
     </div>}
   </div>;
 }

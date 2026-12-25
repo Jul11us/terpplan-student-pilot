@@ -76,15 +76,15 @@ export function HardCoursesList({ courses, terms, builtAt }: { courses: Array<Ha
   }, [courses, query, department, level]);
   // Ranks follow the filtered list, so "#1" is the hardest course among the ones shown.
   const visible = filtered.slice(0, shown);
-  const control = "rounded-lg border border-[#d9d6ce] bg-white px-3 py-2 text-sm outline-none focus:border-[#a34a39] focus:ring-2 focus:ring-[#a34a39]/30";
+  const control = "rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-sm outline-none focus:border-[#c4122a] focus:ring-2 focus:ring-[#c4122a]/30";
 
   return <main lang={language} className="tool-page hard-courses-list">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="hard" />
-    <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 sm:px-8">
+    <div className="mx-auto max-w-[76rem] px-5 pb-16 pt-10 sm:px-8">
       <ToolHeading icon="chart" label={t.eyebrow} title={t.title} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]}>{t.intro}</ToolHeading>
-      <details className="mt-4 max-w-2xl rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 text-sm">
-        <summary className="cursor-pointer py-0.5 font-semibold text-[#273c38]">{t.how}</summary>
-        <p className="mt-2 text-xs leading-5 text-[#5d6561]">{t.howBody} {t.updated(builtAt)}</p>
+      <details className="mt-4 max-w-2xl rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-3 text-sm">
+        <summary className="cursor-pointer py-0.5 font-semibold text-[#404040]">{t.how}</summary>
+        <p className="mt-2 text-xs leading-5 text-[#595959]">{t.howBody} {t.updated(builtAt)}</p>
       </details>
 
       <div className="tool-panel filter-tools">
@@ -97,38 +97,38 @@ export function HardCoursesList({ courses, terms, builtAt }: { courses: Array<Ha
           {(Object.keys(t.levels) as Level[]).map((key) => <option key={key} value={key}>{t.levels[key]}</option>)}
         </select>
       </div>
-      <p className="mt-3 text-xs text-[#646c68]" aria-live="polite">{t.count(visible.length, filtered.length)}
-        {(query || department || level !== "undergrad") && <button type="button" className="ml-3 p-1 font-semibold text-[#a4312d]" onClick={() => {
+      <p className="mt-3 text-xs text-[#595959]" aria-live="polite">{t.count(visible.length, filtered.length)}
+        {(query || department || level !== "undergrad") && <button type="button" className="ml-3 p-1 font-semibold text-[#c4122a]" onClick={() => {
           setQuery(""); setDepartment(""); setLevel("undergrad"); setShown(PAGE);
         }}>{language === "zh" ? "重置筛选" : "Reset filters"}</button>}
       </p>
 
-      {visible.length ? <ol className="mt-3 space-y-2">{visible.map((course, index) => <li key={course.id} className="rounded-xl border border-[#e3e0d8] bg-white p-4">
+      {visible.length ? <ol className="mt-3 space-y-2">{visible.map((course, index) => <li key={course.id} className="rounded-xl border border-[#e2e2e2] bg-white p-4">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-          <span className="w-8 shrink-0 pt-0.5 font-serif text-xl text-[#a34a39]">{index + 1}</span>
+          <span className="w-8 shrink-0 pt-0.5 font-serif text-xl text-[#c4122a]">{index + 1}</span>
           <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
-            <p className="font-semibold"><a href={`/course/${course.id}`} className="underline decoration-[#cfcac0] underline-offset-2 hover:text-[#a34a39]">{course.id}</a> <span className="font-normal text-[#48534f]">{course.title}</span>{course.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#f1efe9] px-2 py-0.5 align-middle text-[11px] font-medium text-[#5d6561]">{creditsLabel(course.credits, language)}</span> : null}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#646c68]">
-              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${course.fullTerms === course.readings.length ? "bg-[#fff0ec] text-[#8c352c]" : "bg-[#fff8e8] text-[#745424]"}`}>{t.fullBadge(course.fullTerms, course.readings.length)}</span>
+            <p className="font-semibold"><a href={`/course/${course.id}`} className="underline decoration-[#d4d4d4] underline-offset-2 hover:text-[#c4122a]">{course.id}</a> <span className="font-normal text-[#595959]">{course.title}</span>{course.credits ? <span className="ml-2 whitespace-nowrap rounded-full bg-[#eeeeee] px-2 py-0.5 align-middle text-xs font-medium text-[#595959]">{creditsLabel(course.credits, language)}</span> : null}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#595959]">
+              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${course.fullTerms === course.readings.length ? "bg-[#fdeef0] text-[#a50f22]" : "bg-[#fff8d9] text-[#665000]"}`}>{t.fullBadge(course.fullTerms, course.readings.length)}</span>
               <span>{t.seatsAbout(course.averageSeats)}</span>
             </p>
-            <ul className="mt-2 flex flex-wrap gap-1.5 text-[11px]">{terms.map((term) => {
+            <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">{terms.map((term) => {
               const reading = course.readings.find((item) => item.term === term);
               if (!reading) return null;
-              return <li key={term} className={`whitespace-nowrap rounded-md border px-2 py-1 ${reading.full ? "border-[#e7c6bf] bg-[#fff6f3] text-[#8c352c]" : "border-[#e3e0d8] bg-[#f8f7f4] text-[#48534f]"}`}>
+              return <li key={term} className={`whitespace-nowrap rounded-md border px-2 py-1 ${reading.full ? "border-[#f0bcc4] bg-[#fdeef0] text-[#a50f22]" : "border-[#e2e2e2] bg-[#f5f5f5] text-[#595959]"}`}>
                 <span className="font-medium">{formatTermName(term, language)}</span> · {reading.full ? t.full : t.left(reading.open, reading.seats)}
               </li>;
             })}</ul>
           </div>
-          <Link href={`/plan?course=${course.id}`} className="ml-12 shrink-0 rounded-lg border border-[#536d64] px-3 py-1.5 text-xs font-semibold text-[#273c38] hover:bg-[#edf3ef] sm:ml-0">{t.open}</Link>
+          <Link href={`/plan?course=${course.id}`} className="ml-12 shrink-0 rounded-lg border border-[#8c8c8c] px-3 py-1.5 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] sm:ml-0">{t.open}</Link>
         </div>
-      </li>)}</ol> : <p className="mt-4 rounded-xl border border-[#e0ddd5] bg-[#fbfaf8] px-4 py-3 text-sm text-[#5d6561]">{t.none}</p>}
-      {filtered.length > visible.length && <button type="button" onClick={() => setShown((value) => value + PAGE)} className="mt-4 rounded-lg border border-[#d9d6ce] bg-white px-4 py-2 text-sm font-semibold text-[#273c38] hover:bg-[#edf3ef]">{t.more}</button>}
+      </li>)}</ol> : <p className="mt-4 rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-3 text-sm text-[#595959]">{t.none}</p>}
+      {filtered.length > visible.length && <button type="button" onClick={() => setShown((value) => value + PAGE)} className="mt-4 rounded-lg border border-[#d4d4d4] bg-white px-4 py-2 text-sm font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.more}</button>}
 
-      <section className="mt-10 rounded-2xl border border-[#cddbd1] bg-[#edf3ef] p-5 sm:p-6">
-        <h2 className="font-serif text-2xl text-[#273c38]">{t.cta}</h2>
+      <section className="mt-10 rounded-2xl border border-[#d4d4d4] bg-[#eeeeee] p-5 sm:p-6">
+        <h2 className="font-serif text-2xl text-[#404040]">{t.cta}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#315c43]">{t.ctaBody}</p>
-        <Link href="/plan" className="mt-4 inline-block rounded-lg bg-[#273c38] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1d302c]">{t.ctaButton}</Link>
+        <Link href="/plan" className="mt-4 inline-block rounded-lg bg-[#e21833] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.ctaButton}</Link>
       </section>
     </div>
   </main>;

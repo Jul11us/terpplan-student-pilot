@@ -184,50 +184,50 @@ export default function TestudoImport({ term, terms, termName, planCourseIds, pl
   };
 
   if (!open) return <div className="text-xs">
-    <button type="button" onClick={() => { if (!planCourseIds.length) countUse("startImport"); setOpen(true); setNote(""); }} className="min-h-6 font-medium text-[#a34a39] hover:underline">{t.open}</button>
-    {note && <p role="status" className="mt-1 text-[#48534f]">✓ {note}</p>}
+    <button type="button" onClick={() => { if (!planCourseIds.length) countUse("startImport"); setOpen(true); setNote(""); }} className="min-h-6 font-medium text-[#c4122a] hover:underline">{t.open}</button>
+    {note && <p role="status" className="mt-1 text-[#595959]">✓ {note}</p>}
   </div>;
 
   const okCount = result?.found.filter((item) => !item.problem).length ?? 0;
   const failedCount = result?.found.filter((item) => item.problem === "lookup").length ?? 0;
   const button = "rounded-lg px-3 py-2 text-xs font-semibold";
-  return <div ref={box} className="text-xs text-[#48534f]">
+  return <div ref={box} className="text-xs text-[#595959]">
     <p className="leading-5">{t.steps}</p>
-    <textarea value={text} onChange={(event) => { clearLookup(); setText(event.target.value); }} rows={4} placeholder={t.placeholder} aria-label={t.open} className="mt-2 w-full rounded-lg border border-[#dedbd3] bg-white px-3 py-2 text-xs text-[#273c38]" />
-    <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.privacy}</p>
-    {note && <p role="alert" className="mt-2 rounded-lg bg-[#fff8e8] px-3 py-2 leading-5 text-[#745424]">{note}</p>}
-    {result && <div role="status" aria-busy={busy} className="mt-2 rounded-lg border border-[#e0ddd5] bg-white px-3 py-2">
+    <textarea value={text} onChange={(event) => { clearLookup(); setText(event.target.value); }} rows={4} placeholder={t.placeholder} aria-label={t.open} className="mt-2 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-xs text-[#404040]" />
+    <p className="mt-1 text-xs leading-5 text-[#595959]">{t.privacy}</p>
+    {note && <p role="alert" className="mt-2 rounded-lg bg-[#fff8d9] px-3 py-2 leading-5 text-[#665000]">{note}</p>}
+    {result && <div role="status" aria-busy={busy} className="mt-2 rounded-lg border border-[#e2e2e2] bg-white px-3 py-2">
       <p className="font-semibold">{t.preview}</p>
-      {result.term === term && planCount > 0 && <fieldset className="my-2 rounded-lg border border-[#e0ddd5] px-3 pb-2 pt-1">
-        <legend className="px-1 text-[11px] font-medium">{t.mode}</legend>
+      {result.term === term && planCount > 0 && <fieldset className="my-2 rounded-lg border border-[#e2e2e2] px-3 pb-2 pt-1">
+        <legend className="px-1 text-xs font-medium">{t.mode}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <label className="inline-flex items-center gap-1.5"><input type="radio" name="testudo-import-mode" checked={mode === "add"} onChange={() => setMode("add")} />{t.addMode}</label>
           <label className="inline-flex items-center gap-1.5"><input type="radio" name="testudo-import-mode" checked={mode === "replace"} onChange={() => setMode("replace")} />{t.replaceMode}</label>
         </div>
-        {replace && <p className="mt-2 text-[#8f4538]">{t.replaceHint}</p>}
+        {replace && <p className="mt-2 text-[#c4122a]">{t.replaceHint}</p>}
       </fieldset>}
       <p className="font-semibold">{t.found.replace("{n}", String(okCount)).replace("{total}", String(result.found.length)).replace("{term}", termName(result.term))}</p>
-      <ul className="mt-1 grid gap-1">{preview.map(({ item, action, reason }) => <li key={item.courseId} className={item.problem || action === "skip" ? "text-[#8f4538]" : "text-[#315c43]"}>
+      <ul className="mt-1 grid gap-1">{preview.map(({ item, action, reason }) => <li key={item.courseId} className={item.problem || action === "skip" ? "text-[#c4122a]" : "text-[#315c43]"}>
         <span className="font-semibold">{item.problem === "pending" ? t.pending : item.problem ? t.skip : action === "add" ? t.willAdd : action === "update" ? t.willUpdate : t.skip}</span> · {item.courseId} {item.section}
         {item.problem && item.problem !== "pending" ? ` · ${item.problem === "course" ? t.noCourse : item.problem === "section" ? t.noSection.replace("{section}", item.section) : t.lookupFailed}` : item.title && item.title !== item.courseId ? ` · ${item.title}` : ""}
         {reason && ` · ${reason === "capacity" ? t.limit : t.duplicate}`}
       </li>)}</ul>
       {result.term !== term && <p className="mt-2 leading-5">{t.otherTerm.replace("{pasted}", termName(result.term)).replace("{term}", termName(term))}</p>}
-      {!busy && okCount > 0 && okCount < result.found.length && <p className="mt-2 font-medium text-[#745424]">{t.partial}</p>}
-      {!busy && okCount > 0 && <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.verifiedCount.replace("{n}", String(okCount))}</p>}
-      {okCount > 0 && !done.week && <p className="mt-2 text-[11px] leading-5 text-[#646c68]">{t.weekHint}</p>}
-      {!busy && preview.some((row) => row.reason === "capacity") && <p className="mt-1 text-[11px] leading-5 text-[#646c68]">{t.weekAllFound}</p>}
-      {done.week && <p className="mt-2 font-semibold text-[#315c43]">✓ {t.weekSaved} · <a href="/week" className="text-[#a34a39] hover:underline">{t.weekOpen}</a></p>}
+      {!busy && okCount > 0 && okCount < result.found.length && <p className="mt-2 font-medium text-[#665000]">{t.partial}</p>}
+      {!busy && okCount > 0 && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.verifiedCount.replace("{n}", String(okCount))}</p>}
+      {okCount > 0 && !done.week && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.weekHint}</p>}
+      {!busy && preview.some((row) => row.reason === "capacity") && <p className="mt-1 text-xs leading-5 text-[#595959]">{t.weekAllFound}</p>}
+      {done.week && <p className="mt-2 font-semibold text-[#315c43]">✓ {t.weekSaved} · <a href="/week" className="text-[#c4122a] hover:underline">{t.weekOpen}</a></p>}
       {done.taken && <p className="mt-1 leading-5 text-[#315c43]">✓ {t.takenDone.replace("{term}", termName(term))}</p>}
     </div>}
     <div className="mt-2 flex flex-wrap gap-2">
-      {!result && <button type="button" onClick={() => read()} disabled={!text.trim()} className={`${button} bg-[#273c38] text-white hover:bg-[#1d302c] disabled:opacity-50`}>{t.read}</button>}
-      {busy && <><span className="self-center" role="status">{t.reading}</span><button type="button" onClick={stop} className={`${button} border border-[#536d64] bg-white text-[#273c38]`}>{t.stop}</button></>}
-      {result && !busy && failedCount > 0 && <button type="button" onClick={() => read(true)} className={`${button} border border-[#536d64] bg-white text-[#273c38]`}>{t.retry.replace("{n}", String(failedCount))}</button>}
-      {result && !busy && importCourses.length > 0 && <button type="button" onClick={load} className={`${button} bg-[#273c38] text-white hover:bg-[#1d302c]`}>{result.term === term ? (importCourses.length === 1 ? t.importingOne : t.importing).replace("{n}", String(importCourses.length)) : t.switchLoad.replace("{term}", termName(result.term))}</button>}
-      {result && !busy && okCount > 0 && <button type="button" onClick={saveWeek} disabled={done.week} className={`${button} border border-[#536d64] bg-white text-[#273c38] disabled:opacity-60`}>{done.week ? "✓ " + t.weekSaved : t.week}</button>}
-      {result && !busy && okCount > 0 && result.term < term && <button type="button" onClick={markTaken} disabled={done.taken} className={`${button} border border-[#536d64] bg-white text-[#273c38] disabled:opacity-60`}>{done.taken ? "✓ " + t.takenMarked : t.asTaken}</button>}
-      <button type="button" onClick={close} className={`${button} border border-[#d9d6ce] bg-white text-[#48534f]`}>{done.week || done.taken ? t.close : t.cancel}</button>
+      {!result && <button type="button" onClick={() => read()} disabled={!text.trim()} className={`${button} bg-[#e21833] text-white hover:bg-[#b5122b] disabled:opacity-50`}>{t.read}</button>}
+      {busy && <><span className="self-center" role="status">{t.reading}</span><button type="button" onClick={stop} className={`${button} border border-[#8c8c8c] bg-white text-[#404040]`}>{t.stop}</button></>}
+      {result && !busy && failedCount > 0 && <button type="button" onClick={() => read(true)} className={`${button} border border-[#8c8c8c] bg-white text-[#404040]`}>{t.retry.replace("{n}", String(failedCount))}</button>}
+      {result && !busy && importCourses.length > 0 && <button type="button" onClick={load} className={`${button} bg-[#e21833] text-white hover:bg-[#b5122b]`}>{result.term === term ? (importCourses.length === 1 ? t.importingOne : t.importing).replace("{n}", String(importCourses.length)) : t.switchLoad.replace("{term}", termName(result.term))}</button>}
+      {result && !busy && okCount > 0 && <button type="button" onClick={saveWeek} disabled={done.week} className={`${button} border border-[#8c8c8c] bg-white text-[#404040] disabled:opacity-60`}>{done.week ? "✓ " + t.weekSaved : t.week}</button>}
+      {result && !busy && okCount > 0 && result.term < term && <button type="button" onClick={markTaken} disabled={done.taken} className={`${button} border border-[#8c8c8c] bg-white text-[#404040] disabled:opacity-60`}>{done.taken ? "✓ " + t.takenMarked : t.asTaken}</button>}
+      <button type="button" onClick={close} className={`${button} border border-[#d4d4d4] bg-white text-[#595959]`}>{done.week || done.taken ? t.close : t.cancel}</button>
     </div>
   </div>;
 }
