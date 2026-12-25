@@ -174,6 +174,19 @@ export function setRegistrationDone(term: string, courseId: string, section: str
   return next;
 }
 
+// Put another section of a course on the list (the chosen one filled). The old section becomes a backup and the
+// course's "registered" mark goes with it. Only this list changes; the planner keeps its schedule.
+export function replaceRegistrationSection(term: string, courseId: string, from: string, to: string) {
+  const latest = readRegistrationDay();
+  if (!latest || latest.term !== term || !latest.courses.some((course) => course.courseId === courseId && course.section === from)) return latest;
+  const courses = latest.courses.map((course) => course.courseId !== courseId || course.section !== from ? course : {
+    ...course, section: to, full: false, backups: [{ section: from, full: true }, ...course.backups.filter((backup) => backup.section !== to)],
+  });
+  const next = { ...latest, courses, done: latest.done.filter((value) => value !== registrationCourseKey(term, courseId, from)) };
+  writeRegistrationDay(next);
+  return next;
+}
+
 // Same-tab writes and changes in other tabs both refresh the registration page, including its countdown.
 // Match this tab's storage keys so a sample never follows changes to the student's real list.
 export function subscribeRegistrationDay(load: () => void) {

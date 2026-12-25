@@ -20,7 +20,8 @@ It is an independent student tool, not an official UMD service. Final registrati
 | [Hardest courses to get](https://terpplan.com/hard-courses) | See courses that remained nearly full in recent semesters and plan backups. |
 | [My week](https://terpplan.com/week) | Keep a saved daily class list and building map links on your phone. |
 | [Empty-classroom finder](https://terpplan.com/rooms) | Find rooms with no scheduled class, compare free time, and optionally sort by distance. |
-| [Registration-day view](https://terpplan.com/register) | Open the course numbers, section numbers, and backups saved from your schedule. |
+| [Registration-day view](https://terpplan.com/register) | Open the course numbers, section numbers, and backups saved from your schedule, with live seats. |
+| [GPA calculator](https://terpplan.com/gpa) | Work out semester and cumulative GPA, or what you still need for a target. |
 
 ## What you can do
 
@@ -95,6 +96,18 @@ Check recent offering history and courses that stayed nearly full to decide wher
 
 Review your credit total, daily class hours, and a rough semester workload estimate based on credits and historical course GPA. These are planning hints, not predictions of your grades or how much time you will need to study.
 
+### Register with live seats
+
+The registration-day view reads the seats of your saved sections when it opens and every minute while it is on screen. When a section has filled, it lists open sections of the same course that fit the rest of the list and your weekly commitments, your saved backups first. **Use this one** changes that list only, not the planner. A reading can be up to about two minutes old, so confirm in Testudo.
+
+### Keep up with deadlines
+
+My week lists the term's important dates for undergraduates (refunds, schedule adjustment, the last day to drop with a W, breaks, finals) from the Registrar's and Winter Session's pages, and adds them to your calendar with alerts on the deadlines. Courses in non-standard sessions have their own dates.
+
+### Work out your GPA
+
+Enter expected grades to see your semester and cumulative GPA by UMD's grade values, or set a target to see what the undecided courses must average. Your GPA and grades stay in your browser and do not sync; course codes are sent to look up credits and past averages. The effect of repeating a course is not included.
+
 ### Watch seats and act on an opening
 
 Sign in to watch individual sections or a group of sections in a course. Seat changes appear while the planner is open; optional email alerts let you hear about openings when you are away. Opening links return to the planner, where available sections can be checked against your current saved schedule before you change it.
@@ -145,6 +158,9 @@ Course and seat information comes from UMD/Testudo and UMD.io; instructor rating
 
 - **找课与排课**：搜索课程和 Gen Ed 类别，比较班次、教师评价与余位，生成最多三个避开已知时间冲突的方案。支持指定／排除班次、筛选教师、避开某些日期和设置时间偏好。
 - **个人日程与校园步行**：为打工、社团、午饭等固定日程留时间，设置课间最小间隔；查看楼宇间的粗略步行估算和赶课提示，也可优先选择少跑校园的方案。步行估算与自定缓冲是两项不同功能。
+- **选课当天实时余位**：页面打开时每分钟更新；班次满了会列出同一门课里有空位、也不和清单及个人日程冲突的班次。
+- **重要日期**：“我的一周”列出退款、加退课、W 退课等官方截止日期，可加到日历并提醒。
+- **GPA 计算器**：按 UMD 规则算学期和累计 GPA，或倒推目标所需成绩；GPA 和成绩只存在本机。
 - **找空教室**：按楼名、时间和空闲时长筛选没有排课的教室，可选择定位并按距离排序。“现在”模式的公共教室结合当天 UMD 25Live 课程、考试和活动预约，每几小时刷新；院系教室和自选星期／时间仍依据 Testudo 周课表。结果不代表实时占用或保证开门。
 - **冲突解法与直接换班**：解释哪些限制挡住了完整课表，为建议调整找到覆盖剩余课程的方案；在课表中比较兼容班次，只替换所选课程，保留其他已选班号。
 - **Plan A／B**：每个学期保留两套课程计划，随时切换或复制，提前准备备选方案。

@@ -131,6 +131,34 @@ export function buildEventsIcs(events: IcsEvent[], calendarName: string, now = n
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
+// All-day events (add/drop and withdrawal deadlines, breaks). `end` is the last day, inclusive. A deadline
+// alerts at 9am the day before and 9am on the day.
+export type IcsDay = { uid: string; date: string; end?: string; summary: string; description: string; url?: string; alert: boolean };
+
+export function buildDaysIcs(days: IcsDay[], calendarName: string, now = new Date()) {
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TerpPlan//Important dates//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${escapeText(calendarName)}`];
+  for (const day of days) {
+    const alarm = (trigger: string) => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeText(day.summary)}`, `TRIGGER:${trigger}`, "END:VALARM"];
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${day.uid}`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${compact(day.date)}`,
+      // DTEND is exclusive for all-day events.
+      `DTEND;VALUE=DATE:${compact(addDays(day.end ?? day.date, 1))}`,
+      `SUMMARY:${escapeText(day.summary)}`,
+      `DESCRIPTION:${escapeText(day.description)}`,
+      ...(day.url ? [`URL:${day.url}`] : []),
+      "TRANSP:TRANSPARENT",
+      ...(day.alert ? [...alarm("-PT15H"), ...alarm("PT9H")] : []),
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
 // One reminder event for the student's registration time (Eastern time), with alerts a day and 15 minutes
 // before. `when` is "YYYY-MM-DD" and "HH:MM" as Testudo shows them.
 export function buildReminderIcs(when: { date: string; time: string }, event: { summary: string; description: string; url: string }, now = new Date()) {

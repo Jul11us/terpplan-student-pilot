@@ -14,6 +14,8 @@ export type SeatSummary = {
   unknownSections: number; // sections Testudo gave no seat count for
   // Each section's open seats and meeting times, so the page can tell which sections fit a schedule.
   slots?: SectionSlot[];
+  // When Testudo was read; a reading is kept for a minute.
+  readAt?: string;
 };
 
 export type SectionSlot = { id?: string; open: number | null; meetings: MeetingTime[] };
@@ -57,7 +59,7 @@ export async function seatSummaries(term: string, courseIds: string[]): Promise<
   const sections = await getTestudoSectionsBatch(term, missing);
   for (const id of missing) {
     const list = sections.get(id) ?? [];
-    const summary: SeatSummary = { ...summarizeSeats(list), slots: sectionSlots(list) };
+    const summary: SeatSummary = { ...summarizeSeats(list), slots: sectionSlots(list), readAt: new Date(now).toISOString() };
     result[id] = summary;
     if (cache.size >= 2000) cache.delete(cache.keys().next().value!);
     cache.set(`${term}|${id}`, { expiresAt: now + CACHE_MS, summary });

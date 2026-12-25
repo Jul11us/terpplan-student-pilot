@@ -31,7 +31,7 @@ test("each term has its data: a catalog file, the catalog imports and a calendar
 });
 
 // Tables that hold data for many terms by code; everything else takes the term from lib/terms.ts.
-const TERM_TABLES = ["lib/terms.ts", "lib/course-catalog.ts", "lib/term-calendar.ts", "lib/final-exams.ts", "lib/cs-major.ts"];
+const TERM_TABLES = ["lib/terms.ts", "lib/course-catalog.ts", "lib/term-calendar.ts", "lib/term-dates.ts", "lib/final-exams.ts", "lib/cs-major.ts"];
 
 test("no page, route or script names the two terms itself", () => {
   const files = [];

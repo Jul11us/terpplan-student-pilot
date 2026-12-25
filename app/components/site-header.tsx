@@ -6,7 +6,7 @@ import { SiteSearch } from "@/app/components/site-search";
 import { openFeedback } from "@/lib/feedback";
 
 type Language = "en" | "zh";
-export type SitePage = "plan" | "roadmap" | "audit" | "minor" | "hard" | "compare" | "rooms" | "week";
+export type SitePage = "plan" | "roadmap" | "audit" | "minor" | "hard" | "compare" | "rooms" | "week" | "gpa";
 
 const LINKS: Array<{ page: SitePage; href: string; label: Record<Language, string> }> = [
   { page: "plan", href: "/plan", label: { en: "Planner", zh: "排课" } },
@@ -15,6 +15,7 @@ const LINKS: Array<{ page: SitePage; href: string; label: Record<Language, strin
   { page: "minor", href: "/minor", label: { en: "Minors", zh: "辅修 / 双专业" } },
   { page: "hard", href: "/hard-courses", label: { en: "Hardest courses", zh: "最难抢的课" } },
   { page: "compare", href: "/instructor/compare", label: { en: "Compare profs", zh: "教授对比" } },
+  { page: "gpa", href: "/gpa", label: { en: "GPA calculator", zh: "GPA 计算器" } },
   { page: "rooms", href: "/rooms", label: { en: "Empty rooms", zh: "空教室" } },
   { page: "week", href: "/week", label: { en: "My week", zh: "我的一周" } },
 ];

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   countdown, easternMoment, formatCountdown, readRegistrationDay, REGISTRATION_DAY_EVENT, REGISTRATION_DAY_KEY,
-  registrationCourseKey, registrationCourses, registrationDayIsSaved, REMINDER_KEY, saveRegistrationSchedule, setRegistrationDone,
+  registrationCourseKey, registrationCourses, registrationDayIsSaved, REMINDER_KEY, saveRegistrationSchedule, replaceRegistrationSection, setRegistrationDone,
   subscribeRegistrationDay, writeRegistrationDay,
 } from "../lib/registration-day.ts";
 
@@ -224,4 +224,20 @@ test("unsaved drafts stay separate for the real and sample lists", (t) => {
   assert.deepEqual(readRegistrationDay().done, ["202701:MATH141:0101"]);
   assert.equal(registrationDayIsSaved(), false);
   blocked.mock.restore();
+});
+
+test("swapping a full section changes only that course on the list, keeps the old one as a backup and clears its mark", (t) => {
+  browser(t);
+  saveRegistrationSchedule(schedule());
+  setRegistrationDone("202701", "MATH141", "0101", true);
+  setRegistrationDone("202701", "CMSC132", "0101", true);
+  const next = replaceRegistrationSection("202701", "MATH141", "0101", "0301");
+  const math = next.courses.find((item) => item.courseId === "MATH141");
+  assert.equal(math.section, "0301");
+  assert.deepEqual(math.backups[0], { section: "0101", full: true });
+  assert.ok(!math.backups.some((backup) => backup.section === "0301"));
+  assert.deepEqual(next.done, ["202701:CMSC132:0101"]);
+  assert.deepEqual(readRegistrationDay().courses, next.courses);
+  // A list that has moved on is returned as it is.
+  assert.deepEqual(replaceRegistrationSection("202701", "MATH141", "0101", "0401"), next);
 });

@@ -16,6 +16,9 @@ import { TERM_CALENDARS, termEnded, termInSession } from "@/lib/term-calendar";
 import { PlanSync } from "@/app/components/plan-sync";
 import { FinalExamsCard } from "@/app/components/final-exams-card";
 import { examCoursesFromWeek, examsOver } from "@/lib/final-exams";
+import { ImportantDates } from "@/app/components/important-dates";
+import { nextDatedTerm, upcomingDates } from "@/lib/term-dates";
+import { REGISTRATION_TERM } from "@/lib/terms";
 import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 
@@ -168,6 +171,9 @@ export default function MyWeekPage() {
   const chooseTerm = (term: string) => { setSelected(term); setChanges([]); setJustUpdated(false); };
 
   const t = copy[language];
+  // The week on screen, or the term being registered for when there is none (or its dates are over), else the next with dates ahead. Waits for the
+  // saved weeks, so the server and client HTML match.
+  const datesTerm = weeks === undefined ? null : week && upcomingDates(week.term, now).length ? week.term : upcomingDates(REGISTRATION_TERM, now).length ? REGISTRATION_TERM : nextDatedTerm(now);
   const describeMeetings = (classes: WeekClass[], unscheduled: UnscheduledKind[]) => [
     ...classes.map((item) => `${item.days.map((day) => t.days[day as keyof typeof t.days].slice(0, 3)).join(" ")} ${clock(item.start)}–${clock(item.end)} · ${roomLabel(item.building, item.room, language)}`),
     ...unscheduled.map((kind) => kind === "async" ? t.asyncTime : kind === "tba" ? t.tbaTime : t.unknownTime),
@@ -239,6 +245,7 @@ export default function MyWeekPage() {
         {!examsOver(week.term, now) && <div className="mt-5"><FinalExamsCard term={week.term} courses={examCoursesFromWeek(week)} language={language} /></div>}
         <p className="mt-5 text-xs leading-5 text-[#595959]">{t.note}</p>
       </>}
+      {datesTerm && <ImportantDates key={datesTerm} term={datesTerm} now={now} language={language} />}
       <section className="mt-6 rounded-xl border border-[#e2e2e2] bg-white p-4"><h2 className="text-sm font-semibold">{t.installTitle}</h2><p className="mt-1 text-xs leading-5 text-[#595959]">{t.install}</p></section>
     </div>
   </main>;
