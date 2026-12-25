@@ -1124,7 +1124,7 @@ export default function Home() {
     await fetch("/api/auth/logout", { method: "POST" });
     const keepLanguage = readSavedState().language;
     try {
-      for (const key of PERSONAL_KEYS) window.localStorage.removeItem(key);
+      for (const key of PERSONAL_KEYS) { window.localStorage.removeItem(key); window.sessionStorage.removeItem(key); }
       if (keepLanguage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ language: keepLanguage, plans: {} }));
     } catch { /* storage blocked: nothing was kept */ }
     window.location.reload();

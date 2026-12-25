@@ -79,7 +79,7 @@ test("the question shows the term's courses and how many commitments each copy h
   assert.deepEqual(planSummary(parseSyncState({ saved: { plans: {} } })), { term: "", courses: [], commitments: 0, weeks: [], favorites: 0 });
   assert.equal(planSummary(parseSyncState({ saved: { plans: {}, favorites: [{ courseId: "CMSC131", title: "OOP I" }, { courseId: "MATH140", title: "Calculus I" }] } })).favorites, 2);
   // "Sign out and clear" removes every key that holds the student's own planner data.
-  for (const key of ["terpplan:v1", "terpplan:taken", "terpplan:registration-time", "terpplan:registration-day", "terpplan:my-week", "terpplan:sync-meta"]) assert.ok(PERSONAL_KEYS.includes(key), key);
+  for (const key of ["terpplan:v1", "terpplan:taken", "terpplan:registration-time", "terpplan:registration-day", "terpplan:my-week", "terpplan:week-drafts", "terpplan:gpa", "terpplan:minor", "terpplan:audit-courses", "terpplan:sync-meta"]) assert.ok(PERSONAL_KEYS.includes(key), key);
 });
 
 test("the Gen Ed needs picked in the finder travel with the account, and bad values are dropped", () => {
