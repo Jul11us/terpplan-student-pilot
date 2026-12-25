@@ -109,13 +109,35 @@ function numberClassText(source: string, className: string) {
   return value && /^\d+$/.test(value) ? Number(value) : null;
 }
 
-export async function testudoHtml(path: string) {
-  const response = await fetch(`${TESTUDO}${path}`, {
-    headers: { accept: "text/html" },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error(`Testudo returned ${response.status}.`);
-  return response.text();
+// Testudo usually answers in a fraction of a second but now and then leaves one request hanging while others go
+// through, which used to drop that course from a schedule. A request with no answer after this long gets one
+// second try beside it, and the first good answer wins; a request that fails outright is tried again at once.
+// null: one try only, for background reading that comes back to what failed on its own.
+export const TESTUDO_SECOND_TRY_MS = 2_500;
+const TESTUDO_TIMEOUT_MS = 10_000;
+
+export async function testudoHtml(path: string, secondTryMs: number | null = TESTUDO_SECOND_TRY_MS) {
+  const stop = new AbortController();
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(TESTUDO_TIMEOUT_MS)]);
+  const read = async () => {
+    const response = await fetch(`${TESTUDO}${path}`, { headers: { accept: "text/html" }, signal });
+    if (!response.ok) throw new Error(`Testudo returned ${response.status}.`);
+    return response.text();
+  };
+  if (secondTryMs === null) return read();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const first = read();
+  // Starts when the first try fails or has kept us waiting; a first try that succeeds in time ends the race before.
+  const second = new Promise<void>((resolve) => { timer = setTimeout(resolve, secondTryMs); first.catch(() => resolve()); }).then(read);
+  try {
+    return await Promise.any([first, second]);
+  } catch (error) {
+    throw error instanceof AggregateError ? error.errors[0] : error;
+  } finally {
+    clearTimeout(timer);
+    // The slower request is no longer needed.
+    stop.abort();
+  }
 }
 
 // Prerequisites, restrictions and similar notes, normalized from either data source.
@@ -277,8 +299,8 @@ function parseTestudoCourse(html: string, courseId: string) {
   };
 }
 
-async function fetchTestudoCourse(courseId: string, term: string) {
-  const html = await testudoHtml(`/${encodeURIComponent(term)}/${encodeURIComponent(courseId.slice(0, 4))}/${encodeURIComponent(courseId)}`);
+async function fetchTestudoCourse(courseId: string, term: string, secondTryMs?: number | null) {
+  const html = await testudoHtml(`/${encodeURIComponent(term)}/${encodeURIComponent(courseId.slice(0, 4))}/${encodeURIComponent(courseId)}`, secondTryMs);
   const detail = parseTestudoCourse(html, courseId);
   if (detail || /No courses matched/i.test(html) || /\bclass=["']course["']/i.test(html)) return detail;
   throw new Error("Testudo returned an unexpected page.");
@@ -286,7 +308,7 @@ async function fetchTestudoCourse(courseId: string, term: string) {
 
 // A course's sections in any Testudo term (past ones too), for offering history.
 export async function getTestudoTermSections(courseId: string, term: string): Promise<UmdSection[]> {
-  return (await fetchTestudoCourse(courseId, term))?.sections ?? [];
+  return (await fetchTestudoCourse(courseId, term, null))?.sections ?? [];
 }
 
 type TestudoCourseDetail = NonNullable<ReturnType<typeof parseTestudoCourse>>;
