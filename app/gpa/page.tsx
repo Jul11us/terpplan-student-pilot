@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { REGISTRATION_TERM } from "@/lib/terms";
 import { Impact, Graduation, ForecastComparison } from "./insights";
+import { RepeatFields } from "./repeat";
 import { encodeGpa, GPA_KEY, isBlankRow, withoutBlanks, duplicateRows, missingFromForecast, catalogCredit, mixedDraft, resetTrials, changeCourseId, draftId, fillTarget, projectGrades, reconcileCredits, sourceDraft, type CreditInfo } from "@/lib/gpa";
 import "./calculator.css";
 import { SiteHeader } from "@/app/components/site-header";
@@ -28,7 +29,7 @@ const copy = {
     target: "Target cumulative GPA", needReached: "You reach it whatever the remaining grades are.",
     needImpossible: "Out of reach this semester: straight As in the rest end at {best}.",
     badGpa: "Enter a GPA from 0 to 4.",
-    rules: "UMD's values: A+ and A 4.0, A- 3.7, B+ 3.3, B 3.0, B- 2.7, C+ 2.3, C 2.0, C- 1.7, D+ 1.3, D 1.0, D- 0.7, F and XF 0. I, NGR, P, S, W and transfer credits do not count. Repeating a course can replace the old grade; that is not worked out here.", catalog: "Catalog rules",
+    rules: "UMD's values: A+ and A 4.0, A- 3.7, B+ 3.3, B 3.0, B- 2.7, C+ 2.3, C 2.0, C- 1.7, D+ 1.3, D 1.0, D- 0.7, F and XF 0. I, NGR, P, S, W and transfer credits do not count. For a repeated course, tick \"I am repeating this course\" under it.", catalog: "Catalog rules",
   },
   zh: {
     label: "成绩", title: "GPA 计算器", action: "打开排课",
@@ -40,7 +41,7 @@ const copy = {
     target: "目标累计 GPA", needReached: "剩下的课无论拿什么成绩都能达到。",
     needImpossible: "这学期达不到：剩下的课全拿 A，累计也只到 {best}。",
     badGpa: "请填 0 到 4 之间的 GPA。",
-    rules: "UMD 的算法：A+ 和 A 是 4.0，A- 3.7，B+ 3.3，B 3.0，B- 2.7，C+ 2.3，C 2.0，C- 1.7，D+ 1.3，D 1.0，D- 0.7，F 和 XF 0。I、NGR、P、S、W 和转学分不计入。重修可能替换旧成绩，这里没有计算。", catalog: "官方规则",
+    rules: "UMD 的算法：A+ 和 A 是 4.0，A- 3.7，B+ 3.3，B 3.0，B- 2.7，C+ 2.3，C 2.0，C- 1.7，D+ 1.3，D 1.0，D- 0.7，F 和 XF 0。I、NGR、P、S、W 和转学分不计入。重修的课请在课程下勾选“这门是重修”。", catalog: "官方规则",
   },
 } as const;
 
@@ -249,7 +250,7 @@ export default function GpaPage() {
   const merged = importCourses(active.courses, source?.courses ?? [], false);
   const replaced = importCourses(active.courses, source?.courses ?? [], true);
   const result = calculate(active);
-  const { term, total, need, missing, badCurrent, badCredits, badPoints, badTarget } = result;
+  const { term, total, need, missing, badCurrent, badCredits, badPoints, badRepeat, badTarget } = result;
   const repeated=duplicateRows(active.courses);
   const blankIndex=active.courses.findIndex(isBlankRow);
   const noGradedTerm=!!result.excluded && result.excluded===active.courses.filter(c=>!isBlankRow(c)).length;
@@ -490,6 +491,7 @@ export default function GpaPage() {
                   <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5" checked={!!course.separate} onChange={e=>changeCourse(index,{separate:e.target.checked})}/>
                     {tr("确认是单独计分的另一门课","Count this separately graded course")}</label>
                 </div>}
+                {!isBlankRow(course) && <RepeatFields course={course} name={name(course)} tr={tr} change={repeat=>changeCourse(index,{repeat})}/>}
                 {invalid && <p className={(loading || (!course.id && !course.creditText && !course.grade) ? note : error) + " col-span-full"}>{loading ? tr("正在查询学分…", "Looking up credits…") :
                   range ? tr("这门课学分可变，请填实际选修学分。","Variable credits. Enter the amount you registered for.") :
                   !course.id && !course.creditText && !course.grade ? tr("输入课号查学分，或直接填学分。","Enter a course code or credits.") :
@@ -520,6 +522,7 @@ export default function GpaPage() {
                   {result.remaining > 0 && <> · {count(result.remaining)} {tr("学分待定，暂未计入", "pending credits excluded so far")}</>}
                   {result.excluded > 0 && <> · {result.excluded} {tr("门不计入", "excluded courses")}</>}</p>}
               {(badCurrent || badCredits || badPoints) && <p className={error}>{tr("请修正历史成绩后再查看累计 GPA 和目标。", "Correct your GPA history for cumulative results and targets.")}</p>}
+              {badRepeat && <p role="alert" className={error}>{tr("重修的课：请填写包含上次成绩的累计 GPA 和学分，并核对上次的成绩和学分。","Repeated course: enter a cumulative GPA and credits that include the earlier attempt, and check its grade and credits.")}</p>}
             </div>
             <label className="mt-5 block text-sm font-semibold">{t.target}<input inputMode="decimal" value={form.target} placeholder="3.5" aria-invalid={badTarget} onChange={(e) => change({ target: e.target.value })} className={field + " font-normal"} /></label>
             <div aria-live="polite">

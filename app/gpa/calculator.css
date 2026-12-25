@@ -138,3 +138,11 @@
 .gpa-drafts summary { padding:.65rem .25rem; min-height:2.75rem; cursor:pointer; color:#941427; font-weight:600; font-size:.9rem }
 .gpa-drafts .draft-row { margin-block:.35rem; gap:.25rem }
 .gpa-drafts .draft-row button:first-child { flex:1 1 8rem; text-align:left; overflow-wrap:anywhere }
+/* Repeated course, under its row. */
+.gpa .gpa-repeat { font-size:.875rem; color:#595959 }
+.gpa .gpa-repeat .gpa-check { display:flex; align-items:center; gap:.5rem; min-height:2.75rem; white-space:normal; font-size:.875rem }
+.gpa .gpa-repeat .gpa-check input { flex:none; width:1.25rem; height:1.25rem; min-height:0 }
+.gpa .gpa-repeat-fields { display:grid; grid-template-columns:1fr 1fr; gap:.25rem .75rem; padding:.75rem; border-radius:.75rem; background:#f5f5f5; line-height:1.5 }
+.gpa #gpa-editor .gpa-repeat-fields > :is(p,.gpa-check) { grid-column:1/-1 }
+.gpa .gpa-repeat-fields :is(select,label:not(.gpa-check) input) { display:block; width:100%; min-height:2.75rem; margin-top:.25rem; padding-inline:.6rem; border:1px solid #ccc; border-radius:.5rem; background:#fff; color:#1f1f1f; font-size:1rem }
+.gpa .gpa-repeat-fields a { color:#c4122a; font-weight:600 }

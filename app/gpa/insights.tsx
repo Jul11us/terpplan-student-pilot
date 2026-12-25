@@ -134,7 +134,7 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
       </div>}
       {reason && block!=="duplicates" && <p role="alert">{reason} <button className="gpa-undo" onClick={back}>{tr("编辑课程","Edit courses")}</button></p>}
       {plan.after && !reason && <button className="gpa-undo" onClick={back}>{tr("修改本学期预期成绩","Edit this term’s grades")}</button>}
-      <p>{tr("仅估算 GPA，不判断毕业资格或重修替换。","Estimates GPA only. Degree eligibility and repeat replacement are outside this estimate.")}</p>
+      <p>{tr("仅估算 GPA，不判断毕业资格。本学期的重修按课程里填的计算，之后的重修没有计入。","Estimates GPA only, not degree eligibility. Repeats entered for this term are counted; later ones are not.")}</p>
     </section>
     {history}
   </div>;

@@ -13,7 +13,14 @@ export const GRADES = Object.keys(GRADE_POINTS) as Scored[];
 export const validGrade = (value: unknown): value is Grade => typeof value === "string" && (scored(value) || EXCLUDED.some((item) => item === value));
 
 // grade "" : not guessed yet, so it counts nowhere but in "what do I still need".
-export type GpaCourse = { id: string; trial?: boolean; separate?: boolean; priorGrade?: Grade; credits: number; creditSource?: "catalog" | "week" | "manual"; creditText?: string; grade: Grade | "" };
+// The course was taken at UMD before. `early`: that was in the first semester, or before or in the term that
+// reached 24 attempted credits (transfer included, AP not), so the earlier grade leaves the cumulative GPA once
+// this one is in. Later repeats count both grades. creditText: only when the credits differed.
+// Checked 2026-12-25: registrar.umd.edu/grades-records/grades/course-repeats. That page and the catalog keep the
+// higher grade; the Senate policy (policies.umd.edu, Course Repeat Policy, VI) keeps the most recent one. They
+// differ only when the repeat went worse, and then the lower result, by the policy, is what is shown.
+export type Repeat = { grade: Scored | ""; early: boolean; creditText?: string };
+export type GpaCourse = { repeat?: Repeat; id: string; trial?: boolean; separate?: boolean; priorGrade?: Grade; credits: number; creditSource?: "catalog" | "week" | "manual"; creditText?: string; grade: Grade | "" };
 export type GpaRecord = { gpa: number | null; credits: number };
 
 export function termGpa(courses: GpaCourse[]): GpaRecord {
@@ -69,7 +76,7 @@ export type SavedGpa = { name?: string; draftKey?: string; draftName?: string; m
 export const courseKey = (value: string) => value.toUpperCase().replace(/\s/g, "");
 // Empty rows are UI placeholders. A named course, an explicit credit input
 // (including an invalid one) or a selected grade still needs validation.
-export const isBlankRow=(c:GpaCourse)=>!courseKey(c.id) && !c.grade && c.credits===0 && c.creditText===undefined && !c.priorGrade;
+export const isBlankRow=(c:GpaCourse)=>!courseKey(c.id) && !c.grade && c.credits===0 && c.creditText===undefined && !c.priorGrade && !c.repeat;
 export function withoutBlanks(form:SavedGpa):SavedGpa {
   return {...form,courses:form.courses.filter(c=>!isBlankRow(c))};
 }
@@ -149,7 +156,7 @@ export function reconcileCredits(c: GpaCourse, info: CreditInfo | null | undefin
 export function changeCourseId(c: GpaCourse, id: string): GpaCourse {
   if (courseKey(c.id) === courseKey(id)) return { ...c, id };
   const changing = /^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && !!c.grade;
-  const reset = changing ? { grade:"" as const, priorGrade:c.grade || undefined, trial:undefined, separate:undefined } : {separate:undefined};
+  const reset = changing ? { grade:"" as const, priorGrade:c.grade || undefined, trial:undefined, separate:undefined, repeat:undefined } : {separate:undefined, repeat:undefined};
   if (!/^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && c.creditText !== undefined) return { ...c, ...reset, id };
   return { ...c, ...reset, id, credits: 0, creditText: undefined, creditSource: undefined };
 }
@@ -185,6 +192,27 @@ export function projectGrades(form: SavedGpa, grade: Grade): SavedGpa {
   return { ...form, courses: form.courses.map(c => c.grade || !(c.credits>0) ? c : { ...c, grade, trial:true, priorGrade:undefined }) };
 }
 
+export const repeatCredits = (c: GpaCourse) => c.repeat?.creditText ? decimal(c.repeat.creditText, 20) : c.credits || null;
+// Whether the earlier attempt leaves the GPA: at once for a course with a grade, later for an open one.
+export const replacesEarlier = (c: GpaCourse) => !!c.repeat?.early && !!c.repeat.grade && (!c.grade || scored(c.grade));
+
+// The transcript's GPA without the attempts these courses replace; null when it cannot contain them.
+function withoutReplaced(before: GpaRecord, courses: GpaCourse[]): GpaRecord | null {
+  const rows = courses.filter(replacesEarlier);
+  if (!rows.length) return before;
+  let { credits } = before, points = (before.gpa ?? 0) * credits;
+  for (const c of rows) {
+    const old = repeatCredits(c);
+    if (!old || before.gpa === null) return null;
+    credits -= old;
+    points -= old * GRADE_POINTS[c.repeat!.grade as Scored];
+  }
+  // A transcript GPA is cut to three decimals, so the points worked out from it can be that much short.
+  const slack = 0.001 * before.credits + 1e-9;
+  if (credits < -1e-9 || points < -slack || points > 4 * credits + slack) return null;
+  return credits < 1e-9 ? { gpa: null, credits: 0 } : { gpa: Math.min(4, Math.max(0, points / credits)), credits };
+}
+
 type Outcome = Needed | { state: "met" | "short"; difference: number };
 export function calculate(form: SavedGpa) {
   const current = decimal(form.current, 4), credits = decimal(form.credits, 999);
@@ -201,16 +229,21 @@ export function calculate(form: SavedGpa) {
   const remaining = form.courses.filter((c) => !c.grade).reduce((sum,c) => sum + c.credits, 0);
   const duplicates=duplicateRows(form.courses).filter(i=>!form.courses[i].separate);
   const term = missing.length || duplicates.length ? null : termGpa(form.courses);
-  const total = !term || badCurrent || badCredits || badPoints ? null : combinedGpa(before,term);
+  const historyOk = !badCurrent && !badCredits && !badPoints;
+  // Grades still open replace their earlier attempt too, but only once they are in.
+  const kept = historyOk ? withoutReplaced(before, form.courses.filter((c) => c.grade)) : null;
+  const keptAtEnd = historyOk ? withoutReplaced(before, form.courses) : null;
+  const badRepeat = historyOk && (!kept || !keptAtEnd);
+  const total = !term || !kept || !keptAtEnd ? null : combinedGpa(kept,term);
   let need: Outcome | null = null;
-  if (total && target !== null && !missingFromForecast(form).length) {
-    need = neededAverage(target, before, form.courses);
+  if (total && keptAtEnd && target !== null && !missingFromForecast(form).length) {
+    need = neededAverage(target, keptAtEnd, form.courses);
     if (need.state === "none" && total.gpa !== null) {
       const difference = target - total.gpa;
       need = { state: difference > 1e-9 ? "short" : "met", difference: Math.abs(difference) };
     }
   }
-  return { badCurrent, badCredits, badPoints, badTarget: !!form.target && target === null, missing, duplicates, remaining, excluded, term, total, need,
+  return { badCurrent, badCredits, badPoints, badRepeat, badTarget: !!form.target && target === null, missing, duplicates, remaining, excluded, term, total, need,
     example: need?.state === "needed" ? mixedExample(form.courses, need) : [] };
 }
 
@@ -224,6 +257,8 @@ export function parseSavedGpa(raw: unknown): SavedGpa | null {
     const amount = typeof course.creditText === "string" ? creditInput(course.creditText) : { credits: course.credits };
     return [{ id: course.id.slice(0, 40), ...amount,
       ...(course.separate===true ? {separate:true} : {}),
+      ...(course.repeat && typeof course.repeat==="object" && (course.repeat.grade==="" || (typeof course.repeat.grade==="string" && scored(course.repeat.grade)))
+        ? {repeat:{grade:course.repeat.grade, early:course.repeat.early===true, ...(typeof course.repeat.creditText==="string" ? {creditText:course.repeat.creditText.slice(0,8)} : {})}} : {}),
       ...(course.trial===true && validGrade(course.grade) ? {trial:true} : {}),
       ...(validGrade(course.priorGrade) && !course.grade ? {priorGrade:course.priorGrade} : {}), ...(["week","catalog","manual"].includes(course.creditSource ?? "") ? { creditSource: course.creditSource } : {}), grade: validGrade(course.grade) ? course.grade : "" }];
   }).slice(0, MAX_GPA_COURSES);
