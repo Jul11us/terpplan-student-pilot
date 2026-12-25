@@ -25,7 +25,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.62.5",
+    "@cloudflare/vite-plugin": "1.72.4",
     "@cloudflare/workers-types": "5.20261004.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
@@ -42,15 +42,12 @@
     "typescript": "5.9.3",
     "vinext": "1.0.0-beta.11",
     "vite": "8.3.8",
-    "wrangler": "4.147.0"
+    "wrangler": "4.176.1"
   },
   "type": "module",
   "overrides": {
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
-    },
-    "miniflare": {
-      "sharp": "0.35.4"
     }
   },
   "allowScripts": {
