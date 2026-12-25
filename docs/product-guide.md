@@ -21,7 +21,7 @@ It is an independent student tool, not an official UMD service. Final registrati
 | [My week](https://terpplan.com/week) | Keep a saved daily class list and building map links on your phone. |
 | [Empty-classroom finder](https://terpplan.com/rooms) | Find rooms with no scheduled class, compare free time, and optionally sort by distance. |
 | [Registration-day view](https://terpplan.com/register) | Open the course numbers, section numbers, and backups saved from your schedule, with live seats. |
-| [GPA calculator](https://terpplan.com/gpa) | Work out semester and cumulative GPA, or what you still need for a target. |
+| [GPA calculator](https://terpplan.com/gpa) | Estimate semester and cumulative GPA, compare retakes, and plan for a graduation target. |
 
 ## What you can do
 
@@ -106,7 +106,15 @@ My week lists the term's important dates for undergraduates (refunds, schedule a
 
 ### Work out your GPA
 
-Enter expected grades to see your semester and cumulative GPA by UMD's grade values, or set a target to see what the undecided courses must average. Your GPA and grades stay in your browser and do not sync; course codes are sent to look up credits and past averages. The effect of repeating a course is not included.
+Start with a saved schedule or enter courses and credits by hand. Add the cumulative GPA and GPA credits from your transcript. If you have exact quality points, enter them to avoid estimating from a truncated GPA.
+
+- **[Semester calculator](https://terpplan.com/gpa)** shows how your expected grades affect your term and cumulative GPA. Set a target to see what undecided courses must average.
+- **[Grade sensitivity](https://terpplan.com/gpa?view=impact)** changes one course at a time, holding the other grades fixed. You can try a change in a copy.
+- **[Graduation planner](https://terpplan.com/gpa?view=graduation)** starts from your transcript or your projected end-of-term GPA. If you list later repeats separately, leave their credits out of the remaining credits field. The planner adds them for you.
+
+**Repeating a course?** Include the earlier attempt in your transcript totals. Mark the course as a repeat. For a qualifying early attempt, enter the earlier grade and adjust the earlier credits if needed. If both attempts count, the old grade stays in your totals. A withdrawal leaves the earlier grade in place.
+
+If a qualifying repeat earns a lower grade, [UMD’s undergraduate repeat policy](https://policies.umd.edu/academic-affairs/university-of-maryland-undergraduate-student-course-repeat-policy) and [the Registrar’s explanation](https://registrar.umd.edu/grades-records/grades/course-repeats) describe different treatments. TerpPlan estimates using the latest grade. Ask your college advisor which rule applies to you.
 
 ### Watch seats and act on an opening
 
@@ -139,6 +147,7 @@ In Now mode, general-purpose classrooms also use today's UMD 25Live bookings, in
 
 | Information | How TerpPlan handles it |
 | --- | --- |
+| GPA, grades and saved forecasts | Stay in this browser and do not sync. Credit and historical GPA lookups send the course code and term. |
 | Degree-audit PDF and full extracted text | Read in your browser; neither is uploaded or retained. Selected course codes or Gen Ed categories may be sent for course lookups. |
 | Roadmap audit summary | The roadmap saves a limited summary of unfinished requirement names, needs, course codes, and Gen Ed categories in this browser. It does not sync to your account and can be cleared from the audit-check section. |
 | Minor / double-major progress | Calculated in your browser from the catalog snapshot. Optional planner account sync is separate. |
@@ -160,7 +169,8 @@ Course and seat information comes from UMD/Testudo and UMD.io; instructor rating
 - **个人日程与校园步行**：为打工、社团、午饭等固定日程留时间，设置课间最小间隔；查看楼宇间的粗略步行估算和赶课提示，也可优先选择少跑校园的方案。步行估算与自定缓冲是两项不同功能。
 - **选课当天实时余位**：页面打开时每分钟更新；班次满了会列出同一门课里有空位、也不和清单及个人日程冲突的班次。
 - **重要日期**：“我的一周”列出退款、加退课、W 退课等官方截止日期，可加到日历并提醒。
-- **GPA 计算器**：按 UMD 规则算学期和累计 GPA，或倒推目标所需成绩；GPA 和成绩只存在本机。
+- **[GPA 计算器与重修](https://terpplan.com/gpa)**　从课表导入课程，或手动填入学分和成绩。重修时，先填包含旧成绩的累计 GPA 和计分学分，再标记重修课。符合替换条件时选好上次成绩，学分有变化时一并填写。若重修成绩更低，网站按最近一次估算，具体规则请向学院顾问确认。成绩和预测仅保存在当前浏览器。
+- **[单科影响](https://terpplan.com/gpa?view=impact)与[毕业 GPA 规划](https://terpplan.com/gpa?view=graduation)**　保持其他课程成绩不变，试算单科变化。也可从成绩单或本学期结束时的预计 GPA 出发，倒推毕业目标所需的平均成绩。单独列出的未来重修学分会自动加入，无需重复填写。
 - **找空教室**：按楼名、时间和空闲时长筛选没有排课的教室，可选择定位并按距离排序。“现在”模式的公共教室结合当天 UMD 25Live 课程、考试和活动预约，每几小时刷新；院系教室和自选星期／时间仍依据 Testudo 周课表。结果不代表实时占用或保证开门。
 - **冲突解法与直接换班**：解释哪些限制挡住了完整课表，为建议调整找到覆盖剩余课程的方案；在课表中比较兼容班次，只替换所选课程，保留其他已选班号。
 - **Plan A／B**：每个学期保留两套课程计划，随时切换或复制，提前准备备选方案。
@@ -202,7 +212,7 @@ npm run build
 
 Course descriptions are static files under `public/course-descriptions/`, one per department, written by `node --import tsx scripts/build-course-descriptions.mjs` from Testudo's department pages. Run it again when the registration term changes.
 
-The live app is published through GPT Sites. Pushing this repository does not deploy a Site version or the Cron Worker. This repository has no GitHub Actions workflows; local validation commands remain available, and background seat checks run on Cloudflare Cron.
+The [CI workflow](../.github/workflows/ci.yml) runs lint, type checks, tests, the production build and a migration check. Publishing to Sites and deploying the seat-check Worker are separate steps. Background seat checks run on Cloudflare Cron.
 
 ## Feedback
 

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="392" viewBox="0 0 1560 392" role="img" aria-labelledby="title desc">
+  <title id="title">One COMM107 section change saves six hours of weekly gaps</title>
+  <desc id="desc">On Tuesday and Thursday, moving COMM107 from 5 pm to 11 am leaves a 1 to 4 pm shift intact. The full week's gaps fall from 7 hours 50 minutes to 1 hour 50 minutes.</desc>
+  <defs>
+    <pattern id="hatch" x="0" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path fill="#f9db9e" d="M0 0h12v12H0Z"/>
+      <path stroke="#efbe68" stroke-width="3" d="M1 0v12"/>
+    </pattern>
+  </defs>
+  <rect width="1560" height="392" fill="#fbf4e8"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <g fill="#793340" font-size="24" font-weight="bold" letter-spacing="3">
+      <text x="50" y="59">WEEKLY GAPS</text>
+      <text x="338" y="59">TUESDAY  /  THURSDAY</text>
+    </g>
+    <path d="M50 86H1510M50 213H1510M298 31V349" stroke="#e0cebc" stroke-width="2"/>
+    <!-- 112 units per hour from 08:00 to 18:15. Work is excluded from the gap totals. -->
+    <g transform="translate(342 0)">
+      <path d="M0 97V338 M336 97V338 M560 97V338 M896 97V338 M1008 97V338 M1148 97V338" stroke="#d0b8a5" stroke-width="2" stroke-dasharray="5 8"/>
+      <g fill="#eadbca">
+        <rect y="112" width="140" height="77" rx="10"/><rect x="168" y="112" width="140" height="77" rx="10"/>
+        <rect y="236" width="140" height="77" rx="10"/><rect x="168" y="236" width="140" height="77" rx="10"/>
+      </g>
+      <rect x="560" y="112" width="336" height="77" rx="10" fill="url(#hatch)"/>
+      <rect x="560" y="236" width="336" height="77" rx="10" fill="url(#hatch)"/>
+      <g text-anchor="middle" font-size="25" fill="#3a2530" font-weight="600">
+        <text x="70" y="159">MATH141</text><text x="238" y="159">ENGL101</text>
+        <text x="70" y="283">MATH141</text><text x="238" y="283">ENGL101</text>
+        <text x="728" y="159">Work shift</text><text x="728" y="283">Work shift</text>
+        <rect x="1008" y="112" width="140" height="77" rx="10" fill="#ab3433"/>
+        <rect x="336" y="236" width="140" height="77" rx="10" fill="#ab3433"/>
+        <text x="1078" y="159" fill="#fff8dc">COMM107</text><text x="406" y="283" fill="#fff8dc">COMM107</text>
+      </g>
+      <g font-size="25" text-anchor="middle" fill="#644a47">
+        <text x="0" y="364">8 am</text><text x="336" y="364">11 am</text>
+        <text x="560" y="364">1 pm</text><text x="896" y="364">4 pm</text>
+        <text x="1008" y="364">5 pm</text><text x="1148" y="364">6:15 pm</text>
+      </g>
+    </g>
+    <g font-family="Georgia, 'Times New Roman', serif" font-size="53">
+      <text x="49" y="169" fill="#382531">7h 50m</text>
+      <text x="49" y="293" fill="#a52e31">1h 50m</text>
+    </g>
+  </g>
+</svg>
