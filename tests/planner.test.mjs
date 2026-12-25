@@ -389,8 +389,8 @@ function randomCourses(seed, courseCount, sizes) {
   });
 }
 const searchRatings = Object.fromEntries([["Ada Rated", 4.6], ["Bo Rated", 3.2], ["Cy Rated", 4.1]].map(([name, rating]) => [normalizeProfessorName(name), { name, matched: true, status: "ok", averageRating: rating, reviewCount: 10, sourceUrl: null }]));
-// How the page ranks schedules: fewer full sections, then the score as shown, then less walking, then fewer gaps.
-const rankOf = (option) => [option.fullSectionIds.length, -Math.round(option.score * 100 + 1e-6), option.walkMinutes, option.gapMinutes];
+// How the page ranks schedules: fewer full sections, then the score as shown, then walking (three times) plus gaps.
+const rankOf = (option) => [option.fullSectionIds.length, -Math.round(option.score * 100 + 1e-6), 3 * option.walkMinutes + option.gapMinutes, option.walkMinutes];
 const before = (a, b) => { for (let index = 0; index < a.length; index += 1) if (a[index] !== b[index]) return a[index] < b[index]; return false; };
 
 test("the best schedule found is the best of every combination, under each preference", () => {
@@ -424,10 +424,10 @@ test("a five-course plan with large courses is searched completely", () => {
   assert.equal(result.options.length, 3);
 });
 
-test("schedules that show the same score are ranked by walking, then by time between classes", () => {
+test("schedules that show the same score are ranked by walking and time between classes together", () => {
   const cmsc = course("CMSC131", [placed("CMSC131-0101", "IRB", "10:00", "10:50")]);
   // The same score each way (both buildings are a short walk from IRB): PHY is the longer walk, and the
-  // 3pm section leaves the longer gap.
+  // 3pm section leaves a gap two hours longer, which outweighs that walk.
   const engl = course("ENGL101", [
     placed("ENGL101-0101", "PHY", "13:00", "13:50"),
     placed("ENGL101-0201", "CSI", "15:00", "15:50"),
@@ -435,7 +435,7 @@ test("schedules that show the same score are ranked by walking, then by time bet
   ]);
   const options = generateOptions([cmsc, engl], {}, {}).options;
   assert.equal(new Set(options.map((option) => option.score.toFixed(2))).size, 1);
-  assert.deepEqual(options.map((option) => option.selectedSections.find((item) => item.course_id === "ENGL101").section_id), ["ENGL101-0301", "ENGL101-0201", "ENGL101-0101"]);
+  assert.deepEqual(options.map((option) => option.selectedSections.find((item) => item.course_id === "ENGL101").section_id), ["ENGL101-0301", "ENGL101-0101", "ENGL101-0201"]);
 });
 
 test("sections that differ only in room are one choice, the one with the most open seats", () => {
@@ -542,4 +542,35 @@ test("early mornings on several days do not rule out the week that finishes earl
   assert.equal(picked({})[0], "CMSC131-0101");
   assert.ok(picked({}).includes("CMSC131-0104"));
   assert.ok(!picked({ earlyBefore: "09:00" }).includes("CMSC131-0104"));
+});
+
+test("a work shift between classes is not counted as a gap", () => {
+  const courses = [{ ...a, sections: [section("CMSC131-0101", "9:00", "9:50")] }, course("MATH140", [section("MATH140-0101", "17:00", "17:50")])];
+  const gap = (busyBlocks) => generateOptions(courses, {}, { busyBlocks }).options[0].gapMinutes;
+  const shift = { id: "job", days: ["Mon"], start: "12:00", end: "16:00" };
+  assert.equal(gap([]), 430);
+  assert.equal(gap([shift]), 190);
+  assert.equal(gap([shift, { id: "gym", days: ["Mon"], start: "15:00", end: "16:30" }]), 160, "overlapping commitments count once");
+  assert.equal(gap([{ ...shift, days: ["Tue"] }]), 430);
+  assert.equal(gap([{ ...shift, start: "18:00", end: "20:00" }]), 430);
+});
+
+test("a week with far less waiting is offered even when the score does not weigh gaps", () => {
+  const rated = (name, averageRating) => [normalizeProfessorName(name), { name, matched: true, status: "ok", averageRating, reviewCount: 9, sourceUrl: null, highlights: [] }];
+  const names = Array.from({ length: 16 }, (_, index) => `Prof Spread ${String.fromCharCode(65 + index)}`);
+  const ratings = Object.fromEntries([...names.map((name, index) => rated(name, 4.5 - index * 0.01)), rated("Prof Compact", 4)]);
+  // Sixteen better rated sections late in the day; the one right after the other class scores below them all,
+  // so the best-scored schedules alone would never include it.
+  const spread = course("ENGL101", [...names.map((name, index) => section(`ENGL101-${String(index + 1).padStart(4, "0")}`, "16:00", "16:50", { instructors: [name] })), section("ENGL101-0900", "11:00", "11:50", { instructors: ["Prof Compact"] })]);
+  const { options } = generateOptions([course("MATH140", [section("MATH140-0101", "10:00", "10:50")]), spread], ratings, {});
+  assert.equal(options[0].gapMinutes, 310);
+  assert.ok(options.some((option) => option.gapMinutes === 10));
+});
+
+test("the same score: hours of waiting outweigh two minutes of walking", () => {
+  const at = (id, start, end, building) => section(id, start, end, { meetings: [{ ...meeting(start, end), building }] });
+  const base = course("MATH140", [at("MATH140-0101", "10:00", "10:50", "MTH")]);
+  const result = generateOptions([base, course("CMSC131", [at("CMSC131-0101", "16:00", "16:50", "MTH"), at("CMSC131-0201", "11:10", "12:00", "IRB")])], {}, {});
+  assert.equal(result.options[0].score, result.options[1].score);
+  assert.equal(result.options[0].selectedSections.find((item) => item.course_id === "CMSC131").section_id, "CMSC131-0201");
 });

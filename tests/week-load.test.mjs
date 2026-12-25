@@ -62,3 +62,11 @@ test("historical GPA summary is credit-weighted and reports coverage", () => {
   assert.equal(summary.total, 3);
   assert.equal(historicalGpaSummary([{ instructorGpa: null, credits: 3 }]), null);
 });
+
+test("personal commitments inside a gap are not free time", () => {
+  const sections = [{ meetings: [{ days: "Tu", start_time: "9:00am", end_time: "10:00am" }, { days: "Tu", start_time: "5:00pm", end_time: "6:00pm" }] }];
+  const day = (busy) => weekLoad(sections, busy).days[1];
+  assert.deepEqual([day([]).gapMinutes, day([]).longestGap, day([]).busyMinutes], [420, 420, 0]);
+  const job = day([{ days: ["Tue", "Thu"], start: "13:00", end: "16:00" }]);
+  assert.deepEqual([job.gapMinutes, job.longestGap, job.busyMinutes], [240, 180, 180]);
+});

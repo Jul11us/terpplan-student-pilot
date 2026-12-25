@@ -2,6 +2,7 @@ import type { CreditMeter as CreditMeterData } from "@/lib/plan-credits";
 import { clock24 } from "@/lib/meeting-time";
 import { historicalGpaSummary, weekLoad, WEEK_DAYS } from "@/lib/week-load";
 import type { ScheduledSection } from "@/lib/planner";
+import type { BusyBlock } from "@/lib/personal-schedule";
 
 type Language = "en" | "zh";
 
@@ -58,9 +59,9 @@ export function CreditMeter({ meter, language }: { meter: CreditMeterData; langu
   </div>;
 }
 
-export function WeekLoadChart({ sections, language }: { sections: ScheduledSection[]; language: Language }) {
+export function WeekLoadChart({ sections, busyBlocks = [], language }: { sections: ScheduledSection[]; busyBlocks?: BusyBlock[]; language: Language }) {
   const t = copy[language];
-  const load = weekLoad(sections);
+  const load = weekLoad(sections, busyBlocks);
   if (!load.totalClassMinutes) return null;
   // Bars share one scale so days compare at a glance; at least 4 hours keeps a light week from looking full.
   const scale = Math.max(240, ...load.days.map((day) => day.classMinutes + day.gapMinutes));

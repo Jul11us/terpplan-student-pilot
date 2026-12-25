@@ -5,7 +5,8 @@ export const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as co
 export type DayLoad = {
   day: (typeof WEEK_DAYS)[number];
   classMinutes: number;
-  // Free time between the day's first and last class.
+  // Free time between the day's first and last class, not counting personal commitments; busyMinutes is those.
+  busyMinutes: number;
   gapMinutes: number;
   longestGap: number;
   first: number | null;
@@ -14,12 +15,27 @@ export type DayLoad = {
 
 export type WeekLoad = { days: DayLoad[]; totalClassMinutes: number; busiest: DayLoad["day"] | null };
 
+type BusyTime = { days: string[]; start: string; end: string };
+
+// The free stretches of a break between classes, without the student's own commitments (a work shift is not
+// a gap spent waiting for the next class).
+export function freeStretches(day: string, start: number, end: number, busy: BusyTime[]) {
+  let free = end > start ? [[start, end] as [number, number]] : [];
+  for (const block of busy) {
+    if (!block.days.includes(day)) continue;
+    const from = meetingMinutes(block.start), to = meetingMinutes(block.end);
+    if (from === null || to === null) continue;
+    free = free.flatMap(([a, b]) => ([[a, Math.min(b, from)], [Math.max(a, to), b]] as Array<[number, number]>).filter(([x, y]) => y > x));
+  }
+  return free;
+}
+
 type LoadSection = { meetings?: MeetingTime[] | null };
 
 // Class time per weekday for one schedule. Overlapping meetings (a lecture listed twice) are merged so they
 // count once; meetings with unknown times and asynchronous online work are left out. Weekend days appear
 // only when something meets then.
-export function weekLoad(sections: LoadSection[]): WeekLoad {
+export function weekLoad(sections: LoadSection[], busy: BusyTime[] = []): WeekLoad {
   const intervals = new Map<string, Array<[number, number]>>();
   for (const section of sections) {
     for (const meeting of section.meetings ?? []) {
@@ -40,8 +56,10 @@ export function weekLoad(sections: LoadSection[]): WeekLoad {
     const classMinutes = merged.reduce((sum, [start, end]) => sum + end - start, 0);
     const first = merged.length ? merged[0][0] : null;
     const last = merged.length ? merged[merged.length - 1][1] : null;
-    const longestGap = merged.reduce((max, [start], i) => i ? Math.max(max, start - merged[i - 1][1]) : 0, 0);
-    return { day, classMinutes, longestGap, gapMinutes: first === null || last === null ? 0 : last - first - classMinutes, first, last };
+    const gaps = merged.slice(1).flatMap(([start], i) => freeStretches(day, merged[i][1], start, busy)).map(([start, end]) => end - start);
+    const gapMinutes = gaps.reduce((sum, gap) => sum + gap, 0);
+    const busyMinutes = first === null || last === null ? 0 : last - first - classMinutes - gapMinutes;
+    return { day, classMinutes, longestGap: Math.max(0, ...gaps), gapMinutes, busyMinutes, first, last };
   });
   const totalClassMinutes = days.reduce((sum, day) => sum + day.classMinutes, 0);
   const busiest = totalClassMinutes ? days.reduce((best, day) => day.classMinutes > best.classMinutes ? day : best).day : null;

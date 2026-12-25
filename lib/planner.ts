@@ -1,4 +1,5 @@
 import { areaFor, buildingFor, sectionAreas, summarizeWalks, type CampusArea, CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
+import { freeStretches } from "@/lib/week-load";
 import { isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
 import { isInstructorTba, normalizeProfessorName, type ProfessorSummary } from "@/lib/planetterp";
 import { normalizeBusyBlocks, validBuffer, type BusyBlock } from "@/lib/personal-schedule";
@@ -420,11 +421,11 @@ function summarize(sections: ScheduledSection[], preferences: ReturnType<typeof 
     }
   }
   let gapMinutes = 0;
-  for (const meetings of byDay.values()) {
+  for (const [day, meetings] of byDay) {
     meetings.sort((a, b) => a[0] - b[0]);
     for (let index = 1; index < meetings.length; index += 1) {
       const gap = meetings[index][0] - meetings[index - 1][1];
-      if (gap > 0) gapMinutes += gap;
+      if (gap > 0) gapMinutes += freeStretches(day, meetings[index - 1][1], meetings[index][0], preferences.busyBlocks).reduce((sum, [from, to]) => sum + to - from, 0);
     }
   }
   const outsideMinutes = Math.max(0, knownMinutes - insideMinutes);
@@ -499,10 +500,14 @@ type Choice = {
 
 type Found = { option: ScheduleOption; full: number; shown: number; walk: number; gap: number; key: string; mix: string };
 
-// Fewer full sections first, then the score as shown; schedules that show the same score are ranked by
-// walking, then by time between classes, so the order among them is not arbitrary.
+// What decides between schedules that show the same score: walking and waiting together, a minute of walking
+// weighing as much as three of sitting in a gap (see WALK_MINUTE_PENALTY), so saving two minutes on foot does
+// not win over hours of waiting.
+const idleCost = (walk: number, gap: number) => 3 * walk + gap;
+
+// Fewer full sections first, then the score as shown, then walking and waiting, so the order is not arbitrary.
 function rankFound(a: Found, b: Found) {
-  return a.full - b.full || b.shown - a.shown || a.walk - b.walk || a.gap - b.gap || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  return a.full - b.full || b.shown - a.shown || idleCost(a.walk, a.gap) - idleCost(b.walk, b.gap) || a.walk - b.walk || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
 }
 
 const dayBits = (raw: string | null | undefined) => dayNames(raw).reduce((bits, day) => bits | (1 << DAYS.indexOf(day as (typeof DAYS)[number])), 0);
@@ -572,7 +577,10 @@ function searchOptions(
   ratings: Record<string, ProfessorSummary>,
   preferences: PlanPreferences,
   maxNodes = MAX_NODES,
-): PlannerResult {
+  // Points an option loses in this search only, to look for something the score does not weigh (never negative,
+  // so the bound below still holds).
+  aside: (option: ScheduleOption) => number = () => 0,
+): PlannerResult & { pool: ScheduleOption[] } {
   const warnings: PlanWarning[] = [];
   const parsed = parsePrefs(preferences);
   const sectionGroups = courses.map((course) => {
@@ -599,7 +607,7 @@ function searchOptions(
   if (sectionGroups.length !== courses.length) {
     warnings.push({ code: "someCoursesOmitted" });
   }
-  if (!sectionGroups.length) return { options: [], warnings, truncated: false };
+  if (!sectionGroups.length) return { options: [], warnings, truncated: false, pool: [] };
 
   // Each course's sections best first (by what each section scores on its own), so good schedules are
   // found early and the bound below can set the rest aside.
@@ -714,7 +722,7 @@ function searchOptions(
     const worst = pool[pool.length - 1];
     if (full !== worst.full) return full > worst.full;
     const bound = shownScore(points + 1e-9);
-    return bound < worst.shown || (bound === worst.shown && walked > worst.walk);
+    return bound < worst.shown || (bound === worst.shown && idleCost(walked, 0) > idleCost(worst.walk, worst.gap));
   };
   const walk = (depth: number, own: number, ratingSum: number, ratingCount: number, gpaSum: number, gpaCount: number, days: number, full: number, walkCost: number, walked: number) => {
     const here = domains[depth], next = domains[depth + 1], last = depth + 1 === groups.length;
@@ -758,7 +766,7 @@ function searchOptions(
         if (!seen.has(key)) {
           seen.add(key);
           const option = summarize(sections, parsed);
-          keep({ option, full: option.fullSectionIds.length, shown: shownScore(option.score), walk: option.walkMinutes, gap: option.gapMinutes, key, mix: chosen.map((item) => item.mix).sort().join("|") });
+          keep({ option, full: option.fullSectionIds.length, shown: shownScore(option.score - aside(option)), walk: option.walkMinutes, gap: option.gapMinutes, key, mix: chosen.map((item) => item.mix).sort().join("|") });
         }
       } else {
         const { minutes: walkingMinutes, tight } = summarizeWalks(sections);
@@ -799,7 +807,7 @@ function searchOptions(
   if (options.some((option) => option.unknownSectionIds.length)) {
     warnings.push({ code: "tbaTimes" });
   }
-  return { options, warnings, truncated };
+  return { options, warnings, truncated, pool: pool.map((item) => item.option) };
 }
 
 function scheduled(section: PlanSection, course: PlanCourse, ratings: Record<string, ProfessorSummary>): ScheduledSection {
@@ -949,23 +957,30 @@ function weekGain(option: ScheduleOption, other: ScheduleOption) {
 // keep the search's own picks. The extra searches only change what is looked for: every option is scored
 // with the student's own preferences.
 const MAX_SCORE_DROP = 1;
-const EXTRA_SEARCH_NODES = 30_000;
+const EXTRA_SEARCH_NODES = 12_000;
+// While looking for a week with little waiting: 100 minutes a week weigh as much as 0.4 of instructor rating.
+const GAP_AIM_PER_MINUTE = 0.004;
 function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences): PlannerResult {
-  const result = searchOptions(courses, ratings, preferences);
+  const { pool, ...result } = searchOptions(courses, ratings, preferences);
   const best = result.options[0];
   if (!best || result.options.length < 2) return result;
   const parsed = parsePrefs(preferences);
   // Look an hour past the best week on either side: classes that start later, and days that end earlier.
   const time = (value: number) => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
   const start = minutes(best.earliestStart), end = minutes(best.latestEnd);
-  const aims: PlanPreferences[] = [
+  const aims: Array<PlanPreferences | "gaps"> = [
+    "gaps",
     ...(parsed.preferFewerDays ? [] : [{ ...preferences, preferFewerDays: true }]),
     ...(start === null ? [] : [{ ...preferences, earlyBefore: time(Math.min(start + 60, 23 * 60)) }]),
     ...(parsed.interval || end === null || end <= 120 ? [] : [{ ...preferences, windowStart: "00:00", windowEnd: time(end - 60) }]),
   ];
   const idsOf = (option: ScheduleOption) => option.selectedSections.map((section) => section.section_id).sort().join("|");
-  const found = new Map(result.options.map((option) => [idsOf(option), option]));
-  for (const aim of aims) for (const option of searchOptions(courses, ratings, aim, EXTRA_SEARCH_NODES).options) {
+  const found = new Map([...result.options, ...pool].map((option) => [idsOf(option), option]));
+  // Everything a search kept is a candidate, not only its own three picks.
+  const searched = (aim: PlanPreferences | "gaps") => aim === "gaps"
+    ? searchOptions(courses, ratings, preferences, EXTRA_SEARCH_NODES, (option) => GAP_AIM_PER_MINUTE * option.gapMinutes).pool
+    : searchOptions(courses, ratings, aim, EXTRA_SEARCH_NODES).pool;
+  for (const aim of aims) for (const option of searched(aim)) {
     if (!found.has(idsOf(option))) found.set(idsOf(option), summarize(option.selectedSections, parsed));
   }
   // Starting at 8 to be done by 3 is one of the differences worth offering. The points early classes cost by
@@ -985,7 +1000,7 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   }
   for (const option of result.options) if (picked.length < MAX_OPTIONS && !picked.includes(option)) picked.push(option);
   const [first, ...others] = picked;
-  others.sort((a, b) => a.fullSectionIds.length - b.fullSectionIds.length || shownScore(b.score) - shownScore(a.score) || a.walkMinutes - b.walkMinutes || a.gapMinutes - b.gapMinutes);
+  others.sort((a, b) => a.fullSectionIds.length - b.fullSectionIds.length || shownScore(b.score) - shownScore(a.score) || idleCost(a.walkMinutes, a.gapMinutes) - idleCost(b.walkMinutes, b.gapMinutes));
   const options = [first, ...others];
   // The search warned about its own picks; say it only if one of these still has an unknown time.
   const warnings = result.warnings.filter((warning) => warning.code !== "tbaTimes" || options.some((option) => option.unknownSectionIds.length));
