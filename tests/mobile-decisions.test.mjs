@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { batchCodes } from "../lib/course-batch.ts";
 import { calculate, courseKey, importCourses, catalogCredit, changeCourseId, creditInput, reconcileCredits, fillTarget, sourceDraft, parseSavedGpa, projectGrades, showGpa } from "../lib/gpa.ts";
-import { differenceSummary, gapSummary, optionRisks, shortClock } from "../lib/schedule-decisions.ts";
+import { oneCourseChanges,  differenceSummary, gapSummary, optionRisks, shortClock } from "../lib/schedule-decisions.ts";
 import { generateOptions } from "../lib/planner.ts";
 const row = (id, credits=0, grade="") => ({id,credits,grade});
 const base = {current:"3.25",credits:"30",target:"3.27",courses:[row("CMSC132",4,"A"),row("STAT400",3,"A")]};
@@ -85,4 +85,17 @@ test("the saved option carries its own estimated exam and prerequisite notices",
   assert.equal(risks.checks,1);
   assert.equal(risks.exams,1);
   assert.match(risks.notices.join(" "),/预计期末冲突/);
+});
+test("an option names the one course that sets it apart from an earlier option",()=>{
+  const week=sections=>({selectedSections:Object.entries(sections).map(([course_id,section_id])=>({course_id,section_id}))});
+  const base={MATH240:"MATH240-0311",ENGL101:"ENGL101-1101"};
+  assert.deepEqual(oneCourseChanges([
+    week(base),
+    week({...base,ENGL101:"ENGL101-1102"}),
+    week({MATH240:"MATH240-0211",ENGL101:"ENGL101-1102"}), // two away from the first, one from the second
+    week({MATH240:"MATH240-0111",ENGL101:"ENGL101-9018"}),
+    week({MATH240:"MATH240-0311"}), // a course left out is not a swap
+    week({MATH240:"MATH240-0311",STAT400:"STAT400-0423"}),
+  ]),[null,{from:0,courseId:"ENGL101"},{from:1,courseId:"MATH240"},null,null,null]);
+  assert.deepEqual(oneCourseChanges([]),[]);
 });

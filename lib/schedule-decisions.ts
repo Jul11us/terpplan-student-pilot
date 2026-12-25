@@ -32,6 +32,20 @@ export function shortDuration(n: number, zh: boolean) {
   return h + (zh ? "时" : "h") + (m ? String(m) + (zh ? "分" : "m") : "");
 }
 
+// For each option, the first one listed before it that has every section the same but one, and that course.
+// Two such weeks can look identical on their cards, so the card names the one class that differs.
+export function oneCourseChanges(options: ScheduleOption[]): Array<{ from: number; courseId: string } | null> {
+  return options.map((option, index) => {
+    for (let from = 0; from < index; from++) {
+      const base = new Map(options[from].selectedSections.map(s=>[s.course_id,s.section_id]));
+      if (base.size !== option.selectedSections.length || option.selectedSections.some(s=>!base.has(s.course_id))) continue;
+      const changed = option.selectedSections.filter(s=>base.get(s.course_id) !== s.section_id);
+      if (changed.length === 1) return { from, courseId: changed[0].course_id };
+    }
+    return null;
+  });
+}
+
 export function differenceSummary(base: ScheduleOption, other: ScheduleOption, zh: boolean, partial = false) {
   const changed = other.selectedSections.filter(s=>!base.selectedSections.some(b=>b.section_id===s.section_id));
   const removed = base.selectedSections.filter(s=>!other.selectedSections.some(o=>o.course_id===s.course_id));

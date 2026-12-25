@@ -21,7 +21,7 @@ import "./schedule-results.css";
 import { OptionComparison } from "./option-comparison";
 import { ToolIcon } from "./tool-heading";
 import { coursePalette, duration } from "@/lib/schedule-overview";
-import { optionRisks, shortClock, shortDuration } from "@/lib/schedule-decisions";
+import { oneCourseChanges, optionRisks, shortClock, shortDuration } from "@/lib/schedule-decisions";
 import { formatScore } from "@/lib/score-display";
 import { PRESET_KEYS, presetActive, togglePreset, type PresetFields, type PresetKey } from "@/lib/schedule-presets";
 import { planKey } from "@/lib/plan-key";
@@ -632,6 +632,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const savedMatch = selection.match;
   // Reasons are worked out on the planner's own order (where the first option is the balanced one), then
   // looked up by option, so changing the sort never moves a reason onto a different schedule.
+  const changeFor = useMemo(() => new Map(oneCourseChanges(options).map((change, index) => [optionKey(options[index]), change])), [options]);
   const highlightFor = useMemo(() => new Map(optionHighlights(options).map((list, index) => [optionKey(options[index]), list])), [options]);
   const sortedOptions = useMemo(() => sortOptions(options, optionSort), [options, optionSort]);
   // The score details belong to the displayed option in this result set.
@@ -1008,11 +1009,12 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             const key = optionKey(option);
             const active = option === chosen;
             const reasons = highlightFor.get(key) ?? [];
+            const change = changeFor.get(key);
             const flags = riskFor(option);
             const missing = missingFrom(option);
             const incomplete = missing.length > 0 || option.unknownSectionIds.length > 0;
             return <button key={key} type="button" disabled={!ready} aria-pressed={active}
-              aria-label={optionTitle(option)} aria-describedby={`option-data-${options.indexOf(option)} option-score-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
+              aria-label={optionTitle(option)} aria-describedby={`option-data-${options.indexOf(option)} option-score-${options.indexOf(option)} option-change-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
               <span className="result-name">
                 <strong>{optionTitle(option)}</strong>
                 {active && <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none"><circle cx="8" cy="8" r="8" fill="#1f1f1f" /><path d="M4 8l2.6 2.6L12 5" stroke="white" strokeWidth="1.7"/></svg>}
@@ -1035,6 +1037,9 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
                 <span>{zh ? "每周空档" : "Gaps/wk"}<b>{incomplete ? "—" : duration(option.gapMinutes, zh)}</b></span>
                 <span>{zh ? "每周步行" : "Walk/wk"}<b>{incomplete ? "—" : duration(option.walkMinutes, zh)}</b></span>
               </span>
+              {change && <span className="result-change" id={`option-change-${options.indexOf(option)}`}>
+                {zh ? "与" : "Same as "}{optionTitle(options[change.from])}{zh ? " 相比，只换了 " : " except "}<b>{change.courseId}</b>{zh && " 的班次"}
+              </span>}
               <span className="result-tags" id={`option-summary-${options.indexOf(option)}`}>
                 {flags.exams > 0 && <span className="seat-warning">{zh ? "期末风险" : "Exam risk"} {flags.exams}</span>}
                 {flags.checks > 0 && <span className="seat-warning">{zh ? "先修" : "Prereqs"} {flags.checks}</span>}

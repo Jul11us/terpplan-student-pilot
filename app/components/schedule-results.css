@@ -59,6 +59,8 @@
   .result-metrics { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between }
   .result-metrics span { display: grid; gap: .15rem; font-size: .8125rem; color: var(--muted) }
   .result-metrics b { font-size: 1rem; color: var(--tool-ink); font-weight: 600 }
+  .result-change { font-size: .8125rem; line-height: 1.4; color: #595959; overflow-wrap: anywhere }
+  .result-change b { color: var(--tool-ink); font-weight: 600 }
   .result-tags { gap: .35rem }
   .result-tags:empty { display: none }
   .result-tags span, .picked-label, .result-matrix small {
@@ -230,6 +232,7 @@
   .mobile-option-data { display:grid; border-top:1px solid #0001; padding-top:.45rem; gap:.32rem; font-size:.8125rem; color:#595959 }
   .mobile-option-data span { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 .12rem; align-items:baseline }
   .mobile-option-data b { color:#242424; font-weight:600 }
+  .result-change { text-align:center }
   .result-tags { justify-content:center }
   .result-tags span { font-size:.75rem; padding:.18rem .32rem; text-align:center; white-space:normal; overflow-wrap:anywhere }
   .option-compare .compare-controls label:last-child { min-height:2.7rem }
