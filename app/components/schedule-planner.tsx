@@ -1033,6 +1033,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             const reasons = highlightFor.get(key) ?? [];
             const change = reference && reference !== option ? oneCourseChanges([reference,option])[1] : null;
             const diffCount = reference && reference!==option ? sectionChanges([reference,option],scheduleRequest.courseIds).filter(r=>r.changed).length : 0;
+            const changedSection = change && option.selectedSections.find(section => section.course_id === change.courseId)?.section_id.split("-").at(-1);
             const flags = riskFor(option);
             const missing = missingFrom(option);
             const incomplete = missing.length > 0 || option.unknownSectionIds.length > 0;
@@ -1062,8 +1063,11 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
                 <span>{zh ? "每周步行" : "Walk/wk"}<b>{incomplete ? "—" : duration(option.walkMinutes, zh)}</b></span>
               </span>
               <span className="result-change" id={`option-change-${options.indexOf(option)}`}>
-                {reference===option ? (zh ? "对比基准" : "Baseline") : diffCount>0 ? <>
-                  {zh?"比":"vs "}{compareTo} · {change ? <><b>{change.courseId}</b><span className="changed-section"> #{option.selectedSections.find(section=>section.course_id===change.courseId)?.section_id.split("-").at(-1)}</span></> : <b>{diffCount+(zh?" 门不同":" changes")}</b>}
+                {reference===option ? (zh ? "对比基准" : "Baseline") : reference && diffCount>0 ? <>
+                  <span className="change-short">{zh?"比":"vs "}{compareTo} · {change ? <><b>{change.courseId}</b><span className="changed-section"> #{changedSection}</span></> : <b>{diffCount+(zh?" 门不同":" changes")}</b>}</span>
+                  <span className="change-full">{change
+                    ? <>{zh ? `与${optionTitle(reference)} 相比，只换了 ` : `Same as ${optionTitle(reference)} except `}<b>{change.courseId}</b>{zh ? `（班次 ${changedSection}）` : ` (section ${changedSection})`}</>
+                    : <>{zh ? `与${optionTitle(reference)} 相比，有 ` : `Compared with ${optionTitle(reference)}: `}<b>{zh ? `${diffCount} 门不同` : `${diffCount} courses differ`}</b></>}</span>
                 </> : null}
               </span>
               <span className="result-tags" id={`option-summary-${options.indexOf(option)}`}>
