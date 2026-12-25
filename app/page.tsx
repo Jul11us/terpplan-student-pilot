@@ -28,6 +28,7 @@ const ICONS: Record<string, ReactNode> = {
   audit: <><rect x="3.5" y="2.5" width="9" height="11.5" rx="1.5" /><path d="M6 2.5h4v2H6zM6 9.2l1.5 1.5 2.8-3" /></>,
   door: <><path d="M9.5 2.5h3v11h-3" /><path d="M2.5 8h7M7 5.5 9.5 8 7 10.5" /></>,
   gauge: <><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0" /><path d="M8 11.5l2.6-3.6" /></>,
+  grades: <><path d="M2 2v12h12M5 10V8m4 2V4m4 6V6"/></>,
   layers: <><path d="m8 2.5 5.5 3L8 8.5l-5.5-3z" /><path d="m2.5 8.5 5.5 3 5.5-3" /></>,
   pin: <><path d="M8 14s4.5-4.2 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.8 8 14 8 14z" /><circle cx="8" cy="6.5" r="1.6" /></>,
   more: <><path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5" /><path d="M2.5 4.5h.5M2.5 8h.5M2.5 11.5h.5" /></>,
@@ -53,7 +54,7 @@ function RoomsCard({ t }: { t: { roomsTitle: string; roomsBody: string; roomsLiv
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
-  return <Link href="/rooms" className={`group ${card} hover:border-[#8c8c8c] sm:col-span-2 lg:col-span-3`}>
+  return <Link href="/rooms" className={`group ${card} hover:border-[#8c8c8c] lg:col-span-2`}>
     <span className={iconTile}><Icon name="pin" /></span>
     <span ref={element} className="min-w-0">
       <span className="block font-semibold text-[#1f1f1f]">{t.roomsTitle}</span>
@@ -104,6 +105,7 @@ const copy = {
       ["audit", "Can you take it?", "Prerequisites and credit rules checked against your degree audit, read in your browser.", "/audit", "Check your audit"],
       ["door", "Can you get in?", "Courses still full after registration in recent terms, so you line up backups early.", "/hard-courses", "See the hardest courses"],
       ["gauge", "Will it be too much?", "A workload estimate from each course's historical GPA, and your hours in class each day.", "/plan", "Build a schedule"],
+      ["grades", "What grades do you need?", "Estimate your GPA, try a mix of grades and compare your plans.", "/gpa", "GPA calculator"],
       ["layers", "Minor or double major?", "What already counts, what is left, and how much it overlaps with your major.", "/minor", "Explore minors"],
     ],
     roomsTitle: "Between classes, find a room", roomsBody: "Classrooms with no class right now, how long they stay free, and which are closest.",
@@ -154,6 +156,7 @@ const copy = {
       ["audit", "能不能上？", "对照学位审计检查先修课和学分要求，PDF 只在你的浏览器里读取。", "/audit", "查看学位审计"],
       ["door", "抢不抢得到？", "最近几个学期注册后仍满员的课，提前准备备选和余位提醒。", "/hard-courses", "看最难抢的课"],
       ["gauge", "会不会太累？", "按往年平均 GPA 估算学期负担，还能看每天要上几小时课。", "/plan", "去排课"],
+      ["grades", "这学期要拿多少分？", "从目标 GPA 倒推每门课的成绩，比较不同选课计划。", "/gpa", "打开 GPA 计算器"],
       ["layers", "修辅修 / 双专业？", "已修的课能算进去多少、还差什么、和主修重合多少。", "/minor", "评估辅修"],
     ],
     roomsTitle: "课间去哪自习？", roomsBody: "现在没课的教室，能空到几点、离你最近的是哪间。",
@@ -314,7 +317,7 @@ export default function Home() {
             {/* A full page load lets the sample initialize before reading the local plan. */}
             <a href="/plan?demo=1" className="home-button home-demo"><Icon name="play" className="size-5" />{t.sample}</a>
           </div>
-          <p className="hero-note"><Icon name="check" />{t.startNote}<span aria-hidden="true">·</span>{t.account}</p>
+          <p className="hero-note"><Icon name="check" />{t.startNote}<span aria-hidden="true">·</span>{t.account}<span aria-hidden="true">·</span><Link href="/gpa" className="inline-flex min-h-10 items-center font-semibold text-[#a50f22] hover:underline">{language==="zh" ? "GPA 计算器" : "GPA calculator"} ↗</Link></p>
         </div>
         <TimetableSketch language={language} />
       </div>
@@ -348,9 +351,8 @@ export default function Home() {
 
     <section className="mx-auto max-w-[76rem] px-5 pb-12 sm:px-8">
       <h2 className="font-serif text-3xl">{t.whyTitle}</h2>
-      {/* Three across, then two wider ones: the minor check and the empty rooms. */}
       <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
-        {t.why.map(([icon, title, body, href, link], index) => <Link key={title} href={href} className={`group ${card} hover:border-[#8c8c8c] ${index < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}>
+        {t.why.map(([icon, title, body, href, link]) => <Link key={title} href={href} className={`group ${card} hover:border-[#8c8c8c] lg:col-span-2`}>
           <span className={iconTile}><Icon name={icon} /></span>
           <span className="min-w-0">
             <span className="block font-semibold text-[#1f1f1f]">{title}</span>

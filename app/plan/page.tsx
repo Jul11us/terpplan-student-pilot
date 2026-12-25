@@ -54,6 +54,8 @@ import { countUse } from "@/lib/usage";
 import { ToolIcon } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 import { REGISTRATION_TERM } from "@/lib/terms";
+import { CourseBatch } from "@/app/components/course-batch";
+import { batchCodes } from "@/lib/course-batch";
 
 type Course = { course_id: string; name: string; department?: string; credits?: string; ge?: string[][] };
 type Meeting = { days?: string | null; start_time?: string | null; end_time?: string | null; building?: string | null; room?: string | null };
@@ -132,7 +134,7 @@ const copy = {
     watchLimit: "最多可以关注 10 门课（共 40 个班次），请先移除一些再添加。", watchAll: "关注全部 {n} 个班次", watchingAll: "已关注全部 {n} 个班次", watchAllHint: "任意一个班次有空位就发一封邮件。取消勾选上方的老师，就不会关注那些老师的班次。", watchAllTooMany: "{n} 个班次超过了 20 个，请先取消勾选上方的一些老师。", watchGroup: "关注了 {n} 个班次", watchGroupOpen: "{k} 个有空位", removeAll: "全部移除", emailPrivacy: "邮箱用于登录；只有勾选了上面一项，才会用来发余位提醒。验证码将在 10 分钟后失效。登录后，你的方案、偏好（包括个人日程）、已修课程和“我的一周”会保存到账号，换设备登录就能看到。", syncNote: "你的方案、偏好、已修课程和“我的一周”已同步到这个账号。", syncDelete: "删除同步数据并退出登录", syncDeleteConfirm: "删除账号里保存的方案并退出登录？这台设备上的副本会保留。其他仍在登录的设备会把它们的方案重新存回账号。", syncDeleteFailed: "同步数据没能删除，请重试。", wrongCode: "验证码无法验证。", emailSignedIn: "已通过邮箱登录", signOut: "退出登录", signOutClear: "退出并清除这台设备上的方案", signOutClearConfirm: "退出登录，并从这个浏览器删除你的方案、个人日程、已修课程和注册时间？账号里的副本会保留。",
     loading: "加载中…",
     resultFull: "已满", resultNoSections: "本学期无班次", resultSeatsUnknown: "余位未知",
-    filterOpen: "确认有空位", filterFits: "放得进我的课表", filterFitsNeedPlan: "先在「排课」中生成课表，再筛选与课表和个人日程不冲突的课程。", fitSome: "{n} 个班次放得进课表", fitNone: "所有班次都和课表冲突", fitTba: "时间未公布，无法检查", filterPrereqs: "先修课已满足", filterPrereqsNeedTaken: "先在已选课程里填写修过的课程，才能用这个筛选。", filterCredits: "学分", filterAny: "不限", filterShowing: "显示 {n} / {m} 门", filterNone: "没有符合筛选条件的课程。", filterClear: "清除筛选", sortLabel: "排序", sortMatch: "最匹配", sortSeats: "空位最多", sortGpa: "平均 GPA 最高", sortCredits: "学分最少", sortGpaShort: "平均 GPA", sortGpaHint: "PlanetTerp 上的历史平均 GPA，包括过去所有学期和所有老师。", sortLoading: "数据加载中，排序会随之更新…", showMore: "再显示 {n} 门（还有 {m} 门）", reportCourse: "这门课的信息有误？告诉我们", planName: "方案 {x}", planSwitch: "本学期的方案 A 或方案 B", planCopy: "把这个方案复制到方案 {x}", planHint: "给这学期留一个备用方案。两个方案的课程各自独立，排课偏好共用。", transferButton: "在其他设备上继续", transferCopied: "链接已复制。在另一台设备上打开它，比如用邮件或消息发给自己。", transferReady: "复制这个链接，在另一台设备上打开。", transferPrivacy: "链接里有你的排课方案、排课偏好和修过的课程，不包括个人日程的名称。拿到链接的人都能看到这些内容。", transferTitle: "来自其他设备的方案", transferBody: "这个链接里有 {courses} 门计划课程{taken}。要在这里载入吗？这会替换这个浏览器里保存的方案。", transferTaken: "和 {n} 门修过的课程", transferLoad: "载入方案", transferDismiss: "暂不", transferInvalid: "这个链接不完整或已损坏，请在另一台设备上重新生成。", resultsCapped: "只列出前 {n} 个匹配结果。输入更完整的课号或课名可以缩小范围。",
+    filterOpen: "确认有空位", filterFits: "放得进我的课表", filterFitsNeedPlan: "先在「排课」中生成课表，再筛选与课表和个人日程不冲突的课程。", fitSome: "{n} 个班次放得进课表", fitNone: "所有班次都和课表冲突", fitTba: "时间未公布，无法检查", filterPrereqs: "先修课已满足", filterPrereqsNeedTaken: "先在已选课程里填写修过的课程，才能用这个筛选。", filterCredits: "学分", filterAny: "不限", filterShowing: "显示 {n} / {m} 门", filterNone: "没有符合筛选条件的课程。", filterClear: "清除筛选", sortLabel: "排序", sortMatch: "最匹配", sortSeats: "空位最多", sortGpa: "平均 GPA 最高", sortCredits: "学分最少", sortGpaShort: "平均 GPA", sortGpaHint: "PlanetTerp 上的历史平均 GPA，包括过去所有学期和所有老师。", sortLoading: "数据加载中，排序会随之更新…", showMore: "再显示 {n} 门（还有 {m} 门）", reportCourse: "这门课的信息有误？告诉我们", planName: "计划 {x}", planSwitch: "本学期的选课计划 A 或 B", planCopy: "将当前计划复制到计划 {x}", planHint: "给这学期留一个备用方案。两份计划的课程各自独立，排课偏好共用。", transferButton: "在其他设备上继续", transferCopied: "链接已复制。在另一台设备上打开它，比如用邮件或消息发给自己。", transferReady: "复制这个链接，在另一台设备上打开。", transferPrivacy: "链接里有你的排课方案、排课偏好和修过的课程，不包括个人日程的名称。拿到链接的人都能看到这些内容。", transferTitle: "来自其他设备的方案", transferBody: "这个链接里有 {courses} 门计划课程{taken}。要在这里载入吗？这会替换这个浏览器里保存的方案。", transferTaken: "和 {n} 门修过的课程", transferLoad: "载入方案", transferDismiss: "暂不", transferInvalid: "这个链接不完整或已损坏，请在另一台设备上重新生成。", resultsCapped: "只列出前 {n} 个匹配结果。输入更完整的课号或课名可以缩小范围。",
     prereqNeeds: "先修课还没满足：{needs}", prereqMet: "你修过的课程已满足先修要求。", prereqAddTaken: "在已选课程里填写修过的课程，就能检查这门课的先修要求。", prereqOrHigher: " 或更高", prereqSameTerm: "（可同学期修）", prereqOf: "任选 {k} 门：", creditNeed: "修满 {n} 学分（你到时有 {have}）", creditUnknown: "这门课要求已修满 {n} 学分。在页面上方“修过的课程”里填上你的学分就能检查。", creditShort: "要求已修满 {n} 学分，你到下学期只有 {have} 学分。", creditMet: "要求已修满 {n} 学分，你到时有 {have} 学分。",
     error: "发生错误，请重试。", seats: "个空位", seat: "个空位", credit: "学分", creditsUnit: "学分", openOf: "空位 {n} / {total}", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", fullNoWaitlist: "已满 · 还没有人候补", groupSections: "{n} 个班次", groupShared: "所有班次都上", groupOwn: "各班次另外的时间", groupOpenIn: "{n} 个班次合计", fcOnly: "仅限 Freshman Connection", pickCourse: "从匹配结果中选择一门课程，查看它的班次。", waitlist: "候补人数", checked: "上次检查", status: "状态",
     freshness: "余位数据来自 UMD 课程数据，可能晚于学校官方课表。页面打开时最多每分钟检查一次。",
@@ -308,7 +310,8 @@ export default function Home() {
   const [searchState, setSearchState] = useState<CourseSearchState>({ key: "", status: "ready", results: [], error: "" });
   const [instructorState, setInstructorState] = useState<{ key: string } & InstructorSearch>({ key: "", results: [], more: false });
   // "@name" searches instructors only, so the course search is left out.
-  const courseQuery = query.trim().startsWith("@") ? "" : query;
+  const batch = useMemo(()=>batchCodes(query),[query]);
+  const courseQuery = batch || query.trim().startsWith("@") ? "" : query;
   const { results, searching, error: searchError } = courseSearchView(searchState, courseQuery, term);
   // Seat counts for the courses in the results list, by "term|courseId"; null once a lookup failed or the
   // term has no live seat data. Kept for two minutes, then asked again the next time the course is listed.
@@ -429,6 +432,7 @@ export default function Home() {
   const switchTerm = useCallback((nextTerm: string) => {
     activeCourseRef.current = "";
     setTerm(nextTerm);
+    setMessage(""); setAddedCourse(null);
     setResultFilters((current) => ({ ...current, openSeats: false, fitsSchedule: false }));
     setFailedDetail(null); setLoadingDetail(false);
     setSelected(null); setSections([]); setCourseSeatCheckedAt(null); setCourseInfo(null); setCourseCredits(null); setProfessorRatings({}); setRatingsLoading(false);
@@ -583,7 +587,7 @@ export default function Home() {
   // Instructors whose names match, once the course search has answered (a department code such as "math" gets
   // its courses, not Mathew and Mathis).
   const instructorKey = query.trim().toLowerCase();
-  const offerNames = useMemo(() => !searching && offerInstructors(query, results.map((course) => course.course_id)), [searching, query, results]);
+  const offerNames = useMemo(() => !batch && !searching && offerInstructors(query, results.map((course) => course.course_id)), [batch, searching, query, results]);
   useEffect(() => {
     if (!offerNames) return;
     const controller = new AbortController();
@@ -600,6 +604,7 @@ export default function Home() {
 
   const changeSearchQuery = (value: string) => {
     setQuery(value); setError(""); setFailedDetail(null);
+    setMessage(""); setAddedCourse(null);
     // A new typed search must not keep another course's details or late detail responses.
     activeCourseRef.current = "";
     setSelected(null); setSections([]); setCourseSeatCheckedAt(null); setCourseInfo(null);
@@ -875,7 +880,10 @@ export default function Home() {
   const addedNote = ((): { text: string; warn: boolean } | null => {
     if (message !== "added" || !addedCourse) return null;
     if (!taken) return prereqRules[term + "|" + addedCourse] && nudgeAllowed ? { text: t.addedAskTaken, warn: false } : null;
-    const needs = prereqNeeds(addedCourse);
+    const needs = addedCourse.split(", ").flatMap(id=>{
+      const missing=prereqNeeds(id) ?? [];
+      return addedCourse.includes(",") && missing.length ? [id+" → "+missing.join(", ")] : missing;
+    });
     return needs?.length ? { text: t.addedNeeds.replace("{needs}", needs.join("; ")), warn: true } : null;
   })();
   // Success notes clear themselves; errors stay until the next action.
@@ -892,6 +900,8 @@ export default function Home() {
   }, [message, addedNote]);
 
   // Adds from a result list without leaving course search; the planner regenerates options in the background.
+  const planSlot = showingB ? "B" : "A";
+  const addedLabel = addedCourse ? addedCourse + (language === "zh" ? " 已加入计划 " : " added to Plan ") + planSlot : t.added;
   const quickAdd = (course: Course) => {
     if (planCourses.some((item) => item.courseId === course.course_id)) return;
     if (planCourses.length >= 10) { setError(t.planLimit); return; }
@@ -953,7 +963,7 @@ export default function Home() {
     setPlanCourses((current) => existing ? current.map((item) => item.courseId === course.course_id ? next : item) : [...current, next]);
     if (pinnedSectionId) setExcludedInstructors([]);
     setError("");
-    setMessage("added");
+    setAddedCourse(course.course_id); setMessage("added");
   };
 
   const setWaitlistCourse = (courseId: string) => {
@@ -1021,6 +1031,7 @@ export default function Home() {
 
   // Swap the plan on screen with the one put aside (A <-> B). The save effect then stores the new plans[term].
   const switchPlan = () => {
+    setAddedCourse(null); setMessage("");
     const next = swapPlans(readSavedState(), term, planCourses);
     writeSavedState(next);
     savedPlansRef.current = next.plans;
@@ -1189,9 +1200,9 @@ export default function Home() {
         {termUnavailable && <p className="mb-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">{t.termFallback}</p>}
         {message && (message === "added" && addedNote
           ? <div role="status" className={`mb-4 rounded-xl border px-4 py-3 text-sm ${addedNote.warn ? "border-[#ecd67a] bg-[#fff8d9] text-[#665000]" : "border-[#d4d4d4] bg-[#edf6ef] text-[#315c43]"}`}>
-            {addedNote.warn ? <p className="font-semibold">⚠ {addedNote.text}</p> : <><p>{t.added}</p><p className="mt-1 text-xs">{addedNote.text}</p></>}
+            <p className="font-semibold">{addedLabel}</p><p className="mt-1 text-xs">{addedNote.warn && "⚠ "}{addedNote.text}</p>
           </div>
-          : <p role="status" className="mb-4 rounded-xl border border-[#d4d4d4] bg-[#edf6ef] px-4 py-3 text-sm text-[#315c43]">{t[message]}</p>)}
+          : <p role="status" className="mb-4 rounded-xl border border-[#d4d4d4] bg-[#edf6ef] px-4 py-3 text-sm text-[#315c43]">{message==="added" ? addedLabel : t[message]}</p>)}
         {error && <p role="alert" className="mb-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{error}</p>}
         {fromRoadmap && step === "schedule" && <div role="status" className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-[#d4d4d4] bg-[#edf6ef] px-4 py-3 text-sm text-[#315c43]">
           <div className="min-w-0">
@@ -1208,7 +1219,20 @@ export default function Home() {
             {/* Kept mounted while hidden so the chosen category and loaded list survive switching modes. */}
             <div hidden={findMode !== "gened"}><GenEdFinder key={restored ? "restored" : "loading"} takenCodes={takenCodes} initialSelection={genEdSelection} onSelectionChange={rememberGenEd} fromAudit={sameGenEd(genEdSelection, auditGenEd)} preferences={schedulePrefs} planCredits={planCreditTotal.pending.length ? null : planCreditTotal.min} onAddCourse={(course) => quickAdd(course)} term={term} language={language} reference={referenceSchedule?.planKey === planKey(planCourses, term) ? referenceSchedule : null} referenceStale={referenceSchedule?.term === term && referenceSchedule.planKey !== planKey(planCourses, term)} planCourseIds={planCourses.map((course) => course.courseId)} onOpenCourse={(course) => void openCourse(course)} /></div>
             {findMode === "search" && <>
-            <label id="course-search" className="block scroll-mt-6"><span className="sr-only">{t.search}</span><div className="flex items-center gap-3 rounded-xl border border-[#d4d4d4] bg-white px-4 py-3 focus-within:border-[#c4122a] focus-within:ring-2 focus-within:ring-[#c4122a]/30"><ToolIcon name="search" /><input type="search" value={query} onChange={(event) => changeSearchQuery(event.target.value)} aria-label={t.search} placeholder={searchPlaceholder} className="w-full bg-transparent text-sm outline-none placeholder:text-[#595959]" /><kbd title={language === "en" ? "Press / to search" : "按 / 快速搜索"} className="hidden rounded border border-[#d4d4d4] px-1.5 text-xs text-[#595959] sm:inline">/</kbd></div></label>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <strong>{language==="zh"?"正在编辑计划 ":"Editing Plan "}{planSlot} · {planCourses.length}/10</strong>
+              <span className="text-[#595959]">{language==="zh"?"可粘贴多个课号":"Paste multiple codes"}</span>
+            </div>
+            <label id="course-search" className="block scroll-mt-6"><span className="sr-only">{t.search}</span><div className="flex items-center gap-3 rounded-xl border border-[#d4d4d4] bg-white px-4 py-3 focus-within:border-[#c4122a] focus-within:ring-2 focus-within:ring-[#c4122a]/30"><ToolIcon name="search" /><input type="search" value={query} onPaste={event=>{
+              const text = event.clipboardData.getData("text/plain");
+              if (/\r|\n/.test(text) && batchCodes(text)) { event.preventDefault(); changeSearchQuery(text.replace(/\s+/g," ")); }
+            }} onChange={(event) => changeSearchQuery(event.target.value)} aria-label={t.search} placeholder={searchPlaceholder} className="w-full bg-transparent text-base outline-none placeholder:text-[#595959]" /><kbd title={language === "en" ? "Press / to search" : "按 / 快速搜索"} className="hidden rounded border border-[#d4d4d4] px-1.5 text-xs text-[#595959] sm:inline">/</kbd></div></label>
+            {batch && <CourseBatch key={term+planSlot+query} batch={batch} term={term} slot={planSlot} existing={planCourses.map(c=>c.courseId)} zh={language==="zh"}
+              onClear={()=>changeSearchQuery("")} onAdd={rows=>{
+                if(planCourses.length+rows.length>10) return;
+                setPlanCourses(current=>[...current,...rows.filter(c=>!current.some(v=>v.courseId===c.course_id)).map(c=>({courseId:c.course_id,courseTitle:c.name}))]);
+                changeSearchQuery(""); setAddedCourse(rows.map(r=>r.course_id).join(", ")); setMessage("added"); countUse("course");
+              }} />}
             {!query && <div className="try-codes">
               <span>{language === "zh" ? "试试" : "Try"}</span>
               {["CMSC131", "MATH140", "ENGL101"].map(code => <button key={code} type="button" onClick={() => {
@@ -1245,7 +1269,7 @@ export default function Home() {
               {" "}<button type="button" className="font-semibold underline" onClick={() => setResultSeats(current => Object.fromEntries(Object.entries(current).filter(([, entry]) => entry.summary !== null)))}>{language === "zh" ? "重试" : "Retry"}</button>
             </p>}
             {active && !searching && results.length > 0 && <p className="mt-2 text-xs text-[#595959]">{t.filterShowing.replace("{n}", String(shown.length)).replace("{m}", String(results.length))} · <button type="button" onClick={() => setResultFilters(NO_FILTERS)} className="font-semibold text-[#c4122a] hover:underline">{t.filterClear}</button></p>}
-            <div className="mt-4 divide-y divide-[#eeeeee]">{searching && <p className="py-5 text-sm text-[#595959]">{t.loading}</p>}{active && !searching && results.length > 0 && !shown.length && <p className="py-5 text-sm text-[#595959]">{seatsPending ? t.loading : t.filterNone}</p>}{!searching && query.trim().length >= 2 && !results.length && !error && !instructorOnly && !instructorResults.length && <p className="py-5 text-sm leading-6 text-[#595959]">{/^[a-z]{4}\s?\d{3}[a-z]?$/i.test(query.trim())
+            <div className="mt-4 divide-y divide-[#eeeeee]">{searching && <p className="py-5 text-sm text-[#595959]">{t.loading}</p>}{active && !searching && results.length > 0 && !shown.length && <p className="py-5 text-sm text-[#595959]">{seatsPending ? t.loading : t.filterNone}</p>}{!batch && !searching && query.trim().length >= 2 && !results.length && !error && !instructorOnly && !instructorResults.length && <p className="py-5 text-sm leading-6 text-[#595959]">{/^[a-z]{4}\s?\d{3}[a-z]?$/i.test(query.trim())
                 // A full course code with no match usually means the course is not offered this term, not a typo.
                 ? t.notOffered.replace("{course}", query.trim().replace(/\s+/g, "").toUpperCase()).replace("{term}", termLabel(term, language))
                 : t.noResults}</p>}

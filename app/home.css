@@ -71,7 +71,7 @@
 .home-header-link { font-size: .9375rem; padding: .65rem 1.2rem; border-radius: .65rem }
 .home-demo { border-color: #d4d4d4; background: #ffffff }
 .home-demo:hover { background: #f5f5f5; border-color: #8c8c8c }
-.hero-note { margin-top: 1rem; font-size: .875rem; gap: .45rem; color: #595959 }
+.hero-note { flex-wrap:wrap; margin-top: 1rem; font-size: .875rem; gap: .45rem; color: #595959 }
 .hero-note svg { color: #277559 }
 .timetable-sketch {
   background: #fff;
@@ -166,7 +166,8 @@
   .hero-lead { font-size: 1.0625rem; max-width: 25rem }
   .hero-links { margin-top: 1.25rem; gap: .6rem }
   .hero-links a { font-size: .9375rem; gap: .4rem; padding: .85rem .95rem }
-  .hero-note { margin-top: .75rem }
+  .hero-note { margin-top: .75rem; row-gap:0 }
+  .hero-note a { white-space:nowrap }
   .timetable-sketch { padding: .9rem .75rem .65rem; border-radius: 1rem }
   .week-heading { margin-bottom: .75rem }
   .week-chart { row-gap: .625rem }

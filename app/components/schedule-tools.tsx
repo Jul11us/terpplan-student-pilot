@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_BUSY_BLOCKS, WEEKDAYS, validBusyBlocks, type BusyBlock } from "@/lib/personal-schedule";
 import type { PlanDiagnosis, PlanRepair, ScheduleOption, ScheduledSection } from "@/lib/planner";
+import { shortClock } from "@/lib/schedule-decisions";
 import { roomLabel } from "@/lib/room";
 import { formatSeatReadTime } from "@/lib/seat-time";
 
@@ -113,19 +114,24 @@ function tradeOff(repair: PlanRepair, blocks: BusyBlock[], language: Language) {
   }
 }
 
-function previewTime(meeting: { days: string; start: string; end: string }) {
+function previewTime(meeting: { days: string; start: string; end: string }, zh: boolean) {
   if (!meeting.days || !meeting.start) return "TBA";
-  return `${meeting.days} ${meeting.start}–${meeting.end}`;
+  return `${meeting.days} ${shortClock(meeting.start,zh)}–${shortClock(meeting.end,zh)}`;
 }
 
 export function ScheduleRecovery({ diagnostics, repairs, blocks, pinned, language, disabled, onRepair, onBack }: { diagnostics: PlanDiagnosis[]; repairs: PlanRepair[]; blocks: BusyBlock[]; pinned: Record<string, string | undefined>; language: Language; disabled: boolean; onRepair: (repair: PlanRepair) => void; onBack: () => void }) {
   const zh = language === "zh";
   const [previewing, setPreviewing] = useState<number | null>(null);
   if (!diagnostics.length) return null;
+  const primary = diagnostics.find(d=>d.code==="excludedDay" && repairs[0]?.kind==="allowDay" && d.day===repairs[0].day) ?? diagnostics[0];
+  const sameDay = primary.code === "excludedDay" ? [...new Set(diagnostics.filter(d=>d.code==="excludedDay" && d.day===primary.day).flatMap(d=>d.courseIds))] : [];
   return <section aria-label={zh ? "排课问题与解法" : "Schedule issues & fixes"} className="mt-5 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-4 sm:p-5">
-    <h3 className="font-semibold text-[#665000]">{zh ? "哪些限制挡住了排课？" : "What is blocking this schedule?"}</h3>
+    <h3 className="font-semibold text-[#665000]">{repairs.length ? (zh ? "试试这些可行调整" : "Suggested changes") : (zh ? "哪些条件限制了排课？" : "What blocked this schedule?")}</h3>
+    <p className="mt-2 text-sm">{diagnosisText(sameDay.length ? {...primary,courseIds:sameDay}:primary,blocks,language)}</p>
+    {(diagnostics.length>1 || diagnostics[0].sample) && <details className="mt-1"><summary className="py-2 text-sm font-semibold">{zh?"查看所有限制":"Show all constraints"}</summary>
     <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-5 text-[#665000]">{diagnostics.map((item, index) => <li key={index}>{diagnosisText(item, blocks, language)}{item.sample && <p className="mt-1 text-xs">{item.sample.days.map((day) => dayLabel(day, language)).join(" / ")} · {item.sectionIds?.[0]} {item.sample.leftStart}–{item.sample.leftEnd} · {item.sectionIds?.[1]} {item.sample.rightStart}–{item.sample.rightEnd}</p>}</li>)}</ul>
-    <p className="mt-4 text-xs leading-5 text-[#595959]">{repairs.length ? (zh ? "下面每个调整都已验证能排出包含其余全部课程的课表，改动最小的排在最前。先预览，确认后才会修改你的计划，之后也可以撤销。" : "Each fix below is checked to fit every remaining course, smallest change first. Preview it first; your plan changes only when you confirm, and you can undo it.") : (zh ? "尚未验证出只改一项就能解决的方案。可尝试调整多个限制，或返回找课修改班次。" : "A fix involving just one change has not been confirmed. Adjust multiple constraints or review sections in course search.")}</p>
+    </details>}
+    {!repairs.length && <p className="mt-2 text-sm">{zh?"尝试放宽多个限制，或返回找课调整班次。":"Review sections or relax more than one preference."}</p>}
     <div className="mt-3 space-y-2">{repairs.map((repair, index) => {
       const open = previewing === index;
       const full = repair.preview?.filter((item) => item.full).length ?? 0;
@@ -143,7 +149,7 @@ export function ScheduleRecovery({ diagnostics, repairs, blocks, pinned, languag
             const changed = item.courseId === repair.courseId || (pinned[item.courseId] !== undefined && pinned[item.courseId] !== item.sectionId);
             return <li key={item.sectionId} className={`flex flex-wrap gap-x-2 rounded px-1.5 py-1 ${changed ? "bg-[#fdeea8]" : ""}`}>
               <span className="font-semibold text-[#1f1f1f]">{item.sectionId}</span>
-              <span className="text-[#595959]">{item.meetings.length ? item.meetings.map(previewTime).join(" · ") : "TBA"}</span>
+              <span className="text-[#595959]">{item.meetings.length ? item.meetings.map(m=>previewTime(m,zh)).join(" · ") : "TBA"}</span>
               {changed && <span className="font-semibold text-[#7d5c00]">{zh ? "变动" : "changed"}</span>}
               {item.full && <span className="font-semibold text-[#c4122a]">{zh ? "已满" : "full"}</span>}
             </li>;
@@ -164,7 +170,7 @@ export function ScheduleRecovery({ diagnostics, repairs, blocks, pinned, languag
 }
 
 function meetingSummary(section: ScheduledSection, language: Language) {
-  const lines = (section.meetings ?? []).map((meeting) => `${meeting.days || "TBA"} ${meeting.start_time || "TBA"}–${meeting.end_time || "TBA"} · ${roomLabel(meeting.building, meeting.room, language)}`);
+  const lines = (section.meetings ?? []).map((meeting) => `${meeting.days || "TBA"} ${shortClock(meeting.start_time ?? null,language==="zh")}–${shortClock(meeting.end_time ?? null,language==="zh")} · ${roomLabel(meeting.building, meeting.room, language)}`);
   return lines.length ? lines : [language === "zh" ? "时间待定" : "Time TBA"];
 }
 

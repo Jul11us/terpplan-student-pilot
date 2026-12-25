@@ -5,6 +5,7 @@ import { comparisonDifferences, comparisonKey, comparisonMetrics, comparisonPlan
 import { WeekPreview, SectionSummary } from "./option-comparison";
 import { weekPreviews, coursePalette, duration } from "@/lib/schedule-overview";
 import type { PlanPreferences } from "@/lib/planner";
+import { optionRisks, shortClock } from "@/lib/schedule-decisions";
 import type { SavedPlanCourse } from "@/lib/saved-state";
 
 type Language = "en" | "zh";
@@ -22,16 +23,16 @@ const copy = {
     differences: "Course and section differences", same: "The placed courses and sections are the same.", absent: "Not in plan", notPlaced: "Not placed",
   },
   zh: {
-    title: "并排比较方案 A / B", show: "展开比较", hide: "收起比较", refresh: "重新比较",
-    note: "两份方案都按当前偏好检查。这里只作比较，不会改变你的选择或选课清单。",
-    plan: "方案", loading: "正在检查这份方案…", empty: "这个方案还没有课程。", error: "暂时无法读取这份方案，请重新比较。",
+    title: "比较选课计划 A / B", show: "展开比较", hide: "收起比较", refresh: "重新比较",
+    note: "两份计划都按当前偏好检查。这里只作比较，不会改变你的选择或选课清单。",
+    plan: "计划", loading: "正在检查这份计划…", empty: "这个计划还没有课程。", error: "暂时无法读取这份计划，请重新比较。",
     invalid: "请先在上方补全有效的偏好时间段，再比较。", unavailable: "按当前课程和偏好，未找到课表。",
     saved: "你选的课表", unpicked: "推荐预览 · 尚未选定", changed: "原选择无法恢复 · 推荐预览",
     placed: "排入 / 计划课程", credits: "学分", first: "最早上课", last: "最晚下课", rating: "教师评分", days: "每周有课天数", gaps: "每周课间空档", walk: "每周预计步行", full: "已满班次",
     minutes: "分钟", unknownSeats: "个余位未知", noFixed: "无固定时间", unknown: "未知",
     partial: "未排入", timeNote: "部分上课时间尚未公布，时间和步行统计暂时未知。",
     loadNote: "两边的课程负担可能不同，请按取舍比较，各项总量不代表整体优劣。",
-    differences: "课程与班次差异", same: "已排入的课程与班次相同。", absent: "不在此方案", notPlaced: "未排入",
+    differences: "课程与班次差异", same: "已排入的课程与班次相同。", absent: "不在此计划", notPlaced: "未排入",
   },
 } as const;
 
@@ -74,8 +75,8 @@ export default function PlanComparison({ term, language, activeSlot, currentCour
     if (row === "placed") return `${metric?.placed ?? (state[slot].state === "empty" ? 0 : "—")} / ${state[slot].courses.length}`;
     if (!metric) return "—";
     if (row === "credits") return metric.credits === null ? "—" : String(metric.credits);
-    if (row === "first") return metric.earliestStart ?? (metric.incompleteTime || metric.incompletePlan ? t.unknown : t.noFixed);
-    if (row === "last") return metric.incompleteTime || metric.incompletePlan ? t.unknown : state[slot].option?.latestEnd ?? t.noFixed;
+    if (row === "first") return metric.earliestStart ? shortClock(metric.earliestStart,zh) : (metric.incompleteTime || metric.incompletePlan ? t.unknown : t.noFixed);
+    if (row === "last") return metric.incompleteTime || metric.incompletePlan ? t.unknown : state[slot].option?.latestEnd ? shortClock(state[slot].option!.latestEnd,zh) : t.noFixed;
     if (row === "rating") return state[slot].option?.professorRating?.toFixed(2) ?? "—";
     if (row === "full") return `${metric.full}${metric.unknownSeats ? ` · ${metric.unknownSeats} ${t.unknownSeats}` : ""}`;
     const amount = row === "days" ? metric.days : row === "gaps" ? metric.gaps : metric.walking;
@@ -110,8 +111,16 @@ export default function PlanComparison({ term, language, activeSlot, currentCour
           {(metrics.A || metrics.B) && <tr className="saved-weeks">
             <th scope="row">{zh ? "已知上课时段" : "Known class times"}</th>
             {(["A", "B"] as const).map((slot, index) => <td key={slot}>
-              {metrics[slot] ? <WeekPreview scale={scale} index={index} palette={palette} zh={zh} /> : "—"}
+              {metrics[slot] ? <WeekPreview busy={preferences.busyBlocks} scale={scale} index={index} palette={palette} zh={zh} /> : "—"}
             </td>)}
+          </tr>}
+          {(["A","B"] as const).some(slot=>state[slot].option && optionRisks(state[slot].option!,term,{},zh).exams>0) && <tr>
+            <th scope="row" className="px-3 py-2 font-medium">{zh?"期末提醒":"Exam risks"}</th>
+            {(["A","B"] as const).map(slot=>{
+              const option = state[slot].option;
+              const risk = option && optionRisks(option,term,{},zh);
+              return <td key={slot} className="break-words px-2 py-2 text-amber-900">{risk?.exams ? risk.notices[0] : "—"}</td>;
+            })}
           </tr>}
           {!visibleRows.length && <tr><td colSpan={3} className="p-3 text-center">{zh ? "各项指标均相同" : "All metrics match"}</td></tr>}
           {visibleRows.map((row) => <tr key={row} className="border-t border-[#eeeeee]">

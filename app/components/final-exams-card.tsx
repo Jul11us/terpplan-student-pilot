@@ -1,5 +1,6 @@
 "use client";
 
+import { clock24 } from "@/lib/meeting-time";
 import { examEvents, examPlan, type CourseExam, type ExamCourse, type ExamTime } from "@/lib/final-exams";
 import { buildEventsIcs } from "@/lib/ics";
 import { formatTermName } from "@/lib/seat-trends";
@@ -84,7 +85,7 @@ export function FinalExamsCard({ term, courses, language }: { term: string; cour
     // Phones: the course, then its day and time under it. Wider screens: day, time and course in columns.
     return <li key={exam.courseId} className={`grid gap-x-2 sm:grid-cols-[6.5rem_7.5rem_minmax(0,1fr)] sm:items-baseline ${flagged ? "font-semibold text-[#a50f22]" : busy.has(exam.courseId) ? "text-[#665000]" : "text-[#595959]"}`}>
       <span className="sm:order-last"><span className="font-semibold">{exam.courseId}</span>{exam.kind !== "standard" && <span className="ml-1.5 text-xs font-normal text-[#595959]">{exam.kind === "common" ? t.common : t.evening}</span>}</span>
-      <span className="flex gap-2 sm:contents"><span>{examDayLabel(exam.time.day, plan.dates, plan.official, language)}</span><span className="tabular-nums">{timeText(exam.time)}</span></span>
+      <span className="flex gap-2 sm:contents"><span>{examDayLabel(exam.time.day, plan.dates, plan.official, language)}</span><span className="tabular-nums">{language === "zh" ? clock24(exam.time.start)+"–"+clock24(exam.time.end) : timeText(exam.time)}</span></span>
     </li>;
   };
   return <div className="mb-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-3">

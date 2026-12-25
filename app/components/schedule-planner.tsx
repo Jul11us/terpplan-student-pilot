@@ -21,6 +21,7 @@ import "./schedule-results.css";
 import { OptionComparison } from "./option-comparison";
 import { ToolIcon } from "./tool-heading";
 import { coursePalette, duration } from "@/lib/schedule-overview";
+import { optionRisks, shortClock, shortDuration } from "@/lib/schedule-decisions";
 import { formatScore } from "@/lib/score-display";
 import { PRESET_KEYS, presetActive, togglePreset, type PresetFields, type PresetKey } from "@/lib/schedule-presets";
 import { planKey } from "@/lib/plan-key";
@@ -139,12 +140,12 @@ const copy = {
     courses: "待排课程", addCourse: "请先从找课中添加课程，再生成方案。", remove: "移除", instructorTba: "教师待定",
     generate: "生成排课方案", generating: "正在寻找无时间冲突的方案…", preferences: "排课偏好",
     earliest: "最早上课时间", excluded: "希望避开的日期", window: "偏好上课时间段",
-    start: "开始", end: "结束", strict: "所有课程都必须在此时间段内", options: "推荐方案",
+    start: "开始", end: "结束", strict: "所有课程都必须在此时间段内", options: "推荐课表",
     ranking: "第一个是综合分最高的方案；另外两个在分数相差不大时，会尽量选到校天数更少、上课更晚、放学更早或空档更短的。综合分看教师评分、早课和换楼步行时间；课间休息不扣分，有已满班次的方案排在最后。分数相同时，走路和课间等待加起来少的在前。",
     scoreHow: "分数是怎么算的", scoreTotal: "综合分", scoreNote: "分数越高越好，只用来比较这几个方案。",
     scorePart: { base: "基础分", rating: "教师平均评分", gpa: "老师给出的平均 GPA（比 3.0 每高 / 低 0.1，加 / 减 0.2 分）", longWalks: "走路超过 10 分钟（每周多走 {count} 分钟 × −0.10）", early: "{time} 前的课（{count} 节 × −0.70）", unknown: "时间待定或没有评分的老师（{count} 项 × −0.35）", window: "超出时间偏好（{count} 分钟）", full: "已满班次（{count} 个 × −2.50）", walks: "课间来不及走（每周 {count} 处）", days: "到校天数（{count} 天 × −1.20）", walkTime: "楼之间的步行时间（每周 {count} 分钟 × −0.025）" },
     highlight: { noRush: "不用赶场换楼", rating: "教师评分最高", days: "到校天数最少", gaps: "课间空档最少", lateStart: "第一节课最晚", earlyEnd: "放学最早", window: "最符合时间偏好", balanced: "综合最均衡", onlyOne: "唯一能排下的方案", nearby: "课间步行最少" },
-    option: "方案", score: "综合分", rating: "教师评分", gaps: "课间空档", days: "到校天数", firstClass: "最早上课",
+    option: "课表", score: "综合分", rating: "教师评分", gaps: "课间空档", days: "到校天数", firstClass: "最早上课",
     sortLabel: "排序",
     presetsTitle: "快捷设置",
     presetsNote: "每个按钮都会填进下面的偏好，你可以再逐项调整或撤销。再点一次即可关闭。",
@@ -750,6 +751,26 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   // Courses in the plan that an option could not place; an option missing any is incomplete.
   const missingFrom = (option: ScheduleOption) => courses.map((course) => course.courseId).filter((courseId) => !option.selectedSections.some((section) => section.course_id === courseId));
   const chosenMissing = chosen ? missingFrom(chosen) : [];
+  const riskFor = (option: ScheduleOption) => optionRisks(option, term, prereqNeeds, zh);
+  const risks = chosen ? riskFor(chosen) : null;
+  const riskList = risks && risks.notices.length > 0 ? <div className="risk-strip">
+    {risks.notices.map(n => <span key={n}>{n}</span>)}
+    {risks.exams > 0 && <a href="#plan-exams">{zh ? "核对考试时间" : "Review exams"} ↓</a>}
+  </div> : null;
+  const gpaLink = "/gpa?source=" + encodeURIComponent(choiceKey);
+  const hasDiagnosis = generated.choiceKey === choiceKey && generated.requestKey === requestKey && !!generated.diagnostics?.length;
+  const visibleWarnings = hasDiagnosis ? warnings.filter(w => !["noEligibleSections","someCoursesOmitted","noConflictFree"].includes(w.code)) : warnings;
+  const primaryValue = (o: ScheduleOption) => {
+    if (optionSort === "best") return formatScore(o.score);
+    if (optionSort === "highestRating") return o.professorRating?.toFixed(2) ?? "—";
+    if (missingFrom(o).length || o.unknownSectionIds.length) return "—";
+    if (optionSort === "fewestDays") return String(o.campusDays.length);
+    if (optionSort === "latestStart") return shortClock(o.earliestStart,zh);
+    return shortDuration(optionSort === "fewestGaps" ? o.gapMinutes : o.walkMinutes,zh);
+  };
+  const primaryLabel = { best:t.score, highestRating:zh?"评分":"Rating", fewestDays:zh?"有课天数":"Days", latestStart:zh?"最早上课":"Start", fewestGaps:zh?"每周空档":"Gaps/wk", leastWalking:zh?"每周步行":"Walk/wk" }[optionSort];
+  const sameValue = options.length>1 && new Set(options.map(primaryValue)).size === 1 && primaryValue(options[0]) !== "—";
+  const jump = (id:string) => requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));
   // The last fix applied from "What is blocking this schedule?", with what it changed, so it can be undone.
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const pinned = Object.fromEntries(courses.map((course) => [course.courseId, course.pinnedSectionId]));
@@ -813,9 +834,9 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   };
   // The oldest reading among the chosen sections, so the line never claims fresher seats than one of them has.
   const seatRead = formatSeatReadTime(chosen?.selectedSections.map((section) => section.seatCheckedAt).filter((value): value is string => Boolean(value)).sort()[0], language);
-  return <section className="schedule-panel tool-panel">
+  return <section className={"schedule-panel tool-panel" + (courses.length ? " has-plan-dock" : "")}>
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold  text-[#c4122a]">{language === "zh" ? "排课方案" : "Schedule"}</p><h2 className="mt-2 font-serif text-3xl">{t.courses}</h2></div>
+      <div><p className="text-xs font-semibold  text-[#c4122a]">{zh ? "选课计划 " : "Plan "}{choiceKey.endsWith(":B") ? "B" : "A"}</p><h2 className="mt-2 font-serif text-3xl">{t.courses}</h2></div>
       <button onClick={onBack} className="rounded-lg border border-[#d4d4d4] px-3 py-2 text-sm font-medium hover:bg-white">{t.back}</button>
     </div>
     {courses.length > 0 && <nav className="tool-jumps" aria-label={language === "zh" ? "排课快捷入口" : "Schedule shortcuts"}>
@@ -934,24 +955,24 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       }} disabled={loading} className="rounded-lg bg-[#e21833] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#b5122b] disabled:opacity-60">{loading ? t.generating : t.generate}</button></div>
     </>}
     {undo && <div role="status" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 text-sm text-[#404040]">
-      <span className="min-w-0 flex-1">{language === "zh" ? `已应用：${undo.label}` : `Applied: ${undo.label}`}</span>
+      <span className="min-w-0 flex-1">{language === "zh" ? `已应用 · ${undo.label}` : `Applied: ${undo.label}`}</span>
       <button type="button" onClick={() => { undo.restore(); setUndo(null); }} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#f5f5f5]">{language === "zh" ? "撤销" : "Undo"}</button>
       <button type="button" onClick={() => setUndo(null)} aria-label={language === "zh" ? "关闭" : "Dismiss"} className="rounded-lg px-2 py-1 text-xs text-[#595959] hover:bg-white">✕</button>
     </div>}
-    <div id={courses.length ? "schedule-results" : undefined} className="scroll-mt-6" data-ready={(upToDate || !windowValid) && !loading ? "true" : "false"} data-loading={loading ? "true" : "false"} aria-busy={loading}>
+    <div id={courses.length ? "schedule-results" : undefined} className={undo ? "scroll-mt-28" : "scroll-mt-6"} data-ready={(upToDate || !windowValid) && !loading ? "true" : "false"} data-loading={loading ? "true" : "false"} aria-busy={loading}>
     {loading && <p role="status" className="mt-5 text-sm text-[#595959]">{t.generating}</p>}
     {error && <p role="alert" className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{error}</p>}
     {!windowValid && !error && <p role="alert" className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{t.invalidWindow}</p>}
-    {warnings.length > 0 && <ul className="mt-5 space-y-2 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-sm text-[#665000]">{warnings.map((warning, index) => <li key={index}>{warningText(warning, language)}</li>)}</ul>}
+    {visibleWarnings.length > 0 && <ul className="mt-5 space-y-2 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-sm text-[#665000]">{visibleWarnings.map((warning, index) => <li key={index}>{warningText(warning, language)}</li>)}</ul>}
     {commitContext.savedIds.length > 0 && !canUseChosen && <div role="status" className="mt-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">
       <p>{ready ? t.pickedGone.replace("{ids}", [...commitContext.savedIds].sort().join(", ")) : error || !windowValid ? t.uncheckedPick : t.checkingPick}</p>
       {replacementRequired && chosen && ready && <><p className="mt-2 text-xs leading-5">{t.confirmHint}</p><button type="button" onClick={() => commitOption(chosen)} className="mt-2 rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.confirmReplacement}</button></>}
     </div>}
     {confirmationError?.context === confirmationDomain && <p role="alert" className="mt-3 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-xs leading-5 text-[#a50f22]">{confirmationError.message}{confirmationError.message === t.confirmationChanged && <> <button type="button" onClick={() => window.location.reload()} className="font-semibold underline underline-offset-2">{t.reloadPlan}</button></>}</p>}
-    {generated.requestKey === requestKey && generated.choiceKey === choiceKey && <ScheduleRecovery diagnostics={generated.diagnostics ?? []} repairs={generated.repairs ?? []} blocks={busyBlocks} pinned={pinned} language={language} disabled={loading || !upToDate} onRepair={applyRepair} onBack={onBack} />}
-    {courses.length > 0 && options.length === 0 && !loading && !error && warnings.length > 0 && <p className="mt-4 text-sm text-[#595959]">{t.noOptions}</p>}
+    {generated.requestKey === requestKey && generated.choiceKey === choiceKey && <ScheduleRecovery key={requestKey + generated.prefsKey} diagnostics={generated.diagnostics ?? []} repairs={generated.repairs ?? []} blocks={busyBlocks} pinned={pinned} language={language} disabled={loading || !upToDate} onRepair={applyRepair} onBack={onBack} />}
+    {courses.length > 0 && options.length === 0 && !hasDiagnosis && !loading && !error && warnings.length > 0 && <p className="mt-4 text-sm text-[#595959]">{t.noOptions}</p>}
     {options.length > 0 && <div className="mt-8">
-      <div className="results-header" tabIndex={-1}>
+      <div id="plan-picker" className="results-header" tabIndex={-1}>
         <h3>{t.options}</h3>
         {options.length > 1 && <>
           <div className="results-mode" role="group" aria-label={zh ? "课表视图" : "Schedule view"}>
@@ -959,7 +980,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
               <ToolIcon name="calendar" />{zh ? "周课表" : "Timetable"}
             </button>
             <button type="button" aria-pressed={comparing} onClick={() => setComparing(true)}>
-              <ToolIcon name="chart" />{zh ? "对比方案" : "Compare"}
+              <ToolIcon name="chart" />{zh ? "对比课表" : "Compare"}
             </button>
           </div>
           <label>{t.sortLabel}<select value={optionSort} onChange={event => setOptionSort(event.target.value as OptionSort)}>
@@ -973,26 +994,41 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       </details>
       {prefsChanged && windowValid && <p role="status" className="mt-3 rounded-xl border border-[#e2e2e2] bg-[#f5f5f5] px-4 py-3 text-sm text-[#315c43]">{t.updating}</p>}
       {prefsChanged && !windowValid && <p role="status" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">{t.staleOptions}</p>}
+      {sameValue && <p className="schedule-tie">{zh ? "各课表的"+primaryLabel+"相同" : "Same "+primaryLabel.toLowerCase()+" across options"} · {primaryValue(options[0])}</p>}
       {comparing && options.length > 1 && chosen ?
-        <OptionComparison relativeTo={baseline[choiceKey] ?? ""} setRelativeTo={key => setBaseline(old => ({...old, [choiceKey]: key}))} options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
+        <OptionComparison busy={busyBlocks} term={term} prereqs={prereqNeeds} sort={optionSort} relativeTo={baseline[choiceKey] ?? ""} setRelativeTo={key => setBaseline(old => ({...old, [choiceKey]: key}))} options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
           language={language} preview={replacementRequired} ready={ready} onPick={option => {
             if (option !== chosen) pickOption(option);
             setComparing(false);
             document.querySelector<HTMLElement>(".results-header")?.focus({ preventScroll: true });
+            jump("chosen-week");
           }} /> :
         <div className="result-picker" role="group" aria-label={t.options}>
           {sortedOptions.map(option => {
             const key = optionKey(option);
             const active = option === chosen;
             const reasons = highlightFor.get(key) ?? [];
+            const flags = riskFor(option);
             const missing = missingFrom(option);
             const incomplete = missing.length > 0 || option.unknownSectionIds.length > 0;
             return <button key={key} type="button" disabled={!ready} aria-pressed={active}
-              aria-label={optionTitle(option)} aria-describedby={`option-score-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
+              aria-label={optionTitle(option)} aria-describedby={`option-data-${options.indexOf(option)} option-score-${options.indexOf(option)} option-summary-${options.indexOf(option)}`} onClick={() => pickOption(option)}>
               <span className="result-name">
                 <strong>{optionTitle(option)}</strong>
                 {active && <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" fill="none"><circle cx="8" cy="8" r="8" fill="#1f1f1f" /><path d="M4 8l2.6 2.6L12 5" stroke="white" strokeWidth="1.7"/></svg>}
-                <span className="result-score" id={`option-score-${options.indexOf(option)}`}>{t.score} <b>{formatScore(option.score)}</b></span>
+                <span className="result-score" id={`option-score-${options.indexOf(option)}`}>{primaryLabel} <b>{primaryValue(option)}</b></span>
+              </span>
+              <span id={`option-data-${options.indexOf(option)}`} className="mobile-option-data">
+                {optionSort === "latestStart"
+                  ? <span>{zh ? "步行" : "Walk"} <b>{incomplete ? "—" : shortDuration(option.walkMinutes,zh)}</b></span>
+                  : <span>{zh ? "最早" : "Start"} <b>{incomplete ? "—" : shortClock(option.earliestStart,zh)}</b></span>}
+                <span>{zh ? "最晚" : "End"} <b>{incomplete ? "—" : shortClock(option.latestEnd,zh)}</b></span>
+                {optionSort === "fewestGaps"
+                  ? <span>{zh ? "步行" : "Walk"} <b>{incomplete ? "—" : shortDuration(option.walkMinutes,zh)}</b></span>
+                  : <span>{zh ? "空档" : "Gaps"} <b>{incomplete ? "—" : shortDuration(option.gapMinutes,zh)}</b></span>}
+                {optionSort === "fewestDays"
+                  ? <span>{zh ? "步行" : "Walk"} <b>{incomplete ? "—" : shortDuration(option.walkMinutes,zh)}</b></span>
+                  : <span>{zh ? "有课" : "Days"} <b>{incomplete ? "—" : option.campusDays.length + (zh ? " 天" : "")}</b></span>}
               </span>
               <span className="result-metrics">
                 <span>{zh ? "最早–最晚" : "Earliest–latest"}<b>{incomplete || !option.earliestStart || !option.latestEnd ? "—" : `${rangeTime(option.earliestStart, language)}–${rangeTime(option.latestEnd, language)}`}</b></span>
@@ -1000,6 +1036,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
                 <span>{zh ? "每周步行" : "Walk/wk"}<b>{incomplete ? "—" : duration(option.walkMinutes, zh)}</b></span>
               </span>
               <span className="result-tags" id={`option-summary-${options.indexOf(option)}`}>
+                {flags.exams > 0 && <span className="seat-warning">{zh ? "期末风险" : "Exam risk"} {flags.exams}</span>}
+                {flags.checks > 0 && <span className="seat-warning">{zh ? "先修" : "Prereqs"} {flags.checks}</span>}
                 {!incomplete && reasons.map(reason => <span key={reason}>{t.highlight[reason]}</span>)}
                 {missing.length > 0 && <span className="seat-warning">{t.incompleteTag} {missing.join(", ")}</span>}
                 {option.unknownSectionIds.length > 0 && <span className="seat-warning">{zh ? "时间待定" : "Time TBA"}</span>}
@@ -1008,7 +1046,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             </button>;
           })}
         </div>}
-      {chosen && <div className="mt-6">
+      {chosen && <div id="chosen-week" className="mt-6">
         {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm text-[#665000]">
           {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>
         </p>}
@@ -1036,6 +1074,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           </>}
           {chosen.tightWalkCount > 0 && <span className="seat-warning">{t.tightWalks} {chosen.tightWalkCount} {t.times}</span>}
         </div>
+        {riskList}
         <p className="calendar-hint">{zh ? "点击课程可换班。个人日程不会出现在分享链接或日历导出中。" : "Select a class to see alternatives. Shared links and calendar exports exclude personal commitments."}</p>
         <WeeklyCalendar courseOrder={scheduleRequest.courseIds} sections={chosen.selectedSections} language={language} busyBlocks={busyBlocks} onSelectSection={(section) => { const control = document.getElementById(`section-swap-${section.section_id}`); control?.scrollIntoView({ block: "center", behavior: "smooth" }); control?.click(); }} />
         <button type="button" onClick={() => openFeedback({ kind: "problem", context: reportDetails({ term: termName, sectionIds: chosen.selectedSections.map((section) => section.section_id) }) })} className="mt-2 inline-block text-xs font-medium text-[#c4122a] hover:underline">{t.reportSchedule}</button>
@@ -1048,6 +1087,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           const colon = language === "zh" ? "：" : ": ";
           return <div id="schedule-save" className="mb-3 mt-5 rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
             <h4 className="font-semibold">{t.saveTitle}</h4>
+            {riskList}
+            {chosenMissing.length===0 && <a className="plan-gpa-link" href={gpaLink}>{zh ? "用这份课表算 GPA" : "Estimate GPA for this schedule"} <span>↗</span></a>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <CalendarExport compact key={chosen.selectedSections.map((section) => section.section_id).join("|")} sections={chosen.selectedSections} term={term} termName={termName} language={language} incomplete={chosenMissing.length > 0} />
               <PrintSchedule compact option={chosen} busyBlocks={busyBlocks} request={{ ...scheduleRequest, selectedSectionIds: chosen.selectedSections.map((item) => item.section_id) }} termName={termName} language={language} canLoadBackups={!loading && upToDate && chosenMissing.length === 0} />
@@ -1075,7 +1116,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         {chosen.campusAreas?.length > 0 && <p className="calendar-areas">{t.areasLabel} · {chosen.campusAreas.map(area => t.area[area]).join(zh ? "、" : ", ")}</p>}
         <div className="mt-4 grid items-start gap-x-3 md:grid-cols-2">
         <WorkloadCard courses={chosen.selectedSections.map((section) => ({ courseId: section.course_id, credits: section.credits }))} language={language} />
-        <FinalExamsCard term={term} courses={examCoursesFromSections(chosen.selectedSections)} language={language} />
+        <div id="plan-exams"><FinalExamsCard term={term} courses={examCoursesFromSections(chosen.selectedSections)} language={language} /></div>
         </div>
         <details className="mb-3 rounded-xl border border-[#e2e2e2] bg-white px-4 py-3">
           <summary className="text-sm font-semibold">{zh ? "每天上多少课" : "Class hours by day"}</summary>
@@ -1106,5 +1147,13 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       </div>}
     </div>}
     </div>
+    {!!courses.length && <nav className="plan-dock" aria-label={zh ? "排课快捷操作" : "Schedule shortcuts"}>
+      <button type="button" onClick={()=>jump("schedule-options")}>{zh?"偏好":"Preferences"}</button>
+      <button type="button" onClick={()=>{if (options.length>1) setComparing(!comparing); jump(options.length>1?"plan-picker":"schedule-results");}}>
+        {options.length>1 ? (comparing ? (zh?"看课表":"Timetable") : (zh?"对比课表":"Compare")) : (zh?"看结果":"Results")}
+      </button>
+      {canUseChosen ? <button type="button" onClick={()=>jump("schedule-save")}>{zh?"保存与分享":"Save & share"}</button> :
+        <button type="button" onClick={onBack}>{zh?"找课程":"Courses"}</button>}
+    </nav>}
   </section>;
 }
