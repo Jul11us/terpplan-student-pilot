@@ -968,8 +968,12 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   for (const aim of aims) for (const option of searchOptions(courses, ratings, aim, EXTRA_SEARCH_NODES).options) {
     if (!found.has(idsOf(option))) found.set(idsOf(option), summarize(option.selectedSections, parsed));
   }
+  // Starting at 8 to be done by 3 is one of the differences worth offering. The points early classes cost by
+  // default (counted for each day) would rule it out, so they count here only when the student set that time.
+  const ownEarly = minutes(preferences.earlyBefore) !== null;
+  const closeness = (option: ScheduleOption) => option.score - (ownEarly ? 0 : option.scoreParts.find((part) => part.key === "early")?.points ?? 0);
   const candidates = [...found.values()].filter((option) => option !== best && option.selectedSections.length === best.selectedSections.length
-    && option.fullSectionIds.length <= best.fullSectionIds.length && option.score >= best.score - MAX_SCORE_DROP);
+    && option.fullSectionIds.length <= best.fullSectionIds.length && closeness(option) >= closeness(best) - MAX_SCORE_DROP);
   const picked = [best];
   while (picked.length < MAX_OPTIONS) {
     const next = candidates.filter((option) => !picked.includes(option))

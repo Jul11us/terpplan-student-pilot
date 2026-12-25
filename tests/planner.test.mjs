@@ -532,3 +532,14 @@ test("the other options are different weeks, not the best week with another sect
   ratings[normalizeProfessorName("Di Early")] = rating("Di Early", 2);
   assert.ok(!picked(generateOptions([{ ...a, sections }], ratings, {})).includes("CMSC131-0104"));
 });
+
+test("early mornings on several days do not rule out the week that finishes early, unless the student set that time", () => {
+  const rating = (name, averageRating) => ({ name, matched: true, status: "ok", averageRating, reviewCount: 9, sourceUrl: null, highlights: [] });
+  const ratings = { [normalizeProfessorName("Ann Best")]: rating("Ann Best", 4.2), [normalizeProfessorName("Bo Good")]: rating("Bo Good", 4.1), [normalizeProfessorName("Cy Fine")]: rating("Cy Fine", 4), [normalizeProfessorName("Di Early")]: rating("Di Early", 4) };
+  const taught = (id, name, start, end) => section(id, start, end, { instructors: [name], meetings: [meeting(start, end, "MWF")] });
+  const target = { ...a, sections: [taught("CMSC131-0101", "Ann Best", "15:00", "15:50"), taught("CMSC131-0102", "Bo Good", "15:00", "15:50"), taught("CMSC131-0103", "Cy Fine", "15:00", "15:50"), taught("CMSC131-0104", "Di Early", "8:00", "8:50")] };
+  const picked = (preferences) => generateOptions([target], ratings, preferences).options.map((option) => option.selectedSections[0].section_id);
+  assert.equal(picked({})[0], "CMSC131-0101");
+  assert.ok(picked({}).includes("CMSC131-0104"));
+  assert.ok(!picked({ earlyBefore: "09:00" }).includes("CMSC131-0104"));
+});
