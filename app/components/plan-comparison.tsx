@@ -89,7 +89,7 @@ export default function PlanComparison({ term, language, activeSlot, currentCour
 
   return <section className="saved-comparison mt-4 rounded-xl border border-[#e2e2e2] bg-[#f5f5f5] p-4">
     <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => { setOpen(!open); setVisit((current) => current + 1); }} className="flex min-h-8 w-full items-center justify-between gap-3 text-left text-sm font-semibold text-[#404040]">
-      <span>{t.title}</span><span className="shrink-0 text-xs font-medium text-[#8c8c8c]">{open ? t.hide : t.show} <span aria-hidden="true">{open ? "▲" : "▼"}</span></span>
+      <span>{t.title}</span><span className="shrink-0 text-xs font-medium text-[#595959]">{open ? t.hide : t.show} <span aria-hidden="true">{open ? "▲" : "▼"}</span></span>
     </button>
     {open && <div id={bodyId} aria-busy={state.A.state === "loading" || state.B.state === "loading"} className="mt-2">
       <p className="text-xs leading-5 text-[#595959]">{t.note}</p>

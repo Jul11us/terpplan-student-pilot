@@ -55,10 +55,10 @@ export function RoadmapSketch({ language }: { language: Language }) {
     <div className="mt-3 space-y-1.5">{YEARS.map((terms, index) => <div key={index} className="grid grid-cols-[18px_minmax(0,1fr)_minmax(0,1fr)] items-stretch gap-1.5 sm:grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)]">
       <span className="flex items-center justify-center font-serif text-sm text-[#c4122a]">{index + 1}</span>
       {terms.map((courses, position) => <div key={position} className="min-w-0 rounded-lg bg-[#f5f5f5] p-1.5">
-        <p className="text-[9px] font-semibold tracking-[.08em] text-[#8c8c8c]">{t.term(position === 0, 2026 + index + position)}</p>
+        <p className="text-[9px] font-semibold tracking-[.08em] text-[#595959]">{t.term(position === 0, 2026 + index + position)}</p>
         <div className="mt-1 flex flex-wrap gap-1">
           {courses.map(pill)}
-          {!courses.length && <span className="rounded-[5px] border border-dashed border-[#d4d4d4] px-1.5 py-[2px] text-[9.5px] font-medium leading-none text-[#8c8c8c]">+ {t.add}</span>}
+          {!courses.length && <span className="rounded-[5px] border border-dashed border-[#d4d4d4] px-1.5 py-[2px] text-[9.5px] font-medium leading-none text-[#595959]">+ {t.add}</span>}
         </div>
       </div>)}
     </div>)}</div>

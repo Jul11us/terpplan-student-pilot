@@ -634,6 +634,7 @@ function searchOptions(
   courses: PlanCourse[],
   ratings: Record<string, ProfessorSummary>,
   preferences: PlanPreferences,
+  maxNodes = MAX_NODES,
 ): PlannerResult {
   const warnings: PlanWarning[] = [];
   const parsed = parsePrefs(preferences);
@@ -782,7 +783,7 @@ function searchOptions(
     const here = domains[depth], next = domains[depth + 1], last = depth + 1 === groups.length;
     for (const [position, choice] of groups[depth].entries()) {
       if (!has(here[depth], position)) continue;
-      if (nodes >= MAX_NODES) {
+      if (nodes >= maxNodes) {
         truncated = true;
         return;
       }
@@ -992,8 +993,63 @@ function waitlistBackup(courses: PlanCourse[], ratings: Record<string, Professor
   return { option, outcome: { courseId, status: option ? "shown" : "noFit" } };
 }
 
-export function generateOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, savedSectionIds: string[] = []): PlannerResult {
+// How much a week gains over another in the things a student sees at once: fewer days on campus, a later
+// first class, an earlier finish, less waiting between classes. Only differences worth noticing count.
+function weekGain(option: ScheduleOption, other: ScheduleOption) {
+  if (option.unknownSectionIds.length > other.unknownSectionIds.length) return 0;
+  const clock = (value: string | null) => minutes(value);
+  const over = (amount: number, least: number, points: number, most: number) => amount >= least ? Math.min(most, (amount / least) * points) : 0;
+  const start = clock(option.earliestStart), otherStart = clock(other.earliestStart), end = clock(option.latestEnd), otherEnd = clock(other.latestEnd);
+  return over(other.campusDays.length - option.campusDays.length, 1, 1, 2)
+    + (start !== null && otherStart !== null ? over(start - otherStart, 60, 0.5, 1) : 0)
+    + (end !== null && otherEnd !== null ? over(otherEnd - end, 60, 0.4, 0.8) : 0)
+    + over(other.gapMinutes - option.gapMinutes, 120, 0.4, 0.8);
+}
+
+// The best schedule stays first. Schedules close to it in score are often the same week with another
+// discussion section, so the other places go first to weeks that improve on every option already listed in
+// some visible way, for at most MAX_SCORE_DROP points and never with more full sections. Places left over
+// keep the search's own picks. The extra searches only change what is looked for: every option is scored
+// with the student's own preferences.
+const MAX_SCORE_DROP = 1;
+const EXTRA_SEARCH_NODES = 30_000;
+function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences): PlannerResult {
   const result = searchOptions(courses, ratings, preferences);
+  const best = result.options[0];
+  if (!best || result.options.length < 2) return result;
+  const parsed = parsePrefs(preferences);
+  // Look an hour past the best week on either side: classes that start later, and days that end earlier.
+  const time = (value: number) => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
+  const start = minutes(best.earliestStart), end = minutes(best.latestEnd);
+  const aims: PlanPreferences[] = [
+    ...(parsed.preferFewerDays ? [] : [{ ...preferences, preferFewerDays: true }]),
+    ...(start === null ? [] : [{ ...preferences, earlyBefore: time(Math.min(start + 60, 23 * 60)) }]),
+    ...(parsed.interval || end === null || end <= 120 ? [] : [{ ...preferences, windowStart: "00:00", windowEnd: time(end - 60) }]),
+  ];
+  const idsOf = (option: ScheduleOption) => option.selectedSections.map((section) => section.section_id).sort().join("|");
+  const found = new Map(result.options.map((option) => [idsOf(option), option]));
+  for (const aim of aims) for (const option of searchOptions(courses, ratings, aim, EXTRA_SEARCH_NODES).options) {
+    if (!found.has(idsOf(option))) found.set(idsOf(option), summarize(option.selectedSections, parsed));
+  }
+  const candidates = [...found.values()].filter((option) => option !== best && option.selectedSections.length === best.selectedSections.length
+    && option.fullSectionIds.length <= best.fullSectionIds.length && option.score >= best.score - MAX_SCORE_DROP);
+  const picked = [best];
+  while (picked.length < MAX_OPTIONS) {
+    const next = candidates.filter((option) => !picked.includes(option))
+      .map((option) => ({ option, gain: Math.min(...picked.map((other) => weekGain(option, other))) }))
+      .filter((item) => item.gain > 0)
+      .sort((a, b) => Math.round(100 * (b.gain + b.option.score - a.gain - a.option.score)) || a.option.gapMinutes - b.option.gapMinutes || a.option.walkMinutes - b.option.walkMinutes || (idsOf(a.option) < idsOf(b.option) ? -1 : 1))[0];
+    if (!next) break;
+    picked.push(next.option);
+  }
+  for (const option of result.options) if (picked.length < MAX_OPTIONS && !picked.includes(option)) picked.push(option);
+  const [first, ...others] = picked;
+  others.sort((a, b) => a.fullSectionIds.length - b.fullSectionIds.length || shownScore(b.score) - shownScore(a.score) || a.walkMinutes - b.walkMinutes || a.gapMinutes - b.gapMinutes);
+  return { ...result, options: [first, ...others] };
+}
+
+export function generateOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, savedSectionIds: string[] = []): PlannerResult {
+  const result = variedOptions(courses, ratings, preferences);
   const backup = waitlistBackup(courses, ratings, preferences, result.options);
   if (backup.option) result.options.push(backup.option);
   if (backup.outcome) result.waitlist = backup.outcome;

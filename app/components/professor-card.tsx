@@ -102,7 +102,7 @@ function CardBody({ card, courseId, language }: { card: ProfessorCard; courseId:
       </ul> : <p className="mt-1 text-xs text-[#595959]">{t.noComments}</p>}
     </section>
     {card.sourceUrl && <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#c4122a] hover:underline">{t.source} ↗</a>}
-    <p className="mt-2 text-xs leading-4 text-[#8c8c8c]">{t.note}</p>
+    <p className="mt-2 text-xs leading-4 text-[#595959]">{t.note}</p>
   </>;
 }
 

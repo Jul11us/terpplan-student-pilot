@@ -117,6 +117,8 @@ npm install
 npm run dev
 ```
 
+If pages report missing tables, stop the server and run `npm run db:local` to bring the local database up to date.
+
 ```bash
 npx tsc --noEmit
 npm run lint

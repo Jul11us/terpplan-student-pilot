@@ -9,6 +9,7 @@ import { CONTACT_EMAIL } from "@/lib/site-config";
 import { openFeedback } from "@/lib/feedback";
 import { SEAT_CHECK_MINUTES } from "@/lib/seat-cadence";
 import homeReviews from "@/data/home-reviews.json";
+import { isDemo } from "@/lib/demo";
 import { readRegistrationDay, savedReminder } from "@/lib/registration-day";
 import { RegistrationCountdown } from "@/app/components/registration-countdown";
 import { RoadmapSketch } from "@/app/components/roadmap-sketch";
@@ -112,7 +113,7 @@ const copy = {
     footer: "TerpPlan is an independent student project, not affiliated with the University of Maryland. Always confirm sections and register in Testudo.",
     contact: "Feedback or ideas:", feedbackButton: "Send feedback", orEmail: "or email",
     closing: "Registration is coming. Have a backup plan ready.",
-    registrationDay: "Registration day", registrationOpen: "Open your section numbers and backups",
+    registrationDay: "Registration day", sampleTag: " (sample)", registrationOpen: "Open your section numbers and backups",
     faqTitle: "Questions",
     faq: [
       ["Is TerpPlan official?", "No. It is an independent project by UMD students, not affiliated with the university. You still register in Testudo, and Testudo is the final word on sections, times and seats."],
@@ -162,7 +163,7 @@ const copy = {
     footer: "TerpPlan 是学生独立开发的项目，与马里兰大学没有隶属关系。班次以 Testudo 为准，并在 Testudo 完成注册。",
     contact: "反馈和建议：", feedbackButton: "写反馈", orEmail: "或发邮件到",
     closing: "下学期选课前，先排好一份备选方案。",
-    registrationDay: "选课当天", registrationOpen: "打开课号、班号和备选清单",
+    registrationDay: "选课当天", sampleTag: "（示例）", registrationOpen: "打开课号、班号和备选清单",
     faqTitle: "常见问题",
     faq: [
       ["TerpPlan 是官方的吗？", "不是。这是 UMD 学生做的独立项目，与学校没有隶属关系。最终仍要在 Testudo 注册，班次、时间和余位以 Testudo 为准。"],
@@ -272,6 +273,7 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   useDocumentLanguage(language);
   const [hasPlan, setHasPlan] = useState(false);
+  const [sample, setSample] = useState(false);
   // Shown only to students whose planner saved a registration-day list (and their own registration time).
   const [registration, setRegistration] = useState<{ date: string; time: string } | null>(null);
   const t = copy[language];
@@ -281,6 +283,7 @@ export default function Home() {
     const saved = readSavedState();
     /* eslint-disable react-hooks/set-state-in-effect */
     setLanguage(readLanguage(saved));
+    setSample(isDemo());
     setHasPlan(Object.values(saved.plans).some((courses) => courses.length > 0));
     const day = readRegistrationDay();
     if (day?.courses.length) setRegistration(savedReminder(day.termName));
@@ -299,7 +302,7 @@ export default function Home() {
       <div className="hero-grid">
         <div className="hero-copy">
           {registration && <Link href="/register" className="mb-5 block rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 hover:border-[#8c8c8c]">
-            <span className="block text-sm font-semibold">{t.registrationDay}</span>
+            <span className="block text-sm font-semibold">{t.registrationDay}{sample && t.sampleTag}</span>
             {registration.date && registration.time && <RegistrationCountdown date={registration.date} time={registration.time} language={language} />}
             <span className="text-sm font-semibold text-[#c4122a]">{t.registrationOpen}</span>
           </Link>}
@@ -358,7 +361,7 @@ export default function Home() {
         <RoomsCard t={t} />
       </div>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-        <h3 className="flex shrink-0 items-center gap-2 text-xs font-semibold  text-[#595959] sm:pt-1.5"><Icon name="more" className="h-3.5 w-3.5 text-[#8c8c8c]" />{t.extrasTitle}</h3>
+        <h3 className="flex shrink-0 items-center gap-2 text-xs font-semibold  text-[#595959] sm:pt-1.5"><Icon name="more" className="h-3.5 w-3.5 text-[#595959]" />{t.extrasTitle}</h3>
         <ul className="flex flex-wrap gap-2">{t.extras.map((item) => <li key={item} className="rounded-full border border-[#e2e2e2] bg-white px-3 py-1.5 text-xs text-[#595959]">{item}</li>)}</ul>
       </div>
       <h2 className="mt-12 font-serif text-3xl">{t.faqTitle}</h2>

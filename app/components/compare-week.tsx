@@ -88,7 +88,7 @@ export function CompareWeek({ mine, theirs, termName, language }: { mine: MyWeek
     <div className="mt-4 grid gap-x-1 sm:gap-x-1.5" style={{ gridTemplateColumns: `30px repeat(${result.days.length}, minmax(0, 1fr))` }}>
       <span />
       {result.days.map((day) => <p key={day} className="pb-1.5 text-center text-xs font-semibold text-[#1f1f1f]">{t.days[day]}</p>)}
-      <div className="relative" style={{ height: y(to) }}>{hours.map((hour) => <span key={hour} className="absolute right-1 -translate-y-1/2 text-xs tabular-nums text-[#8c8c8c] sm:text-xs" style={{ top: y(hour) }}>{clock(hour).replace(":00", "")}</span>)}</div>
+      <div className="relative" style={{ height: y(to) }}>{hours.map((hour) => <span key={hour} className="absolute right-1 -translate-y-1/2 text-xs tabular-nums text-[#595959] sm:text-xs" style={{ top: y(hour) }}>{clock(hour).replace(":00", "")}</span>)}</div>
       {result.days.map((day) => <div key={day} className="relative rounded-lg bg-white" style={{ height: y(to) }}>
         {hours.map((hour) => <span key={hour} aria-hidden="true" className="absolute inset-x-0 border-t border-[#eeeeee]" style={{ top: y(hour) }} />)}
         {result.free[day]!.map((slot) => <div key={slot.start} className="absolute inset-x-0 rounded-md bg-[#eeeeee]" style={{ top: y(slot.start) + 1, height: y(slot.end) - y(slot.start) - 2 }}>

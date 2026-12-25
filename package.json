@@ -13,7 +13,8 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "test": "node --import tsx --test tests/*.test.mjs",
     "check:term": "node --import tsx scripts/term-check.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:local": "node scripts/local-db.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

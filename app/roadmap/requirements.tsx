@@ -69,7 +69,7 @@ const copy = {
   },
 } as const;
 
-const mark = (ok: boolean | null, have: number) => ok === true ? ["✓", "text-[#315c43]"] : ok === null ? ["?", "text-[#7d5c00]"] : have > 0 ? ["◐", "text-[#7d5c00]"] : ["○", "text-[#b3b3b3]"];
+const mark = (ok: boolean | null, have: number) => ok === true ? ["✓", "text-[#315c43]"] : ok === null ? ["?", "text-[#7d5c00]"] : have > 0 ? ["◐", "text-[#7d5c00]"] : ["○", "text-[#737373]"];
 
 // One of the terms a course can be added to, as the page words it ("Fall 2027 · prerequisites not planned before it").
 export type PlaceChoice = { value: string; label: string; disabled: boolean };
@@ -85,7 +85,7 @@ export function PlaceChips({ ids, language, choicesFor, onPlace }: { ids: string
   return <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
     <span className="text-xs text-[#595959]">{t.place}</span>
     {ids.slice(0, PLACE_LIMIT).map((id) => <span key={id} className="relative inline-flex min-h-7 items-center rounded-full border border-[#d4d4d4] bg-white px-2.5 text-xs font-semibold text-[#404040] transition-colors hover:border-[#8c8c8c] hover:bg-[#eeeeee] focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#8c8c8c]">
-      <span aria-hidden="true" className="mr-1 text-[#8c8c8c]">+</span>{id}
+      <span aria-hidden="true" className="mr-1 text-[#595959]">+</span>{id}
       <select value="" aria-label={fill(t.placeFor, { id })} onChange={(event) => { if (event.target.value) onPlace(id, event.target.value); }} className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0">
         <option value="" disabled>{fill(t.placeFor, { id })}</option>
         {choicesFor(id).map((choice) => <option key={choice.value} value={choice.value} disabled={choice.disabled}>{choice.label}</option>)}
@@ -138,7 +138,7 @@ export function CatalogMajor({ language, kind = "major", program, failed, check,
             {!line.ok && !line.open && <PlaceChips ids={line.place} language={language} choicesFor={choicesFor} onPlace={onPlace} />}
             {line.open && <>
               {!line.ok && <p className="mt-0.5 text-xs text-[#595959]">{t.written}</p>}
-              {line.maybe.length > 0 && <p className="mt-0.5 text-xs text-[#8c8c8c]">{fill(t.maybe, { list: placed(line.maybe), have: Math.min(line.maybeHave, line.maybeNeed), need: line.maybeNeed, unit: unitText(language, line.maybeUnit, line.maybeNeed) })}</p>}
+              {line.maybe.length > 0 && <p className="mt-0.5 text-xs text-[#595959]">{fill(t.maybe, { list: placed(line.maybe), have: Math.min(line.maybeHave, line.maybeNeed), need: line.maybeNeed, unit: unitText(language, line.maybeUnit, line.maybeNeed) })}</p>}
               <label className="mt-1 inline-flex min-h-6 items-center gap-2 text-xs text-[#595959]"><input type="checkbox" checked={line.ok} onChange={(event) => onTick(line.key, event.target.checked)} />{t.tick}</label>
             </>}
           </div>
@@ -216,7 +216,7 @@ export function AuditSection({ language, saved, check, planIds, now, termName, o
             <p className="mt-0.5 text-xs text-[#595959]">{fill(t.needs, { need: line.need })}{line.genEdCode ? ` · Gen Ed ${line.genEdCode}` : ""}</p>
             {line.courses.length > 0 && <p className="mt-0.5 text-xs text-[#595959]">{fill(t.planned, { list: placed(line.courses) })}</p>}
             {line.ok === false && line.kind === "courses" && <PlaceChips ids={line.options.filter((id) => /^[A-Z]{4}\d{3}[A-Z]?$/.test(id))} language={language} choicesFor={choicesFor} onPlace={onPlace} />}
-            {line.ok === false && line.kind === "genEd" && line.genEdCode && <Link href={`/plan?gened=${genEdParam([{ code: line.genEdCode, count: remaining }])}`} className="mt-0.5 inline-flex min-h-6 items-center text-xs font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{fill(t.findGenEd, { code: line.genEdCode })}</Link>}
+            {line.ok === false && line.kind === "genEd" && line.genEdCode && <Link href={`/plan?gened=${genEdParam([{ code: line.genEdCode, count: remaining }])}`} className="mt-0.5 inline-flex min-h-6 items-center text-xs font-medium text-[#595959] underline underline-offset-2 hover:text-[#404040]">{fill(t.findGenEd, { code: line.genEdCode })}</Link>}
             {line.kind === "other" && <p className="mt-0.5 text-xs text-[#595959]">{t.other}</p>}
           </div>
           <span className={`shrink-0 text-xs tabular-nums ${line.ok ? "text-[#315c43]" : "text-[#7d5c00]"}`}>{line.ok === null ? t.checkYourself : `${line.have} / ${line.target} ${unitText(language, line.unit, line.target ?? 1)}`}</span>

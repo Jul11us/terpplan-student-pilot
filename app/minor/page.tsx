@@ -356,7 +356,7 @@ export default function ProgramExplorerPage() {
           {statusLabel ? null : missing.length ? <span className="ml-1.5 text-[#c4122a]">· {t.needs}: {missing.join(", ")}</span> : <span className="ml-1.5 text-[#367047]">· {t.readyNow}</span>}
         </p>
       </div>
-      {statusLabel ? <span className="text-xs font-medium text-[#8c8c8c]">{statusLabel}</span> : <div className="flex items-center gap-2">
+      {statusLabel ? <span className="text-xs font-medium text-[#595959]">{statusLabel}</span> : <div className="flex items-center gap-2">
         <button type="button" onClick={() => addToPlan(code)} disabled={plan.ids.includes(code) || plan.ids.length >= 10} className="rounded-md border border-[#8c8c8c] px-2 py-1 text-xs font-semibold text-[#404040] disabled:opacity-50">{plan.ids.includes(code) ? t.added : plan.ids.length >= 10 ? t.full : t.add}</button>
         <a href={`https://app.testudo.umd.edu/soc/search?courseId=${code}&termId=${plan.term}`} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#c4122a] hover:underline">{t.testudo} ↗</a>
       </div>}
@@ -389,7 +389,7 @@ export default function ProgramExplorerPage() {
       {!result.complete && !result.open && result.suggestions.length > 0 && <>
         {item.kind === "choose" && <p className="mt-3 text-xs font-medium text-[#595959]">{t.options}</p>}
         <ul className="mt-1.5 space-y-1.5">{(showAll ? result.suggestions : result.suggestions.slice(0, 5)).flatMap((option) => option.map((code) => courseRow(code)))}</ul>
-        {result.suggestions.length > 5 && <button type="button" onClick={() => setExpanded((value) => { const next = new Set(value); if (next.has(index)) next.delete(index); else next.add(index); return next; })} className="mt-2 text-xs font-medium text-[#8c8c8c] underline underline-offset-2">{showAll ? t.showFewer : t.showAll(result.suggestions.length)}</button>}
+        {result.suggestions.length > 5 && <button type="button" onClick={() => setExpanded((value) => { const next = new Set(value); if (next.has(index)) next.delete(index); else next.add(index); return next; })} className="mt-2 text-xs font-medium text-[#595959] underline underline-offset-2">{showAll ? t.showFewer : t.showAll(result.suggestions.length)}</button>}
       </>}
     </article>;
   };
@@ -484,7 +484,7 @@ export default function ProgramExplorerPage() {
                 {mode === "major" && progress.sharedRemainingCredits > 0 && <p className="mt-2 text-xs text-[#595959]">{t.sharedRemaining(progress.sharedRemainingCredits)}</p>}
                 <p className="mt-2 text-xs leading-5 text-[#595959]">{t.overlapNote}</p>
               </>}
-              <p className="mt-2 text-xs font-medium text-[#8c8c8c]">{mode === "minor" ? t.overlapRule : t.overlapRuleMajor}</p>
+              <p className="mt-2 text-xs font-medium text-[#595959]">{mode === "minor" ? t.overlapRule : t.overlapRuleMajor}</p>
               {mode === "major" && currentMajor && <div className="mt-3 rounded-lg bg-[#f5f5f5] p-3 text-xs leading-5 text-[#595959]">
                 <p className="font-semibold text-[#595959]">{t.dualTitle}</p>
                 <p className="mt-1">{t.dualText(progress.uniqueCredits)} {progress.uniqueCredits >= 18 ? t.dualOk : t.dualShort}</p>

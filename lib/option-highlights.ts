@@ -4,7 +4,7 @@
 
 import { meetingMinutes } from "@/lib/meeting-time";
 
-export type Highlight = "noRush" | "rating" | "days" | "gaps" | "lateStart" | "window" | "balanced" | "onlyOne" | "nearby";
+export type Highlight = "noRush" | "rating" | "days" | "gaps" | "lateStart" | "earlyEnd" | "window" | "balanced" | "onlyOne" | "nearby";
 
 type OptionStats = {
   professorRating: number | null;
@@ -12,6 +12,7 @@ type OptionStats = {
   tightWalkCount?: number;
   campusDays: string[];
   earliestStart: string | null;
+  latestEnd?: string | null;
   timeFitPercent: number | null;
   walkMinutes?: number;
 };
@@ -34,19 +35,20 @@ export function optionHighlights(options: OptionStats[]): Highlight[][] {
   if (options.length === 1) return [["onlyOne"]];
   const result: Highlight[][] = options.map(() => []);
   const give = (indexes: number[], highlight: Highlight) => {
-    // A reason that every option shares says nothing about any of them.
-    if (indexes.length === options.length) return;
     for (const index of indexes) if (result[index].length < MAX_PER_OPTION) result[index].push(highlight);
   };
+  // "Latest start" on two of three options tells the student nothing, so only an option alone in front says so.
+  const lead = (indexes: number[], highlight: Highlight) => { if (indexes.length === 1) give(indexes, highlight); };
   const walks = options.map((option) => option.tightWalkCount ?? 0);
   if (walks.some((count) => count > 0)) give(walks.flatMap((count, index) => count === 0 ? [index] : []), "noRush");
-  give(bestOf(options.map((option) => option.professorRating), "high", 0.05, 0.005), "rating");
-  give(bestOf(options.map((option) => option.campusDays.length), "low", 1), "days");
-  give(bestOf(options.map((option) => option.gapMinutes), "low", 30), "gaps");
-  give(bestOf(options.map((option) => meetingMinutes(option.earliestStart)), "high", 30), "lateStart");
-  give(bestOf(options.map((option) => option.timeFitPercent), "high", 5), "window");
+  lead(bestOf(options.map((option) => option.campusDays.length), "low", 1), "days");
+  lead(bestOf(options.map((option) => meetingMinutes(option.earliestStart)), "high", 30), "lateStart");
+  lead(bestOf(options.map((option) => meetingMinutes(option.latestEnd ?? null)), "low", 30), "earlyEnd");
+  lead(bestOf(options.map((option) => option.gapMinutes), "low", 30), "gaps");
+  lead(bestOf(options.map((option) => option.professorRating), "high", 0.05, 0.005), "rating");
+  lead(bestOf(options.map((option) => option.timeFitPercent), "high", 5), "window");
   // 10 minutes a week is the smallest difference worth claiming; below that the schedules walk about the same.
-  give(bestOf(options.map((option) => option.walkMinutes ?? null), "low", 10), "nearby");
+  lead(bestOf(options.map((option) => option.walkMinutes ?? null), "low", 10), "nearby");
   // The first option is first because it balances everything best, even if it leads on nothing alone.
   if (!result[0].length) result[0].push("balanced");
   return result;

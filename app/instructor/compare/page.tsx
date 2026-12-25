@@ -265,7 +265,7 @@ export default function CompareInstructorsPage() {
                 {search.searching && <p className="mt-2 text-xs text-[#595959]">{t.searching}</p>}
                 {search.found && (search.found.names.length
                   ? <ul className="mt-2 divide-y divide-[#eeeeee] rounded-xl border border-[#e2e2e2] bg-white sm:max-w-md">{search.found.names.map((name) => <li key={name}>
-                    <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#404040] hover:text-[#c4122a] disabled:cursor-default disabled:text-[#8c8c8c]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
+                    <button type="button" onClick={() => add(name)} disabled={has(name)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-medium text-[#404040] hover:text-[#c4122a] disabled:cursor-default disabled:text-[#595959]">{name}<span className="text-xs font-semibold">{has(name) ? t.added : `+ ${t.add}`}</span></button>
                   </li>)}</ul>
                   : <p className="mt-2 text-xs text-[#595959]">{t.none}</p>)}
                 {search.found?.more && <p className="mt-2 text-xs text-[#595959]">{t.more}</p>}
@@ -306,7 +306,7 @@ export default function CompareInstructorsPage() {
                   const scope = course && row.metric === "gpa" ? card?.gpa?.scope : undefined;
                   const basis = row.metric === "leniency" && cell.value !== null ? card?.leniency : undefined;
                   return <td key={names[index]} className={`px-3 py-3 sm:px-4 ${cell.lead ? "bg-[#f5f5f5]" : ""}`}>
-                    {cell.value === null ? (row.metric === "leniency" && card?.matched && card.leniency === undefined ? <span className="text-xs text-[#595959]">{t.working}</span> : <span className="text-[#8c8c8c]">—</span>) : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#1f1f1f]"}`}>{format[row.metric](cell.value)}</span>}
+                    {cell.value === null ? (row.metric === "leniency" && card?.matched && card.leniency === undefined ? <span className="text-xs text-[#595959]">{t.working}</span> : <span className="text-[#595959]">—</span>) : <span className={`tabular-nums ${cell.lead ? "font-semibold text-[#24553a]" : "text-[#1f1f1f]"}`}>{format[row.metric](cell.value)}</span>}
                     {cell.lead && <span className="ml-2 inline-block rounded-full bg-[#dcebe0] px-2 py-0.5 text-xs font-semibold text-[#24553a]">{row.metric === "withdrawRate" ? t.lowest : row.metric === "leniency" ? t.loosest : t.highest}</span>}
                     {cell.thin && <span title={row.metric === "rating" ? t.thinReviews : t.thinGrades} className="ml-2 inline-block cursor-help rounded-full border border-[#ecd67a] bg-[#fff8d9] px-2 py-0.5 text-xs font-medium text-[#665000]">{t.thin}</span>}
                     {scope && <span className="mt-0.5 block text-xs text-[#595959]">{scopeLabel(scope)}</span>}

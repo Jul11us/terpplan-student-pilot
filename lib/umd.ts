@@ -2,7 +2,8 @@ import { parseGenEdGroups } from "@/lib/gened-categories";
 import { CURRENT_TERM, REGISTRATION_TERM } from "@/lib/terms";
 
 const UMDIO = "https://api.umd.io/v1";
-const TESTUDO = "https://app.testudo.umd.edu/soc";
+// `npm run dev` fills in a relay on this computer (scripts/testudo-relay.mjs); the deployed Site has none.
+const TESTUDO = process.env.TESTUDO_RELAY || "https://app.testudo.umd.edu/soc";
 // The term being registered for (lib/terms.ts) is the default everywhere a request names none.
 const DEFAULT_TERM = REGISTRATION_TERM;
 // The term in progress is read from Testudo too: umd.io keeps sections' rooms from before they were moved

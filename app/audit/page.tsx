@@ -264,7 +264,7 @@ export default function AuditPage() {
           const card = (requirement: AuditRequirement, plain: boolean) => <button key={requirement.id} onClick={() => chooseRequirement(requirement)} aria-pressed={selectedId === requirement.id} className={`w-full rounded-xl border p-3 text-left ${selectedId === requirement.id ? "border-[#8c8c8c] bg-[#eeeeee]" : "border-[#e2e2e2] bg-white hover:border-[#b3b3b3]"}`}>
             <span className="block text-sm font-semibold leading-5">{plain ? t.kind[requirementKind(requirement)] : requirement.title}</span>
             <span className="mt-1 block text-xs leading-5 text-[#595959]">{t.need}: {requirement.need}</span>
-            {plain ? <span className="mt-1 block truncate text-xs text-[#595959]">{requirement.title}</span> : <span className="mt-1 block text-xs font-medium text-[#8c8c8c]">{requirement.courseIds.length ? `${requirement.courseIds.length} ${t.listed}` : requirement.genEdCode}</span>}
+            {plain ? <span className="mt-1 block truncate text-xs text-[#595959]">{requirement.title}</span> : <span className="mt-1 block text-xs font-medium text-[#595959]">{requirement.courseIds.length ? `${requirement.courseIds.length} ${t.listed}` : requirement.genEdCode}</span>}
           </button>;
           const missingGenEds = auditGenEdNeeds(audit.requirements);
           return <>
@@ -273,13 +273,13 @@ export default function AuditPage() {
               <Link href={`/plan?gened=${genEdParam(missingGenEds)}`} className="mt-2 inline-block rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.genEdOpen}</Link>
               <p className="mt-2 text-xs leading-5 text-[#595959]">{t.genEdHint}</p>
             </div>}
-            <button type="button" onClick={openMinor} className="mt-4 block text-left text-xs font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{t.minorLink}</button>
+            <button type="button" onClick={openMinor} className="mt-4 block text-left text-xs font-medium text-[#595959] underline underline-offset-2 hover:text-[#404040]">{t.minorLink}</button>
             <div className="mt-3">
-              <button type="button" onClick={openRoadmap} className="text-left text-xs font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{t.roadmapLink}</button>
+              <button type="button" onClick={openRoadmap} className="text-left text-xs font-medium text-[#595959] underline underline-offset-2 hover:text-[#404040]">{t.roadmapLink}</button>
               <p className="mt-1 text-xs leading-5 text-[#595959]">{t.roadmapStorage}</p>
             </div>
             {audit.completedCourseIds.length + audit.inProgressCourseIds.length > 0 && <div className="mt-3">
-              <button type="button" onClick={useForPrereqs} className="text-left text-xs font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{t.useForPrereqs}</button>
+              <button type="button" onClick={useForPrereqs} className="text-left text-xs font-medium text-[#595959] underline underline-offset-2 hover:text-[#404040]">{t.useForPrereqs}</button>
               <p className="mt-1 text-xs leading-5 text-[#595959]">{t.prereqStorage}</p>
             </div>}
             <p className="mt-4 text-xs font-medium text-[#595959]">{t.summary(actionable.length, others.length, audit.inProgressCourseIds.length)}</p>
@@ -298,10 +298,10 @@ export default function AuditPage() {
           <p className="mt-1 text-xs text-[#595959]">{t.need}: {selected.need}</p>
           <p className="mt-1 text-xs text-[#595959]">{selected.title}</p>
           <p className="mt-4 rounded-xl bg-[#eeeeee] p-4 text-sm leading-6 text-[#595959]">{t.nonCourseDetail}</p>
-          <button type="button" onClick={() => setManualId(selected.id)} className="mt-3 text-xs font-medium text-[#8c8c8c] underline underline-offset-2">{t.manual}</button>
+          <button type="button" onClick={() => setManualId(selected.id)} className="mt-3 text-xs font-medium text-[#595959] underline underline-offset-2">{t.manual}</button>
         </div> : selected ? <><label className="mt-4 block text-xs font-medium text-[#595959]">{t.editTitle}<input value={selected.title} onChange={(event) => { const next = event.target.value; setAudit((current) => current ? { ...current, requirements: current.requirements.map((item) => item.id === selectedId ? { ...item, title: next } : item) } : current); }} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm" /></label><p className="mt-2 text-xs text-[#595959]">{t.need}: {selected.need}</p><div className="mt-5 grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium text-[#595959]">{t.term}<select value={term} onChange={(event) => { const next = event.target.value; setTerm(next); setPlanIds((readSavedState().plans[next] ?? []).map((course) => course.courseId)); resetResults(); }} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm">{(terms.length ? terms : [term]).map((value) => <option key={value} value={value}>{titleForTerm(value, language)}</option>)}</select></label><label className="text-xs font-medium text-[#595959]">{t.category}<select value={category} onChange={(event) => { const next = event.target.value; setCategory(next); setAudit((current) => current ? { ...current, requirements: current.requirements.map((item) => item.id === selectedId ? { ...item, genEdCode: next || null } : item) } : current); resetResults(); }} className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm"><option value="">{t.chooseCategory}</option>{GEN_ED_CATEGORIES.map((item) => <option key={item.code} value={item.code}>{item.code} · {item[language]}</option>)}</select></label></div>
         <label className="mt-4 block text-xs font-medium text-[#595959]">{t.edit}<textarea value={courseText} onChange={(event) => { const next = event.target.value; setCourseText(next); setAudit((current) => current ? { ...current, requirements: current.requirements.map((item) => item.id === selectedId ? { ...item, courseIds: parseCourseIds(next) } : item) } : current); resetResults(); }} rows={2} placeholder="CMSC132, MATH141" className="mt-1 w-full rounded-lg border border-[#d4d4d4] bg-white px-3 py-2.5 text-sm" /></label><div className="mt-4 flex flex-wrap gap-4 text-xs"><label className="flex items-center gap-2"><input type="radio" checked={mode === "list"} onChange={() => { setMode("list"); resetResults(); }} />{t.useList}</label><label className="flex items-center gap-2"><input type="radio" checked={mode === "category"} onChange={() => { setMode("category"); resetResults(); }} />{t.useCategory}</label></div>
-        {selected.genEdCode && <Link href={`/plan?gened=${genEdParam([{ code: selected.genEdCode, count: coursesNeeded(selected.need) ?? 1 }])}`} className="mt-4 block text-xs font-medium text-[#8c8c8c] underline underline-offset-2">{t.genEdOpenOne}</Link>}
+        {selected.genEdCode && <Link href={`/plan?gened=${genEdParam([{ code: selected.genEdCode, count: coursesNeeded(selected.need) ?? 1 }])}`} className="mt-4 block text-xs font-medium text-[#595959] underline underline-offset-2">{t.genEdOpenOne}</Link>}
         <button onClick={() => void findCourses()} disabled={loading || (mode === "list" ? !parseCourseIds(courseText).length : !category)} className="mt-5 rounded-lg bg-[#e21833] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{loading ? t.loading : t.find}</button>{!selected.courseIds.length && !selected.genEdCode && <p className="mt-3 text-xs text-[#595959]">{t.nonCourse}</p>}
         {candidates && <>
           <div className="mt-7 flex flex-wrap items-center justify-between gap-3">

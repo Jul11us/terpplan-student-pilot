@@ -111,7 +111,7 @@ function SearchDialog({ language, onClose }: { language: Language; onClose: () =
       <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[#595959]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>
       <input autoFocus value={text} onChange={(event) => { setText(event.target.value); setActive(0); }} onKeyDown={onKeyDown} placeholder={t.placeholder} maxLength={60} autoComplete="off" spellCheck={false}
         role="combobox" aria-label={t.open} aria-expanded={items.length > 0} aria-controls="site-search-results" aria-activedescendant={items.length ? "site-search-" + chosen : undefined}
-        className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none placeholder:text-[#8c8c8c] sm:text-sm" />
+        className="min-w-0 flex-1 bg-transparent py-1 text-base outline-none placeholder:text-[#595959] sm:text-sm" />
       <button type="button" onClick={onClose} aria-label={t.close} className="shrink-0 rounded-lg border border-[#d4d4d4] px-2 py-0.5 text-xs text-[#595959] hover:bg-white">✕</button>
     </div>
     <div className="max-h-[60vh] overflow-y-auto px-2 py-2">

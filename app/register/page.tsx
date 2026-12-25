@@ -8,6 +8,7 @@ import { readRegistrationDay, registrationCourseKey, registrationDayIsSaved, sav
 import { RegistrationCountdown } from "@/app/components/registration-countdown";
 import { formatTermName } from "@/lib/seat-trends";
 import { countUse } from "@/lib/usage";
+import { isDemo, leaveDemo } from "@/lib/demo";
 import { ToolHeading } from "@/app/components/tool-heading";
 import { SiteHeader } from "@/app/components/site-header";
 
@@ -15,7 +16,7 @@ type Language = "en" | "zh";
 
 const copy = {
   en: {
-    home: "Back to planner", eyebrow: "Registration day", title: (term: string) => `Register for ${term}`,
+    sample: "Sample courses", sampleNote: "These come from the sample schedule, not your own plan.", leaveSample: "Leave sample", home: "Back to planner", eyebrow: "Registration day", title: (term: string) => `Register for ${term}`,
     none: "Nothing saved yet. Build a schedule in TerpPlan, then open \"Registration-day view\" from the registration checklist under the timetable.", goPlan: "Go to the planner",
     noTime: "Add your registration date and time on the TerpPlan home page to see a countdown here.",
     testudo: "Open Testudo", copyAll: "Copy all", copied: "Copied", copyFailed: "Copy failed. Select the text and copy it manually.",
@@ -27,7 +28,7 @@ const copy = {
     saveFailed: "Browser storage is unavailable. Changes stay in this tab for now; keep it open and retry saving before reloading or closing it.", retrySave: "Retry saving",
   },
   zh: {
-    home: "返回排课", eyebrow: "选课当天", title: (term: string) => `${term} 选课`,
+    sample: "这是示例课程", sampleNote: "它们来自示例课表，不是你自己的选课清单。", leaveSample: "退出示例", home: "返回排课", eyebrow: "选课当天", title: (term: string) => `${term} 选课`,
     none: "还没有保存选课清单。先在 TerpPlan 排好课，再在课表下方的选课清单里点“打开‘选课当天’页面”。", goPlan: "去排课",
     noTime: "在 TerpPlan 首页顶部填上你的注册日期和时间，这里就会显示倒计时。",
     testudo: "打开 Testudo", copyAll: "全部复制", copied: "已复制", copyFailed: "复制失败，请手动选中文字复制。",
@@ -45,6 +46,7 @@ export default function RegisterPage() {
   useDocumentLanguage(language);
   const [day, setDay] = useState<RegistrationDay | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [demo, setDemo] = useState(false);
   const [reminder, setReminder] = useState({ date: "", time: "" });
   const [copied, setCopied] = useState("");
   const [failed, setFailed] = useState(false);
@@ -64,6 +66,7 @@ export default function RegisterPage() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setLanguage(readLanguage());
     load();
+    setDemo(isDemo());
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     return subscribeRegistrationDay(load);
@@ -97,6 +100,7 @@ export default function RegisterPage() {
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} />
     <div className="mx-auto max-w-[76rem] px-5 pb-16 pt-8 sm:px-8 tool-narrow">
       <ToolHeading icon="audit" label="Testudo" title={day ? t.title(/^\d{6}$/.test(day.term) ? formatTermName(day.term, language) : day.termName) : t.eyebrow} action={["/plan", language === "zh" ? "打开排课" : "Open planner"]} />
+      {demo && <div role="note" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#574400]"><p><strong>{t.sample}</strong> · {t.sampleNote}</p><button type="button" onClick={leaveDemo} className="rounded-lg border border-[#d4a300] bg-white px-3 py-1.5 text-xs font-semibold">{t.leaveSample}</button></div>}
       {saveFailed && <p role="alert" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-xs leading-5 text-[#665000]">{t.saveFailed} <button type="button" onClick={retrySave} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
       {loaded && !day && <div className="mt-4 rounded-xl border border-[#e2e2e2] bg-[#fafafa] px-4 py-4"><p className="text-sm leading-6 text-[#595959]">{t.none}</p><Link href="/plan" className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-[#e21833] px-4 text-sm font-semibold text-white hover:bg-[#b5122b]">{t.goPlan} →</Link></div>}
       {day && <>

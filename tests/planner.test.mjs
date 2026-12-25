@@ -516,3 +516,19 @@ test("restoring a saved pick finds compatible added courses and forgets removed 
   const removed = generateOptions([offered], {}, {}, saved).options;
   assert.deepEqual(optionSectionIds(findSavedOption(removed, saved, ["CMSC131"]).option), ["CMSC131-0401"]);
 });
+
+test("the other options are different weeks, not the best week with another section number", () => {
+  const rating = (name, averageRating) => ({ name, matched: true, status: "ok", averageRating, reviewCount: 9, sourceUrl: null, highlights: [] });
+  const ratings = { [normalizeProfessorName("Ann Best")]: rating("Ann Best", 4.5), [normalizeProfessorName("Bo Good")]: rating("Bo Good", 4.4), [normalizeProfessorName("Cy Fine")]: rating("Cy Fine", 4.3), [normalizeProfessorName("Di Early")]: rating("Di Early", 4) };
+  const taught = (id, name, start, end, extra = {}) => section(id, start, end, { instructors: [name], ...extra });
+  const late = taught("CMSC131-0104", "Di Early", "9:00", "9:50");
+  const sections = [taught("CMSC131-0101", "Ann Best", "15:00", "15:50"), taught("CMSC131-0102", "Bo Good", "15:00", "15:50"), taught("CMSC131-0103", "Cy Fine", "15:00", "15:50"), late];
+  const picked = (result) => result.options.map((option) => option.selectedSections[0].section_id);
+  const varied = picked(generateOptions([{ ...a, sections }], ratings, {}));
+  assert.equal(varied[0], "CMSC131-0101");
+  assert.ok(varied.includes("CMSC131-0104"));
+  // A full section, or one far below the best score, is not worth the place.
+  assert.ok(!picked(generateOptions([{ ...a, sections: [...sections.slice(0, 3), { ...late, open_seats: 0 }] }], ratings, {})).includes("CMSC131-0104"));
+  ratings[normalizeProfessorName("Di Early")] = rating("Di Early", 2);
+  assert.ok(!picked(generateOptions([{ ...a, sections }], ratings, {})).includes("CMSC131-0104"));
+});

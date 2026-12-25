@@ -486,7 +486,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
       {diversity && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.divRule} {t.divNeed(diversity)}</p>}
       {codes.some((code) => code === "DSNS" || code === "DSNL") && <p className="mt-1 text-xs leading-5 text-[#595959]">{t.labRule}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" aria-pressed={optimizing} onClick={() => setOptimizing((value) => !value)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${optimizing ? "border border-[#1f1f1f] bg-white text-[#404040]" : "bg-[#e21833] text-white hover:bg-[#b5122b]"}`}>{optimizing ? "✓ " : ""}{t.optimize}</button><span className="min-w-0 basis-full text-xs leading-5 text-[#595959] sm:flex-1 sm:basis-auto">{t.optimizeHint}</span></div>
-      <label className={`mt-2 flex items-start gap-2 text-xs leading-5 ${planCourseIds.length ? "text-[#595959]" : "text-[#8c8c8c]"}`}><input type="checkbox" className="mt-0.5" disabled={!planCourseIds.length} checked={ignorePlan && planCourseIds.length > 0} onChange={(event) => setIgnorePlan(event.target.checked)} /><span>{t.ignorePlan}{!planCourseIds.length && t.noPlanYet}</span></label>
+      <label className={`mt-2 flex items-start gap-2 text-xs leading-5 ${planCourseIds.length ? "text-[#595959]" : "text-[#595959]"}`}><input type="checkbox" className="mt-0.5" disabled={!planCourseIds.length} checked={ignorePlan && planCourseIds.length > 0} onChange={(event) => setIgnorePlan(event.target.checked)} /><span>{t.ignorePlan}{!planCourseIds.length && t.noPlanYet}</span></label>
       {optimizing && <div className="mt-3 border-t border-[#d4d4d4] pt-3 text-xs text-[#595959]">
         {!genEdPlan ? <p className="text-[#595959]">{fetchKeys.some((key) => failed[key]) ? t.error : t.loading}</p> : <>
           {genEdPlan.plans.length > 0 ? <>
@@ -516,12 +516,12 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
                   return <li key={pick.id} className="py-1.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <button type="button" onClick={() => course && onOpenCourse({ course_id: course.course_id, name: course.name })} className="min-w-0 text-left hover:text-[#c4122a]"><span className="font-semibold">{pick.id}</span> <span className="text-[#595959]">{course?.name}</span></button>
-                      <span className="flex flex-wrap items-center gap-1 text-xs">{typeof gpa[pick.id] === "number" && <span className="text-[#8c8c8c]">GPA {gpa[pick.id]!.toFixed(2)}</span>}<span className="text-[#595959]">{t.coversLabel}</span>{pick.covers.map((code) => <span key={code} className="rounded bg-[#1f1f1f] px-1.5 py-0.5 font-semibold text-white">{code}</span>)}{planCourseIds.includes(pick.id) && <span className="text-[#315c43]">· {t.inPlanShort}</span>}</span>
+                      <span className="flex flex-wrap items-center gap-1 text-xs">{typeof gpa[pick.id] === "number" && <span className="text-[#595959]">GPA {gpa[pick.id]!.toFixed(2)}</span>}<span className="text-[#595959]">{t.coversLabel}</span>{pick.covers.map((code) => <span key={code} className="rounded bg-[#1f1f1f] px-1.5 py-0.5 font-semibold text-white">{code}</span>)}{planCourseIds.includes(pick.id) && <span className="text-[#315c43]">· {t.inPlanShort}</span>}</span>
                     </div>
                     {details.length > 0 && <p className="mt-0.5 text-xs leading-5 text-[#595959]">{details.join(" · ")}</p>}
                     {section && instructorLine(pick.id, section.instructors ?? []) && <p className="mt-0.5 text-xs leading-5 text-[#595959]">{instructorLine(pick.id, section.instructors ?? [])}</p>}
                     <div className="mt-1 flex flex-wrap gap-x-3 text-xs">
-                      <button type="button" aria-expanded={swapOpen === `${key}:${at}`} onClick={() => setSwapOpen(swapOpen === `${key}:${at}` ? null : `${key}:${at}`)} className="font-medium text-[#8c8c8c] underline underline-offset-2 hover:text-[#404040]">{t.swap}</button>
+                      <button type="button" aria-expanded={swapOpen === `${key}:${at}`} onClick={() => setSwapOpen(swapOpen === `${key}:${at}` ? null : `${key}:${at}`)} className="font-medium text-[#595959] underline underline-offset-2 hover:text-[#404040]">{t.swap}</button>
                       {original.picks[at] && original.picks[at]!.id !== pick.id && <button type="button" onClick={() => setSwaps((current) => { const next = { ...current[key] }; delete next[at]; return { ...current, [key]: next }; })} className="font-medium text-[#c4122a] hover:underline">{t.swapBack(original.picks[at]!.id)}</button>}
                     </div>
                     {swapOpen === `${key}:${at}` && (() => {
@@ -588,7 +588,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
           <span className="block text-sm font-semibold">{course.course_id}<span className="mt-1 block font-normal leading-5 text-[#595959]">{course.name}</span></span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#595959]">
             {course.credits && <span>{course.credits} {t.credits}</span>}
-            {typeof gpa[course.course_id] === "number" && <span className="font-medium text-[#8c8c8c]">{t.avgGpa} {gpa[course.course_id]!.toFixed(2)}</span>}
+            {typeof gpa[course.course_id] === "number" && <span className="font-medium text-[#595959]">{t.avgGpa} {gpa[course.course_id]!.toFixed(2)}</span>}
             {requirements.length > 1 && matched > 1 && <span className="rounded bg-[#e21833] px-1.5 py-0.5 font-semibold text-white">{t.counts(matched)}</span>}
             {groupsOf(course).map((group) => <span key={group.join("|")} title={group.length > 1 ? t.orTitle : undefined} className={`rounded px-1.5 py-0.5 font-semibold ${group.some((tag) => codes.includes(tag)) ? "bg-[#1f1f1f] text-white" : "bg-[#eeeeee] text-[#595959]"}`}>{group.join(t.or)}</span>)}
             {taken && <span className="rounded bg-[#fff8d9] px-1.5 py-0.5 font-semibold text-[#665000]">{taken === course.course_id ? t.taken : t.takenAs(taken)}</span>}
@@ -597,7 +597,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
           {others.length > 0 && <span className="mt-1 block text-xs text-[#595959]">{t.alsoListed(others.join(", "))}</span>}
         </span>
         <span className="text-xs">
-          <span className={`block font-semibold ${fitting ? "text-[#367047]" : "text-[#c4122a]"}`}>{fitting ? t.fitting(fitting) : t.none}</span>{online > 0 && <span className="block text-xs text-[#8c8c8c]">{t.online(online)}</span>}{tba > 0 && <span className="block text-xs text-[#595959]">{t.tba(tba)}</span>}
+          <span className={`block font-semibold ${fitting ? "text-[#367047]" : "text-[#c4122a]"}`}>{fitting ? t.fitting(fitting) : t.none}</span>{online > 0 && <span className="block text-xs text-[#595959]">{t.online(online)}</span>}{tba > 0 && <span className="block text-xs text-[#595959]">{t.tba(tba)}</span>}
           <span className="mt-1 block text-[#c4122a]">{t.view}</span>
         </span>
       </button><span className="pt-3.5"><button type="button" onClick={() => onAdd()} disabled={inPlan} aria-label={inPlan ? t.inPlanShort : `${t.quickAdd} ${courseId}`} title={inPlan ? t.inPlanShort : t.quickAdd} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${inPlan ? "border-[#d4d4d4] bg-[#eeeeee] text-[#315c43]" : "border-[#8c8c8c] text-[#404040] hover:bg-[#eeeeee]"}`}>{inPlan ? `✓ ${t.inPlanShort}` : `+ ${t.quickAdd}`}</button></span></div>; })}</div>

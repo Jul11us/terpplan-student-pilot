@@ -14,6 +14,11 @@ if (managedLinux && command === "build") {
   process.exit(result.status ?? 1);
 }
 
+if (command === "dev" && !managedLinux) {
+  const { startTestudoRelay } = await import("./testudo-relay.mjs");
+  process.env.TESTUDO_RELAY = await startTestudoRelay();
+}
+
 // Import in this process so the preview owner retains its PID and signals.
 const cli = new URL(managedLinux
   ? "../node_modules/vite/bin/vite.js"

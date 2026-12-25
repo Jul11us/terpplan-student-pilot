@@ -51,7 +51,7 @@ export function SavedCourses({ favorites, language, planCourseIds, adding, onOpe
         {inPlan
           ? <span className="grid shrink-0 place-items-center border-l border-[#e2e2e2] bg-[#eeeeee] px-3 text-xs font-semibold text-[#315c43]">{t.inPlan}</span>
           : <button type="button" onClick={() => onAdd(course.courseId)} disabled={adding !== ""} title={t.addHint.replace("{id}", course.courseId)} aria-label={t.addHint.replace("{id}", course.courseId)}
-            className="shrink-0 border-l border-[#e2e2e2] px-3 text-xs font-semibold text-[#404040] enabled:hover:bg-[#eeeeee] disabled:text-[#8c8c8c]">{adding === course.courseId ? t.adding : "+ " + t.add}</button>}
+            className="shrink-0 border-l border-[#e2e2e2] px-3 text-xs font-semibold text-[#404040] enabled:hover:bg-[#eeeeee] disabled:text-[#595959]">{adding === course.courseId ? t.adding : "+ " + t.add}</button>}
       </li>;
     })}</ul>
     {!all && favorites.length > SHOWN && <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs font-semibold text-[#c4122a] hover:underline">{t.showAll.replace("{n}", String(favorites.length))}</button>}

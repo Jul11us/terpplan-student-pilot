@@ -11,8 +11,8 @@ test("names what each option does best, only where the options differ", () => {
     option({ professorRating: 2.49, gapMinutes: 50, earliestStart: "12:00pm" }),
   ]);
   assert.deepEqual(first, ["rating"]);
-  assert.deepEqual(second, ["lateStart"]);
-  assert.deepEqual(third, ["gaps", "lateStart"]);
+  assert.deepEqual(second, []); // two options start at noon, so neither is "latest"
+  assert.deepEqual(third, ["gaps"]);
 });
 
 test("no rushing beats everything else, and a shared quality is not a reason", () => {
@@ -30,6 +30,12 @@ test("an identical-looking first option is still called the best balance; a lone
 test("only the option that really walks least says so, and a small spread is not a reason", () => {
   const walks = (...minutes) => optionHighlights(minutes.map((walkMinutes) => option({ walkMinutes }))).map((list) => list.includes("nearby"));
   assert.deepEqual(walks(86, 95, 99), [true, false, false]);
-  assert.deepEqual(walks(86, 86, 99), [true, true, false]);
+  assert.deepEqual(walks(86, 86, 99), [false, false, false]);
   assert.deepEqual(walks(86, 90, 94), [false, false, false]);
+});
+
+test("the option that finishes earliest says so", () => {
+  const [first, second] = optionHighlights([option({ latestEnd: "6:15pm" }), option({ latestEnd: "2:50pm" })]);
+  assert.deepEqual(first, ["balanced"]);
+  assert.deepEqual(second, ["earlyEnd"]);
 });

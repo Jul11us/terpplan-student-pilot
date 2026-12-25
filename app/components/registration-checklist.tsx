@@ -101,7 +101,10 @@ export default function RegistrationChecklist({ option, others, missingCourseIds
   return <section className="mt-6 rounded-xl border border-[#d4d4d4] bg-[#f5f5f5] p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h4 className="font-semibold">{t.title}</h4><p className="mt-1 text-xs leading-5 text-[#595959]">{t.intro}</p></div>
-      <button type="button" onClick={() => void write("all", allText)} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => void write("all", allText)} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{copied === "all" ? `✓ ${t.copied}` : t.copyAll}</button>
+        <button type="button" onClick={openRegistrationDay} disabled={saveFailed} title={t.dayHint} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-60">{t.dayButton} ↗</button>
+      </div>
     </div>
     {missingCourseIds.length > 0 && <p role="alert" className="mt-3 rounded-lg border border-[#f0bcc4] bg-[#fdeef0] px-3 py-2 text-xs font-medium text-[#a50f22]">{t.missing} {missingCourseIds.join(", ")}</p>}
     <div className="mt-3 overflow-hidden rounded-lg border border-[#e2e2e2] bg-white">
@@ -113,12 +116,10 @@ export default function RegistrationChecklist({ option, others, missingCourseIds
       </div>)}
     </div>
     {backups.length > 0 && <div className="mt-3"><p className="text-xs font-medium text-[#595959]">{t.backups}</p><div className="mt-1.5 flex flex-wrap gap-2">{backups.map((section) => <span key={section.section_id}>{chip(`${section.section_id}:backup`, `${section.course_id} ${sectionNumber(section)}`)}</span>)}</div></div>}
-    <p className="mt-4 text-xs font-medium text-[#595959]">{t.before}</p>
+    <details className="mt-3">
+    <summary className="text-xs font-semibold text-[#404040]">{t.before}</summary>
     <ul className="mt-1.5 space-y-1 text-xs leading-5 text-[#595959]">{t.tips.map(([text, link, label]) => <li key={link}>• {text} <a href={LINKS[link]} target="_blank" rel="noreferrer" className="font-medium text-[#c4122a] underline underline-offset-2">{label} ↗</a></li>)}</ul>
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <button type="button" onClick={openRegistrationDay} disabled={saveFailed} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040] hover:bg-[#eeeeee] disabled:opacity-60">{t.dayButton} ↗</button>
-      <p className="min-w-0 flex-1 basis-56 text-xs leading-5 text-[#595959]">{t.dayHint}</p>
-    </div>
+    </details>
     <p className="mt-3 text-xs leading-5 text-[#595959]">{t.confirm}</p>
     {saveFailed && <p role="alert" className="mt-2 text-xs leading-5 text-[#665000]">{t.saveFailed} <button type="button" onClick={saveSchedule} className="font-semibold underline underline-offset-2">{t.retrySave}</button></p>}
     {failed && <p role="alert" className="mt-2 text-xs text-[#a50f22]">{t.copyFailed}</p>}
