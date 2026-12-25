@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { coursePalette, duration, sectionChanges, weekPreviews } from "@/lib/schedule-overview";
 import { isAsyncOnline, meetingDays, meetingMinutes } from "@/lib/meeting-time";
-import { sectionDelta, differenceSummary, gapSummary, optionRisks } from "@/lib/schedule-decisions";
+import { courseDeltas, differenceSummary, gapSummary, optionRisks } from "@/lib/schedule-decisions";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { OptionSort } from "@/lib/option-sort";
 import { shownScore } from "@/lib/score-display";
@@ -138,10 +138,18 @@ export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRel
       {options.map((o,i) => {
         if (o === reference) return null;
         const changes = differenceSummary(reference,o,zh,partial[i] || partial[baseIndex]);
-        const swap=sectionDelta(reference,o,zh);
-        if(swap.length) changes.splice(0,1,...swap);
+        const swaps=courseDeltas(reference,o,zh);
+        const sameCourses=reference.selectedSections.length===o.selectedSections.length &&
+          reference.selectedSections.every(s=>o.selectedSections.some(v=>v.course_id===s.course_id));
+        if(swaps.length && sameCourses) changes.shift();
         if (o.fullSectionIds.length || reference.fullSectionIds.length) changes.unshift([reference,o].filter(v=>v.fullSectionIds.length).map(v=>title(v)+(zh?" 需候补":" needs waitlist")).join(", "));
-        return <p key={optionKey(o)}><b>{title(o)} {zh ? "对比" : "vs"} {title(reference)}</b> · {changes.join(" · ") || (zh ? "课程和班次相同" : "Same sections")}</p>;
+        return <div className="compare-delta" key={optionKey(o)}>
+          <p><b>{title(o)} {zh ? "对比" : "vs"} {title(reference)}</b>
+            {changes.length ? " · "+changes.join(" · ") : !swaps.length && (zh ? " · 课程和班次相同" : " · Same sections")}</p>
+          {swaps.length>0 && <ul>{swaps.map(([code,...details])=>
+            <li key={code}><b>{code}</b>{details.length>0 && <span>{details.join(" · ")}</span>}</li>
+          )}</ul>}
+        </div>;
       })}
     </div>
     <p className="comparison-note">{zh ? "更换基准不会改动已选课表。小图仅显示已知时段。" : "The baseline does not change your pick. Previews show known times."}

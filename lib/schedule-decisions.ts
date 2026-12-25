@@ -1,7 +1,7 @@
 import { examCoursesFromSections, examPlan } from "@/lib/final-exams";
 import { isAsyncOnline, meetingDays, meetingMinutes, clock24 } from "@/lib/meeting-time";
 import type { BusyBlock } from "@/lib/personal-schedule";
-import type { ScheduleOption } from "@/lib/planner";
+import type { PlanRepair, ScheduleOption } from "@/lib/planner";
 import { weekLoad } from "@/lib/week-load";
 
 export function gapSummary(option: ScheduleOption, busy: BusyBlock[]) {
@@ -46,13 +46,38 @@ export function oneCourseChanges(options: ScheduleOption[]): Array<{ from: numbe
   });
 }
 
+export function overlapsCommitment(meeting: {days:string;start:string;end:string}, block: BusyBlock) {
+  const from = meetingMinutes(meeting.start), to = meetingMinutes(meeting.end);
+  const start = meetingMinutes(block.start), end = meetingMinutes(block.end);
+  return from !== null && to !== null && start !== null && end !== null &&
+    from < to && from < end && to > start && meetingDays(meeting.days).some(day => block.days.includes(day));
+}
+
+type Section=ScheduleOption["selectedSections"][number];
+export function previewChanges(repair:PlanRepair, selected:Section[], blocks:BusyBlock[]) {
+  const block=repair.kind==="removeBlock" ? blocks.find(b=>b.id===repair.blockId) : undefined;
+  return (repair.preview??[]).map(item=>{
+    const previous=selected.find(s=>s.course_id===item.courseId)?.section_id;
+    return {...item, previous, changed:previous!==undefined && previous!==item.sectionId,
+      overlaps:!!block && item.meetings.some(m=>overlapsCommitment(m,block))};
+  });
+}
+
+export function courseDeltas(base:ScheduleOption,other:ScheduleOption,zh:boolean) {
+  return other.selectedSections.flatMap(after=>{
+    const before=base.selectedSections.find(s=>s.course_id===after.course_id);
+    if(!before || before.section_id===after.section_id) return [];
+    return [describeSectionChange(before,after,zh)];
+  });
+}
+
 // Explain a single swapped section even when all summary metrics tie.
 export function sectionDelta(base:ScheduleOption,other:ScheduleOption,zh:boolean) {
-  const swap=oneCourseChanges([base,other])[1];
-  if(!swap) return [];
-  type Section=ScheduleOption["selectedSections"][number];
-  const get=(option:ScheduleOption)=>option.selectedSections.find(s=>s.course_id===swap.courseId)!;
-  const before=get(base), after=get(other);
+  if(!oneCourseChanges([base,other])[1]) return [];
+  return courseDeltas(base,other,zh)[0]??[];
+}
+
+function describeSectionChange(before:Section, after:Section, zh:boolean) {
   const slots=(s:Section)=>{
     const times:string[]=[];
     for(const m of s.meetings??[]){
@@ -66,7 +91,7 @@ export function sectionDelta(base:ScheduleOption,other:ScheduleOption,zh:boolean
     return [...new Set(times)].sort().join(", ");
   };
   const from=slots(before),to=slots(after);
-  const details=[swap.courseId+" "+before.section_id.split("-").at(-1)+" → "+after.section_id.split("-").at(-1)];
+  const details=[after.course_id+" "+before.section_id.split("-").at(-1)+" → "+after.section_id.split("-").at(-1)];
   if(from && to) details.push(from===to ? (zh?"上课时间不变":"Same meeting times") : from+" → "+to);
   if(before.instructors?.length && after.instructors?.length && [...before.instructors].sort().join()!==[...after.instructors].sort().join()){
     details.push((zh?"换为 ":"New instructor ")+after.instructors.join(", "));

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_BUSY_BLOCKS, WEEKDAYS, validBusyBlocks, type BusyBlock } from "@/lib/personal-schedule";
 import type { PlanDiagnosis, PlanRepair, ScheduleOption, ScheduledSection, SimilarReason } from "@/lib/planner";
-import { shortClock } from "@/lib/schedule-decisions";
+import { previewChanges, shortClock } from "@/lib/schedule-decisions";
+import { meetingDays } from "@/lib/meeting-time";
 import { roomLabel } from "@/lib/room";
 import { formatSeatReadTime } from "@/lib/seat-time";
 
@@ -115,13 +116,54 @@ function tradeOff(repair: PlanRepair, blocks: BusyBlock[], language: Language) {
 }
 
 function previewTime(meeting: { days: string; start: string; end: string }, zh: boolean) {
-  if (!meeting.days || !meeting.start) return "TBA";
-  return `${meeting.days} ${shortClock(meeting.start,zh)}–${shortClock(meeting.end,zh)}`;
+  const days=meetingDays(meeting.days);
+  if (!days.length || !meeting.start || !meeting.end) return zh ? "时间待定" : "TBA";
+  return `${days.map(day=>dayLabel(day,zh?"zh":"en")).join("/")} ${shortClock(meeting.start,zh)}–${shortClock(meeting.end,zh)}`;
+}
+
+type AdjustmentProps = {
+  repair:PlanRepair; selected?:ScheduledSection[]; blocks:BusyBlock[]; language:Language;
+  pinned:Record<string,string|undefined>; disabled:boolean; apply:()=>void; cancel:()=>void;
+};
+
+function AdjustmentPreview({repair, selected=[], blocks, pinned, language, disabled, apply, cancel}:AdjustmentProps) {
+  const zh=language==="zh";
+  const block=repair.kind==="removeBlock" ? blocks.find(b=>b.id===repair.blockId) : undefined;
+  const items=previewChanges(repair,selected,blocks);
+  return <div className="schedule-adjustment mt-2 rounded-lg border border-[#dedede] bg-white p-3 text-sm">
+    {block && <p className="mb-2 font-semibold text-[#9f1226]">
+      {zh?"确认后将移除固定日程":"Applying removes this commitment"} · {block.label} {block.days.map(d=>dayLabel(d,language)).join("/")} {block.start}–{block.end}
+    </p>}
+    {items.length>0 && <>
+      <p className="font-semibold">{zh?"调整后的课表示例":"One possible schedule"}</p>
+      <ul className="my-2 space-y-1">{items.map(item=>{
+        const changed=selected.length ? item.changed : item.courseId===repair.courseId || (pinned[item.courseId] && pinned[item.courseId]!==item.sectionId);
+        return <li key={item.sectionId} className={`grid gap-0.5 rounded px-2 py-1 ${item.overlaps?"bg-[#fceef0]":changed?"bg-[#fff5cf]":"bg-[#f6f6f6]"}`}>
+          <div className="flex flex-wrap gap-x-2">
+            <b>{changed && item.previous ? item.previous+" → "+item.sectionId.split("-").at(-1) : item.sectionId}</b>
+            {changed && !item.previous && <b>{zh?"变动":"Changed"}</b>}
+            {item.overlaps && <b className="text-[#9f1226]">{zh?"与日程冲突":"Overlaps commitment"}</b>}
+            {item.full && <b className="text-[#9f1226]">{zh?"已满":"Full"}</b>}
+          </div>
+          <span className="text-[#535353]">{item.meetings.length ? item.meetings.map(m=>previewTime(m,zh)).join(" · ") : "TBA"}</span>
+        </li>;
+      })}</ul>
+      {repair.kind==="removeCourse" && <p className="text-[#9f1226]">{zh ? `不包含 ${repair.courseId}。` : `Without ${repair.courseId}.`}</p>}
+      <p className="text-xs text-[#595959]">{zh?"确认后会重新排课，实际班次可能不同。":"Applying regenerates options. The final sections may differ."}</p>
+    </>}
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button type="button" disabled={disabled} className="rounded-lg bg-[#bd1029] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={apply}>
+        {block ? (zh?"移除日程并重排":"Remove and regenerate") : (zh?"确认应用":"Apply this fix")}
+      </button>
+      <button type="button" className={button} onClick={cancel}>{zh?"取消":"Cancel"}</button>
+    </div>
+  </div>;
 }
 
 // Under options that are nearly the same week: what keeps them alike, and which setting would change that.
-export function SimilarOptions({ single: only, reason, blocks, pinned, language, disabled, onRepair }: { single: boolean; reason: SimilarReason; blocks: BusyBlock[]; pinned: Record<string, string | undefined>; language: Language; disabled: boolean; onRepair: (repair: PlanRepair) => void }) {
+export function SimilarOptions({ selected, single: only, reason, blocks, pinned, language, disabled, onRepair }: { selected: ScheduledSection[]; single: boolean; reason: SimilarReason; blocks: BusyBlock[]; pinned: Record<string, string | undefined>; language: Language; disabled: boolean; onRepair: (repair: PlanRepair) => void }) {
   const zh = language === "zh";
+  const [previewing,setPreviewing]=useState<PlanRepair|null>(null);
   const full = reason.oneTime.filter((item) => item.fullTimes > 0 && !item.unused).map((item) => item.courseId);
   const single = reason.oneTime.filter((item) => !item.fullTimes).map((item) => item.courseId);
   const unused = reason.oneTime.flatMap((item) => item.unused ? [{ courseId: item.courseId, clash: item.unused }] : []);
@@ -134,11 +176,18 @@ export function SimilarOptions({ single: only, reason, blocks, pinned, language,
       : `${courseId}: only one meeting time still has seats, ${clash.length ? `but it conflicts with ${clash.join(", ")}` : "but no option here uses it"}, so a full section is shown.`}</p>)}
     {single.length > 0 && <p className="mt-1">{zh ? `按你现在的设置，${single.join("、")} 只有一种上课时间可选。` : `${single.join(", ")}: only one meeting time fits your current settings.`}</p>}
     {reason.loosen.length > 0 ? <>
-      <p className="mt-1">{zh ? "如果下面的限制可以放宽，就能排出上课时间明显不同、分数也接近的课表：" : "Loosening a setting below allows a week at clearly different hours with a similar score:"}</p>
-      <ul className="mt-2 space-y-2">{reason.loosen.map((repair) => <li key={`${repair.kind}-${repair.courseId ?? repair.day ?? repair.blockId ?? ""}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <button type="button" disabled={disabled} className={`${button} min-h-11 bg-white`} onClick={() => onRepair(repair)}>{repairText(repair, blocks, language, pinned)}</button>
-        <span className="text-xs text-[#595959]">{tradeOff(repair, blocks, language)}</span>
-      </li>)}</ul>
+      <p className="mt-1">{zh ? "先预览其他时段，确认后才会更改设置。":"Preview other times. Your settings stay as they are until you confirm."}</p>
+      <ul className="mt-2 space-y-2">{reason.loosen.map(repair=>{
+        const open=previewing===repair;
+        const cancel=()=>setPreviewing(null);
+        return <li key={`${repair.kind}-${repair.courseId ?? repair.day ?? repair.blockId ?? ""}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" disabled={disabled} aria-expanded={open} className={`${button} min-h-11 bg-white`} onClick={()=>setPreviewing(open?null:repair)}>
+            {zh?"预览 · ":"Preview · "}{repairText(repair, blocks, language, pinned)}
+          </button>
+          <span className="text-xs text-[#595959]">{tradeOff(repair, blocks, language)}</span>
+          {open && <AdjustmentPreview {...{repair,selected,blocks,pinned,language,disabled,cancel}} apply={()=>{cancel();onRepair(repair);}}/>}
+        </li>;
+      })}</ul>
     </> : <p className="mt-1">{zh ? "已经专门找过上课时间不同的组合，没有找到同样合适的。换一门课，或者等有班次放出空位后再排，选择会更多。" : "We also looked for weeks at other hours and found none that fit as well. Swapping a course, or trying again when seats open, gives more choice."}</p>}
   </section>;
 }
@@ -167,26 +216,9 @@ export function ScheduleRecovery({ diagnostics, repairs, blocks, pinned, languag
           </div>
           {index === 0 && <span className="shrink-0 rounded-full bg-[#e3f0e8] px-2 py-0.5 text-xs font-semibold text-[#24523a]">{zh ? "推荐 · 改动最小" : "Recommended · smallest change"}</span>}
         </div>
-        {open && repair.preview && <div className="mt-3 rounded-lg border border-[#e2e2e2] bg-[#fafafa] p-2.5">
-          <p className="text-xs font-semibold text-[#595959]">{zh ? "调整后的一种课表：" : "One schedule after this change:"}</p>
-          <ul className="mt-1.5 space-y-1 text-xs leading-4">{repair.preview.map((item) => {
-            const changed = item.courseId === repair.courseId || (pinned[item.courseId] !== undefined && pinned[item.courseId] !== item.sectionId);
-            return <li key={item.sectionId} className={`flex flex-wrap gap-x-2 rounded px-1.5 py-1 ${changed ? "bg-[#fdeea8]" : ""}`}>
-              <span className="font-semibold text-[#1f1f1f]">{item.sectionId}</span>
-              <span className="text-[#595959]">{item.meetings.length ? item.meetings.map(m=>previewTime(m,zh)).join(" · ") : "TBA"}</span>
-              {changed && <span className="font-semibold text-[#7d5c00]">{zh ? "变动" : "changed"}</span>}
-              {item.full && <span className="font-semibold text-[#c4122a]">{zh ? "已满" : "full"}</span>}
-            </li>;
-          })}</ul>
-          {repair.kind === "removeCourse" && <p className="mt-1.5 text-xs text-[#c4122a]">{zh ? `不包含 ${repair.courseId}。` : `Without ${repair.courseId}.`}</p>}
-          <p className="mt-1.5 text-xs text-[#595959]">{zh ? "应用后会重新生成方案，最终课表可能是另一种同样可行的组合。" : "After applying, options are generated again; you may get another equally valid combination."}</p>
-        </div>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {open
-            ? <><button type="button" disabled={disabled} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b] disabled:opacity-50" onClick={() => { setPreviewing(null); onRepair(repair); }}>{zh ? "确认应用" : "Apply this fix"}</button>
-              <button type="button" className={button} onClick={() => setPreviewing(null)}>{zh ? "取消" : "Cancel"}</button></>
-            : <button type="button" disabled={disabled} className={button} onClick={() => setPreviewing(index)}>{zh ? "预览这个调整" : "Preview this fix"}</button>}
-        </div>
+        {open ? <AdjustmentPreview {...{repair,blocks,pinned,language,disabled}}
+          cancel={()=>setPreviewing(null)} apply={()=>{setPreviewing(null);onRepair(repair);}}/> :
+          <button type="button" disabled={disabled} className={button+" mt-3 min-h-11"} onClick={()=>setPreviewing(index)}>{zh ? "预览这个调整" : "Preview this fix"}</button>}
       </div>;
     })}</div>
     <button type="button" onClick={onBack} className="mt-3 text-xs font-medium text-[#665000] underline underline-offset-2">{zh ? "返回找课修改班次" : "Review sections in course search"}</button>

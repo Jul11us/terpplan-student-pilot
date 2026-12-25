@@ -142,7 +142,7 @@
 .gpa .gpa-repeat { font-size:.875rem; color:#595959 }
 .gpa .gpa-repeat .gpa-check { display:flex; align-items:center; gap:.5rem; min-height:2.75rem; white-space:normal; font-size:.875rem }
 .gpa .gpa-repeat .gpa-check input { flex:none; width:1.25rem; height:1.25rem; min-height:0 }
-.gpa .gpa-repeat-fields { display:grid; grid-template-columns:1fr 1fr; gap:.25rem .75rem; padding:.75rem; border-radius:.75rem; background:#f5f5f5; line-height:1.5 }
+.gpa .gpa-repeat-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.25rem .75rem; padding:.75rem; border-radius:.75rem; background:#f5f5f5; line-height:1.5 }
 .gpa #gpa-editor .gpa-repeat-fields > :is(p,.gpa-check) { grid-column:1/-1 }
 .gpa .gpa-repeat-fields :is(select,label:not(.gpa-check) input) { display:block; width:100%; min-height:2.75rem; margin-top:.25rem; padding-inline:.6rem; border:1px solid #ccc; border-radius:.5rem; background:#fff; color:#1f1f1f; font-size:1rem }
 .gpa .gpa-repeat a { color:#c4122a; font-weight:600 }
@@ -152,4 +152,11 @@
 .gpa .gpa-planned .gpa-repeat-fields { grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; gap:.25rem .5rem }
 .gpa .gpa-planned .gpa-repeat-fields > :is(p,.gpa-check) { grid-column:1/-1 }
 .gpa .gpa-planned [type=checkbox] { margin-top:0; accent-color:#ad1226 }
-@media(max-width:39.99rem){ .gpa .gpa-planned .gpa-repeat-fields { grid-template-columns:1fr 1fr } .gpa .gpa-planned .gpa-repeat-fields .gpa-undo { justify-self:end } }
+@media(max-width:39.99rem){ .gpa .gpa-planned .gpa-repeat-fields { grid-template-columns:repeat(2,minmax(0,1fr)) } .gpa .gpa-planned .gpa-repeat-fields .gpa-undo { justify-self:end } }
+
+.gpa .gpa-repeat-fields > label { min-width:0; white-space:normal }
+.gpa .gpa-repeat-fields [aria-invalid=true] { border-color:#b11026 }
+.gpa .gpa-repeat-fields .gpa-repeat-error { color:#a20e24; font-weight:600 }
+.gpa-replaced { display:grid; margin-top:.65rem; gap:.15rem; padding:.7rem; color:#245139; background:#edf5ef; border-radius:.65rem; font-size:.875rem }
+.gpa .gpa-caution { overflow-wrap:anywhere }
+.gpa .gpa-caution a { font-weight:600; text-decoration:underline }

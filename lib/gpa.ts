@@ -159,10 +159,12 @@ export function reconcileCredits(c: GpaCourse, info: CreditInfo | null | undefin
 }
 export function changeCourseId(c: GpaCourse, id: string): GpaCourse {
   if (courseKey(c.id) === courseKey(id)) return { ...c, id };
-  const changing = /^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && !!c.grade;
-  const reset = changing ? { grade:"" as const, priorGrade:c.grade || undefined, trial:undefined, separate:undefined, repeat:undefined } : {separate:undefined, repeat:undefined};
-  if (!/^[A-Z]{4}\d{3}/.test(courseKey(c.id)) && c.creditText !== undefined) return { ...c, ...reset, id };
-  return { ...c, ...reset, id, credits: 0, creditText: undefined, creditSource: undefined };
+  // An anonymous row can already have manual credits, a grade and a repeat.
+  // Keep them through every keystroke until there is a real course to replace.
+  if (!/^[A-Z]{4}\d{3}/.test(courseKey(c.id))) return { ...c, id, separate: undefined };
+  return { ...c, id, credits: 0, creditText: undefined, creditSource: undefined,
+    ...(c.grade ? { grade: "" as const, priorGrade: c.grade, trial: undefined } : {}),
+    separate: undefined, repeat: undefined };
 }
 
 export function fillTarget(courses: GpaCourse[], common: Grade, example: GpaCourse[]) {
@@ -200,8 +202,17 @@ export const repeatCredits = (c: GpaCourse) => c.repeat?.creditText ? decimal(c.
 // Whether the earlier attempt leaves the GPA: at once for a course with a grade, later for an open one.
 export const replacesEarlier = (c: GpaCourse) => !!c.repeat?.early && !!c.repeat.grade && (!c.grade || scored(c.grade));
 
+// The term GPA is independent of an earlier attempt. Only pause the cumulative
+// projection when that attempt could affect the calculation.
+export function repeatInputIssue(c: GpaCourse) {
+  if (!c.repeat || (c.grade && !scored(c.grade))) return null;
+  if (c.repeat.creditText && !repeatCredits(c)) return "credits";
+  if (c.repeat.early && !c.repeat.grade) return "grade";
+  return null;
+}
+
 // The transcript's GPA without the attempts these courses replace; null when it cannot contain them.
-export function withoutReplaced(before: GpaRecord, courses: GpaCourse[]): GpaRecord | null {
+export function withoutReplaced(before: GpaRecord, courses: GpaCourse[], truncatedCredits = before.credits): GpaRecord | null {
   const rows = courses.filter(replacesEarlier);
   if (!rows.length) return before;
   let { credits } = before, points = (before.gpa ?? 0) * credits;
@@ -211,9 +222,11 @@ export function withoutReplaced(before: GpaRecord, courses: GpaCourse[]): GpaRec
     credits -= old;
     points -= old * GRADE_POINTS[c.repeat!.grade as Scored];
   }
-  // A transcript GPA is cut to three decimals, so the points worked out from it can be that much short.
-  const slack = 0.001 * before.credits + 1e-9;
-  if (credits < -1e-9 || points < -slack || points > 4 * credits + slack) return null;
+  // Truncation can only understate points. Exact quality points have no margin.
+  // Restrict the margin to transcript credits, never projected courses.
+  const shortBy = 0.001 * truncatedCredits;
+  if (credits < -1e-9 || points > 4 * credits + 1e-9 ||
+      (points < -1e-9 && points + shortBy <= 1e-9)) return null;
   return credits < 1e-9 ? { gpa: null, credits: 0 } : { gpa: Math.min(4, Math.max(0, points / credits)), credits };
 }
 
@@ -235,10 +248,14 @@ export function calculate(form: SavedGpa) {
   const term = missing.length || duplicates.length ? null : termGpa(form.courses);
   const historyOk = !badCurrent && !badCredits && !badPoints;
   // Grades still open replace their earlier attempt too, but only once they are in.
-  const kept = historyOk ? withoutReplaced(before, form.courses.filter((c) => c.grade)) : null;
-  const keptAtEnd = historyOk ? withoutReplaced(before, form.courses) : null;
+  const truncatedCredits = points === null ? before.credits : 0;
+  const kept = historyOk ? withoutReplaced(before, form.courses.filter((c) => c.grade), truncatedCredits) : null;
+  const keptAtEnd = historyOk ? withoutReplaced(before, form.courses, truncatedCredits) : null;
+  const repeatRows = form.courses.flatMap((c,i) => c.repeat && counted(c) ? [i] : []);
+  const repeatInput = repeatRows.find(i => repeatInputIssue(form.courses[i]));
   const badRepeat = historyOk && (!kept || !keptAtEnd);
   const total = !term || !kept || !keptAtEnd ? null : combinedGpa(kept,term);
+  const replacedCredits = kept ? before.credits - kept.credits : 0;
   let need: Outcome | null = null;
   if (total && keptAtEnd && target !== null && !missingFromForecast(form).length) {
     need = neededAverage(target, keptAtEnd, form.courses);
@@ -247,8 +264,18 @@ export function calculate(form: SavedGpa) {
       need = { state: difference > 1e-9 ? "short" : "met", difference: Math.abs(difference) };
     }
   }
-  return { badCurrent, badCredits, badPoints, badRepeat, badTarget: !!form.target && target === null, missing, duplicates, remaining, excluded, term, total, need,
+  return { badCurrent, badCredits, badPoints, badRepeat, repeatRows, repeatInput, replacedCredits, badTarget: !!form.target && target === null, missing, duplicates, remaining, excluded, term, total, need,
     example: need?.state === "needed" ? mixedExample(form.courses, need) : [] };
+}
+
+// Keep the raw, as-entered arithmetic available to callers of calculate.
+// A student-facing estimate must not silently treat a partial repeat as two grades.
+export function forecastGpa(form: SavedGpa) {
+  const result = calculate(form);
+  if (!result.repeatRows.length) return result;
+  const historyMissing = !form.current || !form.credits;
+  if (result.repeatInput === undefined && !historyMissing) return result;
+  return { ...result, badRepeat: true, total: null, need: null, example: [] };
 }
 
 export function parseSavedGpa(raw: unknown): SavedGpa | null {

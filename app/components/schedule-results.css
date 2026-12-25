@@ -203,7 +203,11 @@
 .plan-dock, .mobile-option-data { display:none }
 .schedule-tie, .compare-synopsis, .risk-strip { margin-block:.7rem; border-radius:.75rem; padding:.7rem .85rem; font-size:.875rem; line-height:1.55; overflow-wrap:anywhere }
 .compare-synopsis, .schedule-tie { background:#eef5f0; color:#24523a }
-.compare-synopsis p + p { margin-top:.5rem }
+.compare-delta + .compare-delta { margin-top:.75rem; padding-top:.75rem; border-top:1px solid #cadfd1 }
+.compare-delta li { display:grid; gap:.1rem; margin-top:.4rem; padding-left:.65rem; border-left:3px solid #afd0ba }
+.compare-delta li span { font-size:.8125rem; line-height:1.5; color:#355846 }
+.schedule-adjustment { overflow-wrap:anywhere; flex-basis:100%; min-width:0 }
+.schedule-adjustment button { min-height:2.75rem }
 .risk-strip { background:#fff6df; color:#774611; display:grid; gap:.25rem }
 .risk-strip a { text-decoration:underline; font-weight:600; padding-block:.25rem }
 .preview-column .reserved-slot { background:repeating-linear-gradient(135deg,#e7e7e7 0 2px,#adadad 2px 4px) }

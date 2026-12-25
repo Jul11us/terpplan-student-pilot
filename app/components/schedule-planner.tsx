@@ -26,7 +26,7 @@ import { optionSectionIds, savedOptionSections } from "@/lib/option-choice";
 import { commitCurrentOption, optionCommitKey, optionSelection, requestPreferences, storedOptionContext, type OptionPreview } from "@/lib/option-confirmation";
 import { sharePath } from "@/lib/shared-schedule";
 import ScheduleDestinations, { type WeekUndo } from "@/app/components/schedule-destinations";
-import type { BusyBlock } from "@/lib/personal-schedule";
+import { MAX_BUSY_BLOCKS, type BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
 import type { CourseTeacher, PlanDiagnosis, PlanRepair, ScheduleOption, SimilarReason, WaitlistOutcome } from "@/lib/planner";
 import { normalizeProfessorName } from "@/lib/professor-name";
@@ -348,7 +348,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const sameValue = options.length>1 && new Set(options.map(primaryValue)).size === 1 && primaryValue(options[0]) !== "—";
   const jump = (id:string) => requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));
   // The last fix applied from "What is blocking this schedule?", with what it changed, so it can be undone.
-  const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
+  const [undo, setUndo] = useState<{ plan: string; removedBlock?: boolean; label: string; restore: () => void } | null>(null);
   const pinned = Object.fromEntries(courses.map((course) => [course.courseId, course.pinnedSectionId]));
   const applyRepair = (repair: PlanRepair) => {
     generationSeq.current++;
@@ -356,12 +356,27 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     const before = { excludedDays, earliestStart, strictTime, bufferMinutes, busyBlocks, openSeatsOnly, campusAreas };
     const index = courses.findIndex((course) => course.courseId === repair.courseId);
     const course = courses[index];
-    setUndo({ label: repairText(repair, busyBlocks, language, pinned), restore: () => {
+    setUndo({ plan: choiceKey, removedBlock:repair.kind==="removeBlock", label: repairText(repair, busyBlocks, language, pinned), restore: () => {
       generationSeq.current++;
-      setExcludedDays(before.excludedDays); setEarliestStart(before.earliestStart); setStrictTime(before.strictTime); setBufferMinutes(before.bufferMinutes);
-      setBusyBlocks(before.busyBlocks); setOpenSeatsOnly(before.openSeatsOnly); setCampusAreas(before.campusAreas);
-      if (course && repair.kind === "removeCourse") onRestoreCourse?.(course, index);
-      else if (course) onUpdateCourse(course.courseId, { pinnedSectionId: course.pinnedSectionId, excludedSectionIds: course.excludedSectionIds, instructors: course.instructors });
+      // Undo only this fix. Do not roll back unrelated edits made since it was applied.
+      switch (repair.kind) {
+        case "allowDay": setExcludedDays(now=>repair.day && !now.includes(repair.day) ? [...now,repair.day] : now); break;
+        case "clearEarliest": setEarliestStart(now=>now||before.earliestStart); break;
+        case "relaxWindow": setStrictTime(before.strictTime); break;
+        case "clearBuffer": setBufferMinutes(now=>now||before.bufferMinutes); break;
+        case "removeBlock": {
+          const pos=before.busyBlocks.findIndex(b=>b.id===repair.blockId);
+          const block=before.busyBlocks[pos];
+          if (block) setBusyBlocks(now=>now.length>=MAX_BUSY_BLOCKS || now.some(b=>b.id===block.id)
+            ? now : [...now.slice(0,pos),block,...now.slice(pos)]);
+          break;
+        }
+        case "allowFull": setOpenSeatsOnly(before.openSeatsOnly); break;
+        case "clearCampusAreas": setCampusAreas(now=>now.length?now:before.campusAreas); break;
+        case "removeCourse": if (course) onRestoreCourse?.(course,index); break;
+        case "unpin": if (course) onUpdateCourse(course.courseId,{pinnedSectionId:course.pinnedSectionId}); break;
+        case "resetFilters": if (course) onUpdateCourse(course.courseId, { pinnedSectionId: course.pinnedSectionId, excludedSectionIds: course.excludedSectionIds, instructors: course.instructors }); break;
+      }
     } });
     switch (repair.kind) {
       case "allowDay": setExcludedDays((current) => current.filter((day) => day !== repair.day)); break;
@@ -376,6 +391,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       case "resetFilters": onUpdateCourse(repair.courseId!, { pinnedSectionId: undefined, excludedSectionIds: [], instructors: undefined }); break;
       case "removeCourse": onRemove(repair.courseId!); break;
     }
+    jump("schedule-results");
   };
   const applySwap = (option: ScheduleOption, courseId: string) => {
     const replacement = option.selectedSections.find((section) => section.course_id === courseId);
@@ -530,10 +546,10 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         }));
       }} disabled={loading} className="rounded-lg bg-[#e21833] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#b5122b] disabled:opacity-60">{loading ? t.generating : t.generate}</button></div>
     </>}
-    {undo && <div role="status" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 text-sm text-[#404040]">
+    {undo?.plan===choiceKey && <div role="status" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#d4d4d4] bg-[#eeeeee] px-4 py-3 text-sm text-[#404040]">
       <span className="min-w-0 flex-1">{language === "zh" ? `已应用 · ${undo.label}` : `Applied: ${undo.label}`}</span>
-      <button type="button" onClick={() => { undo.restore(); setUndo(null); }} className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#f5f5f5]">{language === "zh" ? "撤销" : "Undo"}</button>
-      <button type="button" onClick={() => setUndo(null)} aria-label={language === "zh" ? "关闭" : "Dismiss"} className="rounded-lg px-2 py-1 text-xs text-[#595959] hover:bg-white">✕</button>
+      <button type="button" disabled={undo.removedBlock && busyBlocks.length>=MAX_BUSY_BLOCKS} onClick={() => { undo.restore(); setUndo(null); }} className="min-h-11 disabled:opacity-50 rounded-lg border border-[#8c8c8c] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#f5f5f5]">{undo.removedBlock && busyBlocks.length>=MAX_BUSY_BLOCKS ? (zh?"日程已满":"Schedule full") : (zh?"撤销":"Undo")}</button>
+      <button type="button" onClick={() => setUndo(null)} aria-label={language === "zh" ? "关闭" : "Dismiss"} className="min-h-11 min-w-11 rounded-lg px-2 py-1 text-xs text-[#595959] hover:bg-white">✕</button>
     </div>}
     <div id={courses.length ? "schedule-results" : undefined} className={undo ? "scroll-mt-28" : "scroll-mt-6"} data-ready={(upToDate || !windowValid) && !loading ? "true" : "false"} data-loading={loading ? "true" : "false"} aria-busy={loading}>
     {loading && <p role="status" className="mt-5 text-sm text-[#595959]">{t.generating}</p>}
@@ -646,7 +662,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             </button>;
           })}
         </div>}
-      {generated.similar && <SimilarOptions single={options.length === 1} reason={generated.similar} blocks={busyBlocks} pinned={pinned} language={language} disabled={!ready} onRepair={applyRepair} />}
+      {generated.similar && <SimilarOptions selected={chosen.selectedSections} single={options.length === 1} reason={generated.similar} blocks={busyBlocks} pinned={pinned} language={language} disabled={!ready} onRepair={applyRepair} />}
       {chosen && <div id="chosen-week" className="mt-6">
         {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm text-[#665000]">
           {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>

@@ -1,4 +1,4 @@
-import { calculate, isBlankRow, combinedGpa, courseKey, decimal, repeatCredits, withoutReplaced, GRADE_POINTS, GRADES, missingFromForecast, neededAverage, type SavedGpa, type Scored } from "./gpa";
+import { forecastGpa, isBlankRow, combinedGpa, courseKey, decimal, withoutReplaced, GRADE_POINTS, GRADES, missingFromForecast, neededAverage, type SavedGpa, type Scored } from "./gpa";
 
 export type ImpactMode=NonNullable<SavedGpa["impact"]>;
 const steps=GRADES.filter(g=>g!=="A+" && g!=="XF");
@@ -10,7 +10,7 @@ function projectedGrade(current:Scored,mode:ImpactMode):Scored {
 // One independent change at a time. Use the original denominator and full
 // precision throughout, even when the displayed GPA has been truncated.
 export function sensitivity(form:SavedGpa, mode:ImpactMode) {
-  const {total,term,remaining}=calculate(form);
+  const {total,term,remaining}=forecastGpa(form);
   if(total?.gpa==null || term?.gpa==null) return [];
   const overall=total.gpa, semester=term.gpa;
   const target=remaining || missingFromForecast(form).length ? null : decimal(form.target,4);
@@ -38,11 +38,12 @@ export function switchGraduationStart(plan:GraduationPlan,after:boolean):Graduat
 }
 
 export function graduationBlock(form:SavedGpa){
-  const stats=calculate(form);
+  const stats=forecastGpa(form);
   if(!form.courses.some(c=>!isBlankRow(c))) return "empty";
   if(missingFromForecast(form).length) return "omitted";
   if(stats.duplicates.length) return "duplicates";
   if(stats.missing.length) return "credits";
+  if(stats.badRepeat) return "repeat";
   if(stats.remaining) return "pending";
   return null;
 }
@@ -51,7 +52,10 @@ export function graduationBlock(form:SavedGpa){
 export function convertedRemaining(form:SavedGpa,plan:GraduationPlan) {
   const other=decimal(plan.otherRemaining??"",999);
   if(other===null || graduationBlock(form)) return null;
-  const credits=calculate(form).term!.credits;
+  // A transcript-only plan has no current-term replacements. Adding/subtracting
+  // gross term credits would silently change the final GPA denominator.
+  if(form.courses.some(c=>c.repeat?.early && Object.hasOwn(GRADE_POINTS,c.grade))) return null;
+  const credits=forecastGpa(form).term!.credits;
   const aligned=Number((other+(plan.after?-credits:credits)).toFixed(3));
   return aligned>=0 && aligned<=999 ? aligned : null;
 }
@@ -65,22 +69,32 @@ export function plannedRepeats(form:SavedGpa,plan:GraduationPlan) {
   const thisTerm=plan.after ? form.courses.filter(c=>c.repeat) : [];
   const codes=[...rows,...thisTerm].map(r=>courseKey(r.id)).filter(Boolean);
   const credits=rows.reduce((sum,r)=>sum+r.credits,0);
-  return {rows,credits,
-    allCredits:credits+thisTerm.reduce((sum,c)=>sum+(repeatCredits(c)??0),0),
-    issue:invalid ? "credits" as const : new Set(codes).size<codes.length ? "twice" as const : null};
+  // After this term the "earlier" attempt may be on the calculator itself.
+  // Never subtract a D if the starting projection actually contains an A.
+  const mismatch = plan.after && rows.some(r=>{
+    const code=courseKey(r.id);
+    if(!code) return false;
+    const matches=form.courses.filter(c=>courseKey(c.id)===code);
+    return matches.length>0 && !matches.some(c=>c.grade===r.grade && c.credits===r.credits);
+  });
+  return {rows,credits, unfinished:all.length-rows.length,
+    allCredits:credits+thisTerm.reduce((sum,c)=>sum+c.credits,0),
+    issue:invalid ? "credits" as const : new Set(codes).size<codes.length ? "twice" as const :
+      mismatch ? "mismatch" as const : null};
 }
 
 export function graduationForecast(form:SavedGpa,plan:GraduationPlan) {
   const goal=decimal(plan.goal,4);
   const other=decimal(plan.remaining,999);
-  const stats=calculate(plan.after ? form : {...form,courses:[]});
+  const stats=forecastGpa(plan.after ? form : {...form,courses:[]});
   const start=stats.total;
   const incomplete=plan.after && graduationBlock(form);
   const repeats=plannedRepeats(form,plan);
   if (!start || incomplete || repeats.issue || other===null || goal===null) return null;
   // The new attempts are extra credits to take; early ones also take the earlier grade out.
   const remaining=other+repeats.credits;
-  const kept=withoutReplaced(start,repeats.rows.map(r=>({id:r.id,credits:r.credits,grade:"" as const,repeat:{grade:r.grade,early:r.early}})));
+  const truncatedCredits=form.points ? 0 : decimal(form.credits,999)??0;
+  const kept=withoutReplaced(start,repeats.rows.map(r=>({id:r.id,credits:r.credits,grade:"" as const,repeat:{grade:r.grade,early:r.early}})),truncatedCredits);
   if (!kept || (!kept.credits && !remaining)) return null;
   const forecast=(average:number)=>combinedGpa(kept,{gpa:average,credits:remaining}).gpa!;
   const expected=forecast(GRADE_POINTS[plan.expected]);
@@ -91,7 +105,7 @@ export function graduationForecast(form:SavedGpa,plan:GraduationPlan) {
   const feasible=best+1e-9>=goal;
   const shortfall=(goal-best)*(kept.credits+remaining);
   // A course of this term that will be repeated early does not carry its share to the end.
-  const replacedNow=repeats.rows.some(r=>r.early && form.courses.some(c=>courseKey(c.id)===courseKey(r.id)));
+  const replacedNow=repeats.rows.some(r=>r.early && courseKey(r.id) && form.courses.some(c=>courseKey(c.id)===courseKey(r.id)));
   const requiredTerm=!feasible && plan.after && !replacedNow && stats.term?.credits && stats.term.gpa!==null
     ? stats.term.gpa+shortfall/stats.term.credits : null;
   const scenarios=(["B","B+","A-","A"] as const).map(grade=>({grade,gpa:forecast(GRADE_POINTS[grade])}));
