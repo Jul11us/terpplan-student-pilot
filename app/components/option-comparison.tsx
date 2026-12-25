@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { coursePalette, duration, sectionChanges, weekPreviews } from "@/lib/schedule-overview";
 import { isAsyncOnline, meetingDays, meetingMinutes } from "@/lib/meeting-time";
 import { differenceSummary, gapSummary, optionRisks } from "@/lib/schedule-decisions";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { OptionSort } from "@/lib/option-sort";
 import { shownScore } from "@/lib/score-display";
-import { optionKey } from "@/lib/option-sort";
+import { optionKey, comparisonPair } from "@/lib/option-sort";
 import type { ScheduleOption, ScheduledSection } from "@/lib/planner";
 
 type Language = "en" | "zh";
@@ -71,20 +71,17 @@ function observeWidth(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRelativeTo, options: ranked, original, chosen, courseIds, language, preview, ready, onPick }: {
+export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRelativeTo, target, setTarget, changesOnly, setChangesOnly, options: ranked, original, chosen, courseIds, language, preview, ready, onPick }: {
   relativeTo: string; setRelativeTo: (key: string) => void;
+  target:string; setTarget:(key:string)=>void; changesOnly:boolean; setChangesOnly:(changed:boolean)=>void;
   busy: BusyBlock[]; term: string; prereqs: Record<string,string[]>; sort: OptionSort;
   options: ScheduleOption[]; original: ScheduleOption[]; chosen: ScheduleOption; courseIds: string[];
   language: Language; preview: boolean; ready: boolean; onPick: (option: ScheduleOption) => void;
 }) {
   const zh = language === "zh";
-  const [changesOnly, setChangesOnly] = useState(true);
 
   const compact = useSyncExternalStore(observeWidth, () => compactScreen().matches, () => false);
-  const [target, setTarget] = useState("");
-  const reference = ranked.find(option => optionKey(option) === relativeTo) ?? chosen;
-  const others = ranked.filter(option => option !== reference);
-  const second = others.find(o => optionKey(o) === target) ?? others[0];
+  const {reference,others,second}=comparisonPair(ranked,chosen,relativeTo,target);
   const options = compact ? [reference, second] : ranked;
   const baseIndex = options.indexOf(reference);
   const title = (option: ScheduleOption) => (zh ? "课表 " : "Option ") + (original.indexOf(option) + 1);
@@ -121,10 +118,10 @@ export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRel
       {!options.includes(chosen) && <span>{zh?" · 不在下方两列，选用后再保存":" · Outside this pair. Choose a column to change it."}</span>}</p>
     {!options.includes(chosen) && <div className="flex flex-wrap gap-2">{options.map(o=><button key={optionKey(o)} type="button" disabled={!ready} className="min-h-11 rounded-lg border px-3 text-sm font-semibold" onClick={()=>onPick(o)}>{preview ? (zh?"预览":"Preview ") : (zh?"改用":"Use ")}{title(o)}</button>)}</div>}
     <div className="compare-controls">
-      {relativeTo && ranked.some(o => optionKey(o) === relativeTo) && <button type="button" className="col-span-full justify-self-start text-xs underline" onClick={() => setRelativeTo("")}>{zh ? "跟随当前选择" : "Use selected option"}</button>}
+      {relativeTo && ranked.some(o => optionKey(o) === relativeTo) && <button type="button" className="col-span-full justify-self-start min-h-11 text-sm underline" onClick={() => setRelativeTo("")}>{zh ? "跟随当前选择" : "Use selected option"}</button>}
       <label>{zh ? "对比基准" : "Compare against"}
         <select value={optionKey(reference)} onChange={e => {
-          if (e.target.value === optionKey(second)) setTarget(optionKey(reference));
+          setTarget(optionKey(e.target.value === optionKey(second) ? reference : second));
           setRelativeTo(e.target.value);
         }}>
           {ranked.map(o => <option key={optionKey(o)} value={optionKey(o)}>{title(o)}</option>)}

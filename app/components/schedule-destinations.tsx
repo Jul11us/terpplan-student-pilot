@@ -8,13 +8,15 @@ import { readRegistrationDay, registrationCourses, registrationDayIsSaved, regis
 import { formatTermName } from "@/lib/seat-trends";
 import { countUse } from "@/lib/usage";
 
-type Target = {kind:"week"|"registration"; version:string};
+export type WeekUndo={week:MyWeek;before:MyWeeks;label:string};
+type Target = {kind:"week"|"registration"|"draft"; version:string};
 type Props = {
+  undo:WeekUndo|null; setUndo:(value:WeekUndo|null)=>void;
   plannedCredits?:string; zh:boolean; term:string; termName:string; slot:"A"|"B"; title:string; risks:string[];
   option:ScheduleOption; others:ScheduleOption[]; missing:string[];
   filters:RegistrationDay["filters"];
 };
-export default function ScheduleDestinations({plannedCredits,zh,term,termName,slot,title,risks,option,others,missing,filters}:Props) {
+export default function ScheduleDestinations({undo,setUndo,plannedCredits,zh,term,termName,slot,title,risks,option,others,missing,filters}:Props) {
   const reveal=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView({block:"center"});},[]);
   const router=useRouter();
   const tr = (cn:string,en:string)=>zh?cn:en;
@@ -22,7 +24,6 @@ export default function ScheduleDestinations({plannedCredits,zh,term,termName,sl
   const [day,setDay]=useState<RegistrationDay|null>(null);
   const [confirm,setConfirm]=useState<Target|null>(null);
   const [error,setError]=useState(false);
-  const [undo,setUndo]=useState<{week:MyWeek; before:MyWeeks}|null>(null);
   const [draft,setDraft]=useState<MyWeek|null>(null);
   useEffect(()=>{
     const refresh = ()=>{
@@ -52,6 +53,19 @@ export default function ScheduleDestinations({plannedCredits,zh,term,termName,sl
   const week = ():MyWeek=>({...weekFromSections(option.selectedSections,term,termName),planSlot:slot,missing});
   const action = (kind:Target["kind"])=>{
     const before=readMyWeeks(), prior=before[term] ?? null, latest=readRegistrationDay();
+    if(kind==="draft"){
+      const old=readWeekDrafts()[term]??null;
+      setDraft(old);
+      const version=JSON.stringify([ids,missing,old]);
+      if(old && (weekDiff(old,ids).length || (old.missing??[]).join()!==missing.join()) &&
+        (confirm?.kind!=="draft" || confirm.version!==version)){
+        setConfirm({kind,version});return;
+      }
+      const next=week();
+      if (!writeWeekDraft(next)) {setError(true);return;}
+      setDraft(next);setError(false);setConfirm(null);
+      return;
+    }
     setError(false);
     setPrevious(prior); setDay(latest);
     const version=JSON.stringify([ids,missing,kind==="week"?prior:latest]);
@@ -69,13 +83,8 @@ export default function ScheduleDestinations({plannedCredits,zh,term,termName,sl
     } else {
       const next=week();
       if (!writeMyWeek(next)) {setError(true);return;}
-      setUndo({week:next,before}); setPrevious(next); countUse("week");
+      setUndo({week:next,before,label:slot+' · '+title}); setPrevious(next); countUse("week");
     }
-  };
-  const saveDraft=()=>{
-    const next=week();
-    if (!writeWeekDraft(next)) {setError(true);return;}
-    setDraft(next);setError(false);setConfirm(null);
   };
   const lang=zh?"zh":"en";
   return <div className="schedule-destinations">
@@ -87,13 +96,13 @@ export default function ScheduleDestinations({plannedCredits,zh,term,termName,sl
       {isSame && <strong>✓ {tr("班次相同","Same sections")}</strong>}
       {!!changed.length && <p>{tr("班次差异 ","Different sections ")}· {changed.join(", ")}</p>}
       <div>
-        {!!missing.length && <button onClick={saveDraft}>{tr("另存草稿","Save draft")}</button>}
+        {!!missing.length && !draftSaved && <button onClick={()=>action("draft")}>{draft?tr("更新本机草稿","Update local draft"):tr("另存草稿","Save draft")}</button>}
         <button onClick={()=>action("week")}>{isSame ? tr("更新本周信息","Refresh saved week") : previous ? tr("更新我的一周","Update my week") : tr("设为我的一周","Use as my week")}</button>
-        {draftSaved && <a href={"/week?term="+term+"&draft=1"}>{tr("打开草稿","Open draft")} →</a>}
-        {undo && <button onClick={()=>{
+        {draft && <a href={"/week?term="+term+"&draft=1"}>{draftSaved?tr("打开草稿","Open draft"):tr("查看原草稿","View previous draft")} →</a>}
+        {undo && undo.week.savedAt===previous?.savedAt && <button onClick={()=>{
           const ok=undoWeekSave(undo.week,undo.before);
           setPrevious(readMyWeeks()[term]??null);setUndo(null);setError(!ok);
-        }}>{tr("撤销保存","Undo save")}</button>}
+        }}>{tr("撤销保存","Undo save")} · {undo.label}</button>}
       </div>
     </div>
     <div className="destination-row">
@@ -101,7 +110,8 @@ export default function ScheduleDestinations({plannedCredits,zh,term,termName,sl
       <div><button id="save-registration" onClick={()=>action("registration")}>{day ? tr("用此课表更新清单","Update list from schedule") : tr("生成选课清单","Create registration list")}</button></div>
     </div>
     {confirm && <div ref={reveal} role="alert" className="destination-confirm">
-      <b>{confirm.kind==="week" ? tr("确认保存到我的一周？","Save to My week?") : tr("确认使用这份选课清单？","Use this registration list?")}</b>
+      <b>{confirm.kind==="draft" ? tr("替换本学期原有草稿？","Replace this term’s draft?") : confirm.kind==="week" ? tr("确认保存到我的一周？","Save to My week?") : tr("确认使用这份选课清单？","Use this registration list?")}</b>
+      {confirm.kind==="draft" && draft && <p>{tr("原草稿","Previous draft")} · {weekCredits(draft).courses.map(c=>c.courseId).join(", ")}<br/>{tr("新草稿","New draft")} · {option.selectedSections.map(s=>s.course_id).join(", ")}</p>}
       {confirm.kind==="week" && previous && <p>{weekCredits(previous).courses.length} {tr("门","courses")} · {weekCredits(previous).total} {tr("学分","credits")} → {ids.length} {tr("门","courses")} · {option.totalCredits} {tr("学分","credits")}</p>}
       {confirm.kind==="registration" && <>
         {differences.map(d=><p key={d.code}>{d.code} · {d.from||"—"} → {d.to||"—"} {d.checked && tr("取消勾选","mark removed")}</p>)}

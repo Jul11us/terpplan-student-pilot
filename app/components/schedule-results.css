@@ -267,9 +267,17 @@
  .plan-dock button:last-child { flex-grow:1.15 }
 }
 
-@media screen and (max-width:23rem) {
+@media screen and (max-width:25rem) {
  .result-picker:has(> :nth-child(3):last-child) { grid-template-columns:1fr }
  .result-picker:has(> :nth-child(3):last-child) > button { display:grid; align-items:center; grid-template-columns:1fr 1fr; padding:.55rem; gap:.35rem }
  .result-picker:has(> :nth-child(3):last-child) .result-score { order:0 }
+ .result-picker:has(> :nth-child(3):last-child) .mobile-option-data { grid-template-columns:1fr 1fr; padding-top:0; border-top:0; justify-content:center; align-items:start }
+ .result-picker:has(> :nth-child(3):last-child) > button { grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr) }
+ .result-picker:has(> :nth-child(3):last-child) .mobile-option-data span { display:grid; text-align:center; justify-content:center; line-height:1.35 }
+ .result-picker:has(> :nth-child(3):last-child) .result-score b { display:inline-block; margin-left:.2rem }
+ .result-picker:has(> :nth-child(3):last-child) .result-tags { align-self:center }
+ .result-picker:has(> :nth-child(3):last-child) .result-change { overflow-wrap:anywhere }
+ .result-picker:has(> :nth-child(3):last-child) .result-name strong { font-size:.94rem }
+ .result-picker:has(> :nth-child(3):last-child) [aria-pressed=true] .result-name strong { color:#ae1026 }
  .result-picker:has(> :nth-child(3):last-child) .waitlist-label { grid-column:1/-1 }
 }

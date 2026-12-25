@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {calculate, decimal, GRADES, showGpa, type SavedGpa, type Scored} from "@/lib/gpa";
-import {graduationForecast, initialPlan, sensitivity, type GraduationPlan} from "@/lib/gpa-insights";
+import {calculate, missingFromForecast, decimal, GRADES, showGpa, type SavedGpa, type Scored} from "@/lib/gpa";
+import {convertedRemaining, graduationBlock, switchGraduationStart, type ImpactMode, graduationForecast, initialPlan, sensitivity, type GraduationPlan} from "@/lib/gpa-insights";
 
 type Translate = (cn:string,en:string)=>string;
 type Props = {form:SavedGpa; tr:Translate; back:()=>void};
@@ -16,28 +16,52 @@ function GradePicker({label,grade,choose}:{label:string;grade:Scored;choose:(g:S
   </label>;
 }
 
-export function Impact({form,tr,back}:Props) {
-  const [grade,setGrade]=useState<Scored>("A");
+export function Impact({form,tr,back,update}:Props & {update:(grade:ImpactMode)=>void}) {
+  const grade=form.impact??"A";
   const stats=calculate(form);
   const rows=sensitivity(form,grade);
   const peak=Math.max(...rows.map(r=>Math.abs(r.change)),.000001);
+  const partial=!!stats.remaining || !!missingFromForecast(form).length;
+  const target=partial ? null : decimal(form.target,4);
+  const largest=[...rows].sort((a,b)=>Math.abs(b.change)-Math.abs(a.change))[0];
+  const courseName=(index:number)=>form.courses[index].id || "#"+(index+1);
+  const leaders=rows.filter(r=>Math.abs(r.change)===Math.abs(largest.change));
+  const lossFirst=grade==="down" || rows.every(r=>r.change<=0);
   return <section className="tool-panel gpa-insight">
     <h2>{tr("成绩敏感度分析","Grade sensitivity")}</h2>
-    <p>{tr("每次只改一门，其他成绩保持不变。按累计 GPA 增幅排列，不会修改原成绩。","Change one course at a time, holding other grades fixed. Ranked by cumulative GPA gain. Your entries stay unchanged.")}</p>
-    <div className="impact-summary">
-      <div>{tr("当前学期","Term")}<b>{display(stats.term?.gpa)}</b></div>
-      <div>{tr("当前累计","Overall")}<b>{display(stats.total?.gpa)}</b></div>
-      <GradePicker label={tr("假设改为","Try grade")} grade={grade} choose={setGrade}/>
+    <p>{tr("每次只改一门，其他成绩不变。","Change one grade at a time. ")}{rows.length>0 && (lossFirst?tr("按累计 GPA 降幅排列。","Largest cumulative drop first."):tr("按累计 GPA 增幅排列。","Largest cumulative gain first."))}{tr("试算不会改写原成绩。"," Your entries stay unchanged.")}</p>
+    <div className="gpa-toggle impact-modes">
+      <button aria-pressed={grade==="up"} onClick={()=>update("up")}>{tr("各升一档","One step up")}</button>
+      <button aria-pressed={grade==="down"} onClick={()=>update("down")}>{tr("各降一档","One step down")}</button>
     </div>
-    <p>{tr("未计入待定学分和免计课程。变化量按原始数值四舍五入。","Pending and excluded courses are omitted. Changes are rounded from full precision.")}</p>
+    <div className="impact-summary">
+      <div>{partial?tr("已填课程","Graded"):tr("当前学期","Term")}<b>{display(stats.term?.gpa)}</b></div>
+      <div>{partial?tr("暂计累计","Partial"):tr("当前累计","Overall")}<b>{display(stats.total?.gpa)}</b></div>
+      <label className="impact-picker">{tr("假设改为","Try grade")}
+        <select value={grade} onChange={e=>update(e.target.value as ImpactMode)}>
+          <option value="up">{tr("升一档","Step up")}</option>
+          <option value="down">{tr("降一档","Step down")}</option>
+          {GRADES.map(g=><option key={g}>{g}</option>)}
+        </select>
+      </label>
+    </div>
+    {partial && !!stats.remaining && <div className="gpa-caution">{tr("暂计结果，未计入待定课程","Partial results omit pending grades")} · {credit(stats.remaining)} {tr("学分","credits")}</div>}
+    {rows.length>0 && <div className="impact-takeaway" role="status">
+      {largest.change!==0 ? <><b>{leaders.length>1?tr("影响并列最大","Tied for largest effect"):tr("影响最大","Largest effect")} · {leaders.map(r=>courseName(r.index)).join(", ")}</b>
+        {leaders.length===1 && <span>{largest.course.grade} → {largest.grade} · {tr("累计","Overall")} {display(stats.total?.gpa)} → {display(largest.overall)}</span>}</>
+        : tr("当前假设不会改变 GPA。","This assumption leaves your GPA unchanged.")}
+      {target!==null && <span>{tr("累计目标 ","Overall target ")}{showGpa(target)}</span>}
+    </div>}
     <div aria-live="polite">
-      {rows.map(({index,course,change,term,overall})=><div className="impact-course" key={index}>
+      {rows.map(({index,course,grade:next,change,term,overall})=><div className="impact-course" key={index}>
         <div><b>{course.id || "#"+(index+1)} · {course.credits} {tr("学分","cr")}</b><strong data-sign={Math.sign(change)}>{diff(change)}</strong></div>
-        <div><span>{course.grade} → {grade}</span><span>{tr("学期","Term")} {display(term)} · {tr("累计","Overall")} {display(overall)}</span></div>
+        <div><span>{course.grade} → {next}</span><span>{tr("学期","Term")} {display(term)} · {tr("累计","Overall")} {display(overall)}</span></div>
+        {target!==null && <small>{overall+1e-9>=target?tr("达标","On target"):tr("低于目标","Below target")}</small>}
         <div className="impact-bar" aria-hidden><i data-sign={Math.sign(change)} style={{width:Math.abs(change)/peak*100+"%"}}/></div>
       </div>)}
-      {!rows.length && <p>{tr("请先确认学分和历史 GPA，并为至少一门计分课选择成绩。","Check credits and history, then enter at least one letter grade.")}</p>}
+      {!rows.length && !stats.duplicates.length && <p>{stats.excluded && stats.excluded===form.courses.length ? tr("这学期的课程均不计 GPA，不会改变累计成绩。","All courses are excluded. Your cumulative GPA stays the same.") : tr("请核对历史 GPA 和学分，并为至少一门计分课选择成绩。","Check credits and history, then enter at least one letter grade.")}</p>}
     </div>
+    <p>{tr("不含免计课。变化量按原始数值四舍五入。升降档按不同绩点计算，A+ 与 A 同档，F 与 XF 同档。","Excludes non-GPA courses. Changes use full precision before rounding. Steps use distinct point values, so A+ and A tie, as do F and XF.")}</p>
     <button className="gpa-undo" onClick={back}>← {tr("编辑课程与成绩","Edit courses and grades")}</button>
   </section>;
 }
@@ -47,35 +71,55 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
   const change=(p:Partial<GraduationPlan>)=>update({...plan,...p});
   const result=graduationForecast(form,plan);
   const stats=calculate(form);
-  const incomplete=!!stats.remaining || !stats.term?.credits || !!form.missingCourses?.length;
+  const block=plan.after ? graduationBlock(form) : null;
+  const aligned=convertedRemaining(form,plan);
+  const reason=block && {
+    empty:tr("请先添加本学期课程，或直接从成绩单开始。","Add this term’s courses or start from your transcript."),
+    omitted:tr("本学期还缺课程，请先补齐。","Add the missing courses for this term."),
+    duplicates:tr("请先核对重复课号。","Review duplicate courses first."),
+    credits:tr("请补全课程学分。","Complete the missing credits."),
+    pending:tr("还有待定成绩，请先填写或试算。","Fill or estimate pending grades first.")
+  }[block];
   const invalid=!!plan.goal && decimal(plan.goal,4)===null || !!plan.remaining && decimal(plan.remaining,999)===null;
   return <div className="graduation-grid">
     <section className="tool-panel gpa-insight">
       <h2>{tr("毕业 GPA 规划","Graduation GPA planner")}</h2>
       <div className="gpa-toggle">
-        {[false,true].map(after=><button aria-pressed={after===plan.after} key={String(after)} onClick={()=>{if (after!==plan.after) change({after,remaining:""});}}>
+        {[false,true].map(after=><button aria-pressed={after===plan.after} key={String(after)} onClick={()=>{if(after!==plan.after) update(switchGraduationStart(plan,after));}}>
           {after?tr("从本学期结束算","After this term"):tr("从成绩单算","From transcript")}
         </button>)}
       </div>
       <p>{plan.after?tr("先计入计算器里的本学期成绩。剩余学分只填之后的学期。","Includes this term’s forecast. Enter credits for later terms only."):tr("从本学期前的成绩单开始，剩余学分包含本学期。","Start before this term. Include this term in the remaining credits.")} {tr("只填计入 GPA 的学分，别重复计算。","Count GPA-bearing credits once.")}</p>
-      {plan.after && incomplete && <p role="alert">{tr("需要完整的本学期课程、学分和预期成绩。","Complete this term’s courses, credits and grades first.")} <button className="gpa-undo" onClick={back}>{tr("编辑课程","Edit courses")}</button></p>}
+
+      {plan.after && !block && <p>{tr("本学期计入 ","This term adds ")}{credit(stats.term?.credits??0)} {tr("学分","credits")}{stats.excluded>0 && tr("，已排除 "+stats.excluded+" 门。"," · "+stats.excluded+" excluded.")}</p>}
       <div className="grid grid-cols-2 gap-3">
         <label>{tr("毕业目标 GPA","Graduation goal")}<input inputMode="decimal" placeholder="3.500" value={plan.goal} aria-invalid={!!plan.goal && decimal(plan.goal,4)===null} onChange={e=>change({goal:e.target.value})}/></label>
         <label>{tr("剩余计分学分","Credits left")}<input inputMode="decimal" placeholder="60" value={plan.remaining} aria-invalid={!!plan.remaining && decimal(plan.remaining,999)===null} onChange={e=>change({remaining:e.target.value})}/></label>
       </div>
+      {aligned!==null && decimal(plan.remaining,999)!==aligned && decimal(plan.remaining,999)!==null && <p>{tr("两个起点对应的毕业总学分不同。若是同一份毕业计划，可按下方换算。","The two starting points give different total credits. Use the conversion to match them.")}</p>}
+      {aligned!==null && decimal(plan.remaining,999)!==aligned && <button className="gpa-convert" onClick={()=>change({remaining:String(aligned)})}>
+        {tr("按另一起点换算","Match other starting point")} · {plan.otherRemaining} {plan.after?"−":"+"} {credit(stats.term?.credits??0)} = <b>{aligned} {tr("学分","cr")}</b>
+      </button>}
       {invalid && <p role="alert">{tr("目标应为 0–4，学分为 0–999，最多三位小数。","Goal 0–4 and credits 0–999, up to three decimals.")}</p>}
-      <div aria-live="polite" className="graduation-report">
+      {!reason && <div aria-live="polite" className="graduation-report">
         {result ? <>
           <span>{tr("起点","Starting GPA")} {display(result.start.gpa)} · {credit(result.start.credits)} {tr("学分","credits")}</span>
+          <span>{tr("毕业共计 ","Total at graduation ")}{credit(result.start.credits+result.remaining)} {tr("计分学分","GPA credits")}</span>
           <b>{!result.remaining ? (result.meets?tr("已达标","Goal met"):tr("未达标","Below goal")) :
             !result.feasible ? tr("全 A 也未达标","Beyond straight As") : result.need.state==="needed" ?
             tr("至少平均 ","Minimum average ")+(Math.ceil(result.need.average*1000-1e-6)/1000).toFixed(3) : tr("目标已稳住","Goal secured")}</b>
           {result.need.state==="needed" && <span>{tr("若每门同一等级，至少需要 ","For identical grades, aim for at least ")}{result.need.grade}</span>}
           <span>{result.remaining ? tr("全 A 可达 ","Best possible "):tr("最终 GPA ","Final GPA ")}{display(result.best)}</span>
           {!!result.remaining && <><GradePicker label={tr("剩下的课都拿","All future grades")} grade={plan.expected} choose={expected=>change({expected})}/>
-            <strong>{tr("预计毕业 ","Projected GPA ")}{display(result.expected)} · {result.meets?tr("达标","On target"):tr("未达标","Below goal")}</strong></>}
-        </> : <span>{stats.badCurrent || stats.badCredits || stats.badPoints ? tr("请先修正历史成绩。","Correct your history first.") : tr("填写目标和剩余学分，并核对下方历史成绩。至少需要一个计分学分记录。","Enter a goal and remaining credits, then check your history. GPA-bearing credits are required.")}</span>}
-      </div>
+            <strong>{tr("预计毕业 ","Projected GPA ")}{display(result.expected)} · {result.meets?tr("达标","On target"):tr("未达标","Below goal")}</strong>
+            {!result.meets && <span>{tr("距目标还差 ","Short by ")}{(Math.ceil((result.goal-result.expected)*1000-1e-6)/1000).toFixed(3)}</span>}</>}
+        </> : <span>{(stats.badCurrent || stats.badCredits || stats.badPoints ? tr("请先修正历史成绩。","Correct your history first.") :
+          invalid ? tr("输入无效，已暂停预测。","Correct your inputs to resume.") :
+          !plan.goal || !plan.remaining ? tr("填写目标和剩余学分。新生可留空下方成绩单。","Enter goal and remaining credits. New students can leave history blank.") :
+          tr("没有计入 GPA 的学分，无法计算。","At least one GPA-bearing course is needed."))}</span>}
+      </div>}
+      {reason && block!=="duplicates" && <p role="alert">{reason} <button className="gpa-undo" onClick={back}>{tr("编辑课程","Edit courses")}</button></p>}
+      {plan.after && !reason && <button className="gpa-undo" onClick={back}>{tr("修改本学期预期成绩","Edit this term’s grades")}</button>}
       <p>{tr("仅估算 GPA，不判断毕业资格或重修替换。","Estimates GPA only. Degree eligibility and repeat replacement are outside this estimate.")}</p>
     </section>
     {history}

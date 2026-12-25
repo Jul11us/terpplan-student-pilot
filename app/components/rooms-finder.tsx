@@ -33,8 +33,8 @@ const copy = {
     locationFailed: "Your location could not be read. Allow location for this site, or search a building instead.",
     summary: (rooms: number, buildings: number) => `${rooms} rooms in ${buildings} buildings have no listed booking`,
     at: (time: string) => `at ${time}`,
-    walk: (minutes: number) => `~${minutes} min walk`, counts: (free: number, busy: number) => `${free} free · ${busy} in use`,
-    map: "Map", freeUntil: (time: string) => `free till ${time}`, restOfDay: "free the rest of the day", left: (text: string) => `(${text})`,
+    walk: (minutes: number) => `~${minutes} min walk`, counts: (free: number, busy: number) => `${free} match · ${busy} scheduled`,
+    map: "Map", freeUntil: (time: string) => `next booking at ${time}`, restOfDay: "no later booking listed", left: (text: string) => `(${text})`,
     seats: (n: number) => `~${n} seats`, rare: "rarely booked, may be locked", department: "department room, may be locked",
     live: (rooms: number, ago: string) => `Exams and events included for ${rooms} general-purpose classrooms, from UMD 25Live (updated ${ago}).`, liveAgo: (minutes: number) => minutes < 1 ? "just now" : `${minutes} min ago`,
     pickNote: "Picked times use the weekly class schedule; exams and events are only known for today.",
@@ -42,7 +42,7 @@ const copy = {
     none: "No room matches. Try a shorter free time or another building.",
     weekend: "It's the weekend: most academic buildings are locked or have short hours.",
     late: "Outside usual building hours: many buildings may be locked.",
-    noClasses: "No classes meet today (a break or holiday), so rooms show as free apart from events booked in 25Live, but buildings may be closed.",
+    noClasses: "No classes today. Known events still count. Buildings may be closed.",
     outside: "The term's classes are not meeting now; these rooms follow the weekly class schedule.",
     how: "How this works",
     howBody: "General-purpose classrooms are checked against today's bookings in UMD 25Live (classes, exams, review sessions and events), read every couple of hours. Department rooms are not in 25Live, so they follow this term's class times in Testudo and may be locked or used for other things. Nothing booked is not a promise a room is open. Rooms under 10 seats and buildings outside College Park are left out.",
@@ -65,8 +65,8 @@ const copy = {
     locationFailed: "读取不到你的位置。请允许本网站使用定位，或者直接搜索楼名。",
     summary: (rooms: number, buildings: number) => `${buildings} 栋楼共 ${rooms} 间教室未发现预约`,
     at: (time: string) => `（${time}）`,
-    walk: (minutes: number) => `步行约 ${minutes} 分钟`, counts: (free: number, busy: number) => `${free} 间空 · ${busy} 间在使用`,
-    map: "地图", freeUntil: (time: string) => `空到 ${time}`, restOfDay: "今天未发现其他预约", left: (text: string) => `· 还有 ${text}`,
+    walk: (minutes: number) => `步行约 ${minutes} 分钟`, counts: (free: number, busy: number) => `${free} 间符合筛选 · ${busy} 间此时有排课或预约`,
+    map: "地图", freeUntil: (time: string) => `下次排课或预约 ${time}`, restOfDay: "当天未发现后续预约", left: (text: string) => `· 还有 ${text}`,
     seats: (n: number) => `约 ${n} 座`, rare: "很少排课，可能上锁", department: "系里的教室，可能上锁",
     live: (rooms: number, ago: string) => `${rooms} 间公共教室已结合 UMD 25Live 的考试和活动预约（${ago}更新）。`, liveAgo: (minutes: number) => minutes < 1 ? "刚刚" : `${minutes} 分钟前`,
     pickNote: "选时间时按每周课表计算；考试和活动只知道今天的。",
@@ -74,7 +74,7 @@ const copy = {
     none: "没有符合条件的教室。试试缩短空闲时间，或换一栋楼。",
     weekend: "今天是周末：大部分教学楼不开门或开放时间很短。",
     late: "现在不在一般的开楼时间，很多楼可能已经锁门。",
-    noClasses: "今天没有课（放假或节假日），除了 25Live 里预约的活动，教室都显示为空，但楼可能不开门。",
+    noClasses: "今天停课或放假。已知的活动预约仍会列入判断，部分楼可能关闭。",
     outside: "现在不在本学期上课期间，下面按每周课表显示。",
     how: "怎么算的",
     howBody: "公共教室会对照 UMD 25Live 里当天的预约（上课、考试、习题课和活动），每隔几小时更新一次。系里的教室不在 25Live 里，只按 Testudo 本学期的上课时间计算，可能上锁或另作他用。没有预约不代表一定开着门。少于 10 个座位的房间和不在 College Park 校园内的楼不计入。",
@@ -226,7 +226,7 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
 
       {!clock ? <p className="mt-6 text-sm text-[#595959]">…</p> : <>
         {bookings && live?.syncedAt ? <p className="mt-1 text-xs text-[#315c43]">{t.live(bookings.size, t.liveAgo(Math.max(0, Math.round((nowMs - Date.parse(live.syncedAt)) / 60_000))))}</p>
-          : <p className="mt-1 text-xs text-[#595959]">{mode==="pick" ? t.pickNote : language==="zh"?"目前仅按课表判断，尚未确认考试和活动预约。":"Class schedule only. Exams and events are unverified."}</p>}
+          : <p className="mt-1 text-xs text-[#595959]">{mode==="pick" ? t.pickNote : language==="zh"?"目前仅按课表判断，未确认考试和活动预约。":"Class schedule only. Exams and events are unverified."}</p>}
         <p className="mt-5 text-xs text-[#595959]" aria-live="polite">{t.summary(freeRooms, list.length)} {t.at(`${mode === "pick" ? t.days[pickDay] + " " : ""}${clockLabel(minute, language)}`)}</p>
         {nearClass && <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-[#404040]"><span className="font-semibold">📍 {t.nearClass(nearClass, clockLabel(nearClass.when === "after" ? nearClass.at.end : nearClass.at.start, language))}</span><button type="button" onClick={() => setNearClassOff(true)} className="text-xs font-medium text-[#c4122a] hover:underline">{t.nearClassOff}</button></p>}
         {list.some((entry) => entry.free.some((item) => item.room.rare || item.room.liveId === null)) && <p className="mt-1 text-xs text-[#595959]">🔒 {t.lockLegend}</p>}
@@ -249,7 +249,7 @@ export function RoomsFinder({ rooms, buildings, term, calendar, builtAt }: { roo
               const long = item.until === null || item.until - minute >= 60;
               return <li key={item.room.room} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 sm:flex-col sm:items-start sm:justify-start sm:rounded-lg sm:bg-[#f5f5f5] sm:px-3">
                 <span className="flex items-baseline gap-1.5"><span className="font-semibold tabular-nums">{entry.code} {item.room.room}</span><span className="text-xs text-[#595959]">{t.seats(item.room.size)}</span>{lock && <span role="img" aria-label={lock} title={lock} className={`text-xs ${item.room.rare ? "text-[#7d5c00]" : ""}`}>🔒</span>}</span>
-                <span className={`text-xs ${long ? "font-medium text-[#315c43]" : "text-[#595959]"}`}>{status(item)}</span>
+                <span className={`text-xs ${long ? "font-medium text-[#315c43]" : "text-[#595959]"}`}>{status(item)}<span className="ml-1 text-[#595959]"> · {item.source==="live"?"25Live":language==="zh"?"仅课表":"Classes only"}</span></span>
               </li>;
             })}</ul>
             {entry.free.length > ROOMS_SHOWN && <button type="button" onClick={() => setExpanded((current) => open ? current.filter((code) => code !== entry.code) : [...current, entry.code])} className="mt-2 min-h-6 text-xs font-semibold text-[#404040] hover:underline">{open ? t.fewerRooms : t.showRooms(entry.free.length)}</button>}

@@ -40,3 +40,11 @@ export function sortOptions<T extends SortableOption>(options: T[], sort: Option
 
 export const optionKey = (option: { selectedSections: Array<{ section_id: string }> }) =>
   option.selectedSections.map((section) => section.section_id).join("|");
+
+// Remember section identities, as the display order changes with every sort.
+export function comparisonPair<T extends Parameters<typeof optionKey>[0]>(ranked:T[], chosen:T, baseline:string, target:string) {
+  const reference=ranked.find(o=>optionKey(o)===baseline)??chosen;
+  const others=ranked.filter(o=>o!==reference);
+  const second=others.find(o=>optionKey(o)===target)??others.find(o=>o===chosen)??others[0];
+  return {reference,others,second};
+}

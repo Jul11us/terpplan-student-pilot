@@ -185,6 +185,7 @@ export default function CompareInstructorsPage() {
   const base=names.includes(pin)?pin:names[0];
   const other=names.find(n=>n===peer && n!==base) ?? names.find(n=>n!==base);
   const visibleColumns=pin && names.includes(pin) && names.length>2 && other ? [names.indexOf(base),names.indexOf(other)] : names.map((_,i)=>i);
+  const paired=visibleColumns.length<names.length;
   const visibleCards=visibleColumns.map(i=>shown[i]);
   const pending = leniencyPending(visibleCards);
   const ranked = compareProfessors(visibleCards);
@@ -195,10 +196,10 @@ export default function CompareInstructorsPage() {
   const teaching = useCourseInstructors(course);
   const matches = useCourseMatches(courseText);
   const addAll = (people: string[]) => setPicked(compareNames([...names, ...people]));
-  const allIn = shown.every(Boolean) && !pending;
+  const allIn = visibleCards.every(Boolean) && !pending;
   const scopeNote = !course ? (comparison.gradeScope ? t.scopeAll : "") : comparison.gradeScope === "course" ? t.scopeCourse : comparison.gradeScope === "all" ? t.scopeNoCourse : comparison.gradeScope === "mixed" ? t.scopeMixed : "";
   const scopeLabel = (scope: "course" | "all") => scope === "course" ? t.inCourse.replace("{course}", course) : t.allCourses;
-  const columns = names.length >= 4 ? "lg:grid-cols-4" : names.length === 3 ? "lg:grid-cols-3" : "";
+  const columns = visibleCards.length >= 4 ? "lg:grid-cols-4" : visibleCards.length === 3 ? "lg:grid-cols-3" : "";
 
   return <main lang={language} className="tool-page compare">
     <SiteHeader language={language} onLanguage={switchLanguage} current="compare" />
@@ -292,16 +293,16 @@ export default function CompareInstructorsPage() {
         <section className="mt-6">
           <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.table}</h2>
           {names.length>1 && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            <span>{names.length} {language==="zh"?"位老师 · 可左右滑动":"instructors · Swipe to compare"}</span>
+            <span>{paired ? (language==="zh"?"正在对比两位老师":"Comparing a pair") : names.length+(language==="zh"?" 位老师 · 可左右滑动":" instructors · Swipe to compare")}</span>
             {names.length>2 && <><button className="min-h-11 rounded-lg border px-3" onClick={()=>{setPin(pin && names.includes(pin) ? "" : names[0]);setPeer("");}}>{pin && names.includes(pin)?(language==="zh"?"查看全部":"Show all"):(language==="zh"?"固定一位对比":"Pin a pair")}</button>
-            {pin && names.includes(pin) && <div className="grid w-full min-w-0 grid-cols-2 gap-2">
-              <label>{language==="zh"?"固定老师":"Pinned"}<select className="block h-11 w-full min-w-0 rounded-lg border bg-white px-2" value={base} onChange={e=>{if(other===e.target.value)setPeer(base);setPin(e.target.value);}}>{names.map((n,i)=><option key={n} value={n}>{display(i)}</option>)}</select></label>
-              <label>{language==="zh"?"对比老师":"Compare"}<select className="block h-11 w-full min-w-0 rounded-lg border bg-white px-2" value={other} onChange={e=>setPeer(e.target.value)}>{names.map((n,i)=>n!==base&&<option key={n} value={n}>{display(i)}</option>)}</select></label>
-              <p className="col-span-2 text-xs">{language==="zh"?"最高、最低标记仍按全部已选老师计算。":"Highlights refer to all selected instructors."}</p>
+            {pin && names.includes(pin) && <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+              <label>{language==="zh"?"固定老师":"Pinned"}<select className="block h-11 w-full min-w-0 rounded-lg border bg-white px-2 text-base" value={base} onChange={e=>{setPeer(other===e.target.value?base:other??"");setPin(e.target.value);}}>{names.map((n,i)=><option key={n} value={n}>{display(i)}</option>)}</select></label>
+              <label>{language==="zh"?"对比老师":"Compare"}<select className="block h-11 w-full min-w-0 rounded-lg border bg-white px-2 text-base" value={other} onChange={e=>setPeer(e.target.value)}>{names.map((n,i)=>n!==base&&<option key={n} value={n}>{display(i)}</option>)}</select></label>
+              <p className="col-span-full text-xs">{language==="zh"?"下方表格、给分和评价只对比这两位，最高和最低也在两人之间计算。":"Ratings, grades, reviews and highlights compare this pair only."}</p>
             </div>}</>}
           </div>}
           <div key={pin+other} className="mt-2 overflow-x-auto rounded-2xl border border-[#e2e2e2] bg-white">
-            <table className={"w-full border-collapse text-left text-sm "+(pin && names.includes(pin) ? "table-fixed [&_th]:min-w-0 [&_td]:px-1 [&_th]:px-1 [&_th]:w-auto [&_td]:[overflow-wrap:anywhere] [&_th]:[overflow-wrap:anywhere]" : "")}>
+            <table className={"w-full border-collapse text-left text-sm "+(paired ? "table-fixed [&_th]:min-w-0 [&_td]:px-1 [&_th]:px-1 [&_th]:w-auto [&_td]:[overflow-wrap:anywhere] [&_th]:[overflow-wrap:anywhere]" : "")}>
               <thead><tr className="border-b border-[#eeeeee] align-top">
                 <th scope="col" className={`${FIRST_COLUMN} w-[7.5rem] min-w-[7.5rem] text-[#595959] sm:w-44`}>{t.metric}</th>
                 {visibleColumns.map(index => {
@@ -335,13 +336,14 @@ export default function CompareInstructorsPage() {
           </div>
           {scopeNote && <p className={`mt-2 text-xs leading-5 ${comparison.gradeScope === "mixed" ? "rounded-lg border border-[#ecd67a] bg-[#fff8d9] px-3 py-2 text-[#665000]" : "text-[#595959]"}`}>{scopeNote.replaceAll("{course}", course)}</p>}
           {typeof prior === "number" && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.adjustedNote.replace("{prior}", prior.toFixed(2))}</p>}
-          {shown.some((card) => card?.leniency) && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.leniencyNote}</p>}
+          {visibleCards.some((card) => card?.leniency) && <p className="mt-1.5 text-xs leading-5 text-[#595959]">{t.leniencyNote}</p>}
         </section>
 
         <section className="mt-6">
           <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.grades}</h2>
           <div className="mt-2 space-y-4 rounded-2xl border border-[#e2e2e2] bg-white p-4">
-            {names.map((name, index) => {
+            {visibleColumns.map(index => {
+              const name=names[index];
               const grades = shown[index]?.grades;
               return <div key={name}>
                 <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"><span className="font-semibold text-[#1f1f1f]">{display(index)}</span>
@@ -359,7 +361,8 @@ export default function CompareInstructorsPage() {
         <section className="mt-6">
           <h2 className="text-xs font-semibold tracking-wide text-[#595959]">{t.said}</h2>
           <div className={`mt-2 grid gap-3 sm:grid-cols-2 ${columns}`}>
-            {names.map((name, index) => {
+            {visibleColumns.map(index => {
+              const name=names[index];
               const card = shown[index];
               return <article key={name} className="min-w-0 rounded-2xl border border-[#e2e2e2] bg-white p-4">
                 <h3 className="text-sm font-semibold text-[#1f1f1f]">{display(index)}</h3>

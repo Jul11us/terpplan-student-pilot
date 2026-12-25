@@ -179,7 +179,8 @@ export function writeMyWeeks(weeks: MyWeeks) {
 
 // Saves one term's week, keeping the other terms'.
 export function writeMyWeek(week: MyWeek) {
-  const saved = writeMyWeeks({ ...readMyWeeks(), [week.term]: week });
+  const next=newest({ ...readMyWeeks(), [week.term]: week });
+  const saved = !!next[week.term] && writeMyWeeks(next);
   if (saved) markLocalChange();
   return saved;
 }
@@ -189,7 +190,12 @@ export function undoWeekSave(saved: MyWeek, before: MyWeeks) {
   const weeks = readMyWeeks();
   if (weeks[saved.term]?.savedAt !== saved.savedAt) return false;
   delete weeks[saved.term];
-  if (!writeMyWeeks({...before,...weeks})) return false;
+  // Recover only this term and a week displaced by the storage limit.
+  const afterSave=newest({...before,[saved.term]:saved});
+  for(const [term,old] of Object.entries(before)) {
+    if(term===saved.term || (!afterSave[term] && !weeks[term] && Object.keys(weeks).length<MAX_WEEKS)) weeks[term]=old;
+  }
+  if (!writeMyWeeks(weeks)) return false;
   markLocalChange();
   return true;
 }
@@ -201,7 +207,9 @@ export function readWeekDrafts(): MyWeeks {
 }
 export function writeWeekDraft(week: MyWeek) {
   try {
-    window.localStorage.setItem(storageKey(WEEK_DRAFT_KEY),JSON.stringify({weeks:newest({...readWeekDrafts(),[week.term]:week})}));
+    const weeks=newest({...readWeekDrafts(),[week.term]:week});
+    if(!weeks[week.term]) return false;
+    window.localStorage.setItem(storageKey(WEEK_DRAFT_KEY),JSON.stringify({weeks}));
     return true;
   } catch { return false; }
 }

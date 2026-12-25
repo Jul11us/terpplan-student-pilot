@@ -69,7 +69,7 @@ export function differenceSummary(base: ScheduleOption, other: ScheduleOption, z
   if (base.latestEnd && other.latestEnd && base.latestEnd!==other.latestEnd) changes.push((zh?"最晚下课 ":"Finish ")+shortClock(other.latestEnd,zh));
   if(base.professorRating!=null && other.professorRating!=null) {
     const delta=Number(other.professorRating.toFixed(2))-Number(base.professorRating.toFixed(2));
-    if (delta) changes.push((zh?"评分 ":"Rating ")+(delta>0?"+":"")+delta.toFixed(2));
+    if (delta) changes.push((zh?"教师评分 ":"Instructor rating ")+(delta>0?"+":"")+delta.toFixed(2));
   }
   return changes;
 }

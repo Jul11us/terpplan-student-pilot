@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { REGISTRATION_TERM } from "@/lib/terms";
 import { Impact, Graduation, ForecastComparison } from "./insights";
-import { catalogCredit, mixedDraft, resetTrials, changeCourseId, draftId, fillTarget, projectGrades, reconcileCredits, sourceDraft, type CreditInfo } from "@/lib/gpa";
+import { duplicateRows, missingFromForecast, catalogCredit, mixedDraft, resetTrials, changeCourseId, draftId, fillTarget, projectGrades, reconcileCredits, sourceDraft, type CreditInfo } from "@/lib/gpa";
 import "./calculator.css";
 import { SiteHeader } from "@/app/components/site-header";
 import { ToolHeading } from "@/app/components/tool-heading";
@@ -20,7 +20,7 @@ type Language = "en" | "zh";
 const copy = {
   en: {
     label: "Grades", title: "GPA calculator", action: "Open planner",
-    lead: "Estimate your semester GPA or work backwards from a target. Grades stay in this browser. Only course codes and terms are used to look up credits and past averages.",
+    lead: "Check grade changes and graduation goals. Grades stay here. Lookups use only course codes and terms.",
     before: "Your GPA so far", current: "Cumulative GPA", credits: "Credits it covers", creditsHint: "Both are on your unofficial transcript in Testudo. Leave out transfer, AP and pass/fail credits. New student? Leave these empty.",
     courses: "Courses this semester", course: "Course", creditsShort: "Credits", grade: "Expected grade", undecided: "Not sure yet", add: "Add a course", remove: "Remove {id}", unnamed: "course {n}",
     past: "past average {g}",
@@ -32,7 +32,7 @@ const copy = {
   },
   zh: {
     label: "成绩", title: "GPA 计算器", action: "打开排课",
-    lead: "填入预期成绩，或从目标 GPA 倒推所需成绩。成绩只保存在这个浏览器里，查学分和往年平均时只使用课号和学期。",
+    lead: "试算单科影响和毕业目标。成绩仅保存在本浏览器，查学分和往年平均只用课号和学期。",
     before: "目前的 GPA", current: "累计 GPA", credits: "对应学分", creditsHint: "这两项都在 Testudo 的非官方成绩单上。转学分、AP 和 P/F 课的学分不要算进去。新生可以留空。",
     courses: "这学期的课", course: "课程", creditsShort: "学分", grade: "预期成绩", undecided: "还不确定", add: "加一门课", remove: "移除 {id}", unnamed: "第 {n} 门课",
     past: "往年平均 {g}",
@@ -58,10 +58,15 @@ const ceiling = (n: number) => (Math.ceil(n * 1000 - 1e-6) / 1000).toFixed(3);
 const sourceId = (s:Source) => s.term + ":" + s.kind;
 const isCode = (key:string) => /^[A-Z]{4}\d{3}[A-Z0-9]{0,2}$/.test(key);
 const jumpTo = (id:string) => requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));
+const views=["semester","impact","graduation"];
+const viewIndex=()=>Math.max(0,views.indexOf(new URL(window.location.href).searchParams.get("view")??""));
+function hasForecast(f:SavedGpa) {
+  return !!(f.courses.length || f.current || f.credits || f.points || f.target || f.graduation);
+}
 function protectDraft(drafts:Record<string,SavedGpa>,current:SavedGpa,next:SavedGpa){
   const previous=draftId(current)===draftId(next) ? current : drafts[draftId(next)];
   const copy={...drafts};
-  if (current.courses.length && draftId(next)!==draftId(current)) copy[draftId(current)]=current;
+  if (hasForecast(current) && draftId(next)!==draftId(current)) copy[draftId(current)]=current;
   if(previous?.courses.length && previous!==next && previous.courses.some((c,i)=>courseKey(c.id)!==courseKey(next.courses[i]?.id??"") || c.grade!==next.courses[i]?.grade || c.credits!==next.courses[i]?.credits)){
     const backup=mixedDraft(previous);
     copy[draftId(backup)]=backup;
@@ -119,16 +124,17 @@ export default function GpaPage() {
     setSources(available);
     const url = new URL(window.location.href);
     const request = url.searchParams.get("source");
+    setMode(viewIndex());
     const active = saved?.form ?? {...EMPTY, lookupTerm: state.term || REGISTRATION_TERM};
     const idx = available.findIndex(s=>sourceId(s)===(request || active.source));
     const chosen = available[idx];
     let kept = {...saved?.drafts};
     let initial = active;
     if (request && chosen && chosen.courses.length <= MAX_GPA_COURSES) {
-      if (active.courses.length) kept[draftId(active)] = active;
+      if (hasForecast(active)) kept[draftId(active)] = active;
       initial = sourceDraft(active,kept,request,chosen.courses,chosen.missingCourses);
       kept=protectDraft(kept,active,initial);
-      if (initial !== active && active.courses.length) setUndo(active);
+      if (initial !== active && hasForecast(active)) setUndo(active);
     } else if (request) setMissingSource(true);
 
     setSelected(Math.max(0,idx));
@@ -137,6 +143,9 @@ export default function GpaPage() {
     setDemo(isDemo());
     setSnapshots((saved?.snapshots ?? []).map((s,i)=>s.name ? s : {...s,name:(readLanguage(state)==="zh"?"预测 ":"Scenario ")+(i+1)}));
     setLoaded(true);
+    const onBack=()=>setMode(viewIndex());
+    window.addEventListener("popstate",onBack);
+    return ()=>window.removeEventListener("popstate",onBack);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
   useEffect(() => {
@@ -208,12 +217,14 @@ export default function GpaPage() {
   const replaced = importCourses(active.courses, source?.courses ?? [], true);
   const result = calculate(active);
   const { term, total, need, missing, badCurrent, badCredits, badPoints, badTarget } = result;
+  const repeated=duplicateRows(active.courses);
+  const noGradedTerm=!!result.excluded && result.excluded===active.courses.length;
   const name = (c: GpaCourse) => c.id || t.unnamed.replace("{n}", String(active.courses.indexOf(c) + 1));
   const change = (patch: Partial<SavedGpa>) => {
     const next={...active,...patch};
     const updated=next.source==="mixed" && active.source!=="mixed" ? mixedDraft(next) : next;
     if (draftId(updated)!==draftId(active)) setDrafts(old=>({...old,[draftId(active)]:active}));
-    if (["target","current","credits","points"].some(key=>key in patch)) updated.courses=resetTrials(updated.courses);
+    if ("target" in patch && patch.target!==active.target) updated.courses=resetTrials(updated.courses);
     setUndo(null);
     setPreview(false);
     setForm(updated);
@@ -233,7 +244,7 @@ export default function GpaPage() {
     if(protect) setDrafts(protectDraft(drafts,active,next));
     else if (draftId(next)!==draftId(active)) setDrafts(old=>{
       const copy={...old};
-      if(active.courses.length) copy[draftId(active)]=active;
+      if(hasForecast(active)) copy[draftId(active)]=active;
       delete copy[draftId(next)];
       return copy;
     });
@@ -254,7 +265,8 @@ export default function GpaPage() {
   };
   const undoButton = undo && <button type="button" className="gpa-undo" onClick={()=>restore(undo,false)}>{tr("撤销课程变更","Undo course changes")}</button>;
   const projected = [0,1,2].map(i=>projectGrades(active,GRADES[baseline+i-1]));
-  const coverage = (value:ReturnType<typeof calculate>) => value.missing.length ? tr("学分待确认","Check credits") :
+  const coverage = (value:ReturnType<typeof calculate>) => value.duplicates.length ? tr("核对重复课","Check duplicates") : value.missing.length ? tr("学分待确认","Check credits") :
+    !value.term?.credits && !value.remaining && value.excluded ? tr("本学期无计分课","No GPA courses") :
     tr("已填 ","Graded ") + count(value.term?.credits ?? 0)+"/"+count((value.term?.credits??0)+value.remaining)+tr(" 学分"," credits");
   const status = (value:ReturnType<typeof calculate>) => {
     const n=value.need;
@@ -280,7 +292,8 @@ export default function GpaPage() {
     : need.state === "needed" ? tr(
       "剩余 " + count(need.credits) + " 学分的加权平均至少要达到 " + ceiling(need.average) + "。如果每门拿相同等级，需要 " + need.grade + " 或以上。",
       "Average at least " + ceiling(need.average) + " across the remaining " + count(need.credits) + " credits. For identical grades, aim for " + need.grade + " or higher.") : "";
-  const historyPanel=(          <section className="tool-panel">
+  const historyPanel=(
+          <section className="tool-panel">
             <h2>{t.before}</h2>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label className={note}>{t.current}<input inputMode="decimal" value={form.current} placeholder="3.250" aria-invalid={badCurrent} onChange={(e) => change({ current: e.target.value })} className={field} /></label>
@@ -294,23 +307,38 @@ export default function GpaPage() {
           </section>);
   const draftLabel=(d:SavedGpa)=> d.source==="mixed" ? (d.draftName || sourceName(d.source))+" · "+formatTermName(d.lookupTerm||lookupTerm,language)+" · "+(d.courses.find(c=>c.id)?.id||"—") : sourceName(d.source);
   const trials=active.courses.filter(c=>c.trial).length;
-  const incomplete=(form.missingCourses??[]).filter(id=>!active.courses.some(c=>courseKey(c.id)===courseKey(id)));
+  const incomplete=missingFromForecast(active);
+  const duplicateNotice=!!result.duplicates.length && <div role="alert" className="gpa-caution">
+    {tr("课号重复，已暂停本学期计算","Term calculation paused for duplicates")} · {[...new Set(result.duplicates.map(i=>courseKey(active.courses[i].id)))].join(", ")}
+    <button className="gpa-undo" onClick={()=>showView(0,"gpa-row-"+result.duplicates[0])}>{tr("去核对","Review")}</button>
+  </div>;
   const partialNotice=!!incomplete.length && <p role="alert" className="gpa-caution">{tr("部分课表，仅按已列课程估算。未计入 ","Partial schedule. Estimates omit ")}{incomplete.join(", ")}</p>;
-  const trialNotice=!!trials && <div className="gpa-caution">{tr("自动试填 ","Trial grades · ")}{trials}{tr(" 门，改目标或历史成绩后自动还原。"," reset when you edit history or your target.")} <button className="gpa-undo" onClick={()=>restore({...active,courses:resetTrials(active.courses)})}>{tr("还原待定","Reset trials")}</button></div>;
-  const back=()=>{setMode(0);jumpTo("gpa-editor");};
+  const trialNotice=!!trials && <div className="gpa-caution">{tr("自动试填 ","Trial grades · ")}{trials}{tr(" 门，更改学期目标后自动还原。改历史成绩会保留试填，请重新核对结果。"," reset when you change the semester target. Editing history keeps trial grades. Review the new result.")} <button className="gpa-undo" onClick={()=>restore({...active,courses:resetTrials(active.courses)})}>{tr("还原待定","Reset trials")}</button></div>;
+  function showView(i:number,focus="gpa-views") {
+    if(i!==mode){
+      const url=new URL(window.location.href);
+      if(i) url.searchParams.set("view",views[i]); else url.searchParams.delete("view");
+      url.hash="";
+      window.history.pushState(window.history.state,"",url.pathname+url.search);
+      setMode(i);
+    }
+    jumpTo(focus);
+  }
+  const back=()=>showView(0,"gpa-editor");
   return <main lang={language} className="tool-page gpa">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="gpa" />
     <div className="mx-auto max-w-[76rem] px-5 pb-28 pt-8 sm:px-8">
       <ToolHeading icon="chart" label={t.label} title={t.title} action={["/plan", t.action]}>{t.lead}</ToolHeading>
       {demo && <p className="mb-4 rounded-lg bg-[#fff8d9] p-3 text-sm text-[#665000]">{tr("示例模式 · 退出示例后，这里的成绩和保存的方案会清除。", "Demo mode · Leaving the demo clears these grades and scenarios.")} <button className="gpa-undo" onClick={leaveDemo}>{tr("退出示例","Leave sample")}</button></p>}
       {!persisted && <p role="alert" className={error}>{tr("浏览器无法保存本次输入，刷新会丢失。", "Storage unavailable. Reloading will lose changes.")}</p>}
+      <div id="gpa-views" aria-hidden="true" />
       <nav className="gpa-toggle gpa-switch" aria-label={t.title}>
-        {[tr("学期试算","Calculator"),tr("成绩影响","Sensitivity"),tr("毕业规划","Graduation")].map((label,i)=><button key={i} aria-pressed={mode===i} onClick={()=>setMode(i)}>{label}</button>)}
+        {[tr("学期试算","Calculator"),tr("成绩影响","Sensitivity"),tr("毕业规划","Graduation")].map((label,i)=><button key={i} aria-pressed={mode===i} onClick={()=>showView(i)}>{label}</button>)}
       </nav>
-      {partialNotice}
-      {mode!==0 && <p className="gpa-source">{draftLabel(active)} · {coverage(result)} {trials>0 && tr(" · 含自动试填"," · Includes trials")}</p>}
-      {mode===1 && <Impact form={active} tr={tr} back={back}/>}
-      {mode===2 && <Graduation form={{...active,missingCourses:incomplete}} tr={tr} back={back} update={graduation=>change({graduation})} history={historyPanel}/>}
+      {mode!==0 && (mode===1 || active.graduation?.after) && <>{partialNotice}{duplicateNotice}</>}
+      {mode!==0 && (mode===1 || active.graduation?.after) && <p className="gpa-source">{draftLabel(active)} · {coverage(result)} {trials>0 && tr(" · 含自动试填"," · Includes trials")}</p>}
+      {mode===1 && <Impact form={active} update={impact=>change({impact})} tr={tr} back={back}/>}
+      {mode===2 && <Graduation form={active} tr={tr} back={back} update={graduation=>change({graduation})} history={historyPanel}/>}
       <div hidden={mode!==0}>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
@@ -362,13 +390,13 @@ export default function GpaPage() {
             {form.courses.length > 0 && <ul className={"mt-3 divide-y divide-[#e2e2e2] "+(compact?"gpa-compact":"")}>{active.courses.map((course, index) => {
               const key = courseKey(course.id);
               const past = averages[key];
-              const duplicate = key && form.courses.slice(0, index).some((c) => courseKey(c.id) === key);
+              const duplicate=repeated.includes(index);
               const info = catalog[lookupTerm+"|"+key];
               const loading = isCode(key) && info === undefined && course.creditText === undefined;
               const mismatch = info && course.credits>0 && (course.credits<info.credits || course.credits>info.max);
               const range = info && info.max !== info.credits;
               const invalid = missing.includes(index);
-              return <li key={index} className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.5rem] items-end gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_5rem_9.5rem_2.5rem]">
+              return <li id={"gpa-row-"+index} key={index} className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.5rem] items-end gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_5rem_9.5rem_2.5rem]">
                 <label className={note + " min-w-0"}>{t.course} {index + 1}
                   <input value={course.id} maxLength={40} placeholder="CMSC132" autoComplete="off" onChange={(event) => changeCourse(index, { id: event.target.value.toUpperCase() })} className={field} /></label>
                 <label className={note}>{t.creditsShort}
@@ -392,7 +420,11 @@ export default function GpaPage() {
                   {!range && <button className="ml-2 min-h-11 font-semibold underline" onClick={()=>changeCourse(index,{creditText:undefined,credits:info.credits,creditSource:"catalog"})}>{tr("采用 ","Use ")}{info.credits}</button>}
                 </div>}
                 {info===null && <p className={note+" col-span-full"}>{tr("没查到学分，请手动核对。","Credits unavailable. Check manually.")} <button className="min-h-11 underline" onClick={()=>{const id=lookupTerm+"|"+key; delete creditCache.current[id];setCatalog(old=>{const copy={...old};delete copy[id];return copy;});setRetry(n=>n+1);}}>{tr("重试","Retry")}</button></p>}
-                {duplicate && <p className={error + " col-span-full"}>{tr("课号重复，两行会分别计算。", "Duplicate code. Both rows count separately.")}</p>}
+                {duplicate && <div className="gpa-caution col-span-full">
+                  <p>{tr("课号重复。若是同一门课，请删除多余行。","Duplicate code. Remove the extra row if it is the same class.")}</p>
+                  <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5" checked={!!course.separate} onChange={e=>changeCourse(index,{separate:e.target.checked})}/>
+                    {tr("确认是单独计分的另一门课","Count this separately graded course")}</label>
+                </div>}
                 {invalid && <p className={(loading || (!course.id && !course.creditText && !course.grade) ? note : error) + " col-span-full"}>{loading ? tr("正在查询学分…", "Looking up credits…") :
                   range ? tr("这门课学分可变，请填实际选修学分。","Variable credits. Enter the amount you registered for.") :
                   !course.id && !course.creditText && !course.grade ? tr("输入课号查学分，或直接填学分。","Enter a course code or credits.") :
@@ -402,13 +434,14 @@ export default function GpaPage() {
             })}</ul>}
             {form.courses.length < MAX_GPA_COURSES ? <button onClick={() => change({ source:form.source?.includes(":") ? "mixed" : form.source, courses: [...active.courses, { id: "", credits: 0, grade: "" }] })} className="mt-3 block rounded-lg border border-dashed border-[#ccc] px-4 py-3 text-sm font-semibold text-[#c4122a] hover:bg-[#fafafa]">+ {t.add}</button> : <p className={note}>{tooMany}</p>}
           </section>
-          {historyPanel}
+          {mode!==2 && historyPanel}
         </div>
         <div className="grid min-w-0 gap-4 lg:sticky lg:top-4">
           <section id="gpa-results" className="tool-panel scroll-mt-24">
             <div className="flex flex-wrap items-center justify-between gap-2"><h2>{t.results}</h2><a href="#gpa-editor" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#b11026]">↑ {tr("编辑课程","Edit courses")}</a></div>
             <p className="text-sm font-semibold text-[#444]">{sourceName(active.source)} · {coverage(result)}</p>
             {partialNotice}
+            {duplicateNotice}
             {trialNotice}
             <div aria-live="polite">
               <dl className="mt-3 grid grid-cols-2 gap-2">
@@ -418,7 +451,7 @@ export default function GpaPage() {
                   </div>)}
               </dl>
               {missing.length > 0 ? <p className={error + " break-words"}>{tr("计算已暂停，请补全学分", "Calculation paused. Check credits for")} · {missing.map((i) => name(form.courses[i])).join(", ")}</p> :
-                <p className={note + " mt-2"}>{term?.credits ? t.counted.replace("{n}", String(count(term.credits))) : t.none}
+                <p className={note + " mt-2"}>{term?.credits ? t.counted.replace("{n}", String(count(term.credits))) : result.duplicates.length ? "" : noGradedTerm ? tr("本学期无计分课程。","No GPA-bearing courses this term.") : t.none}
                   {result.remaining > 0 && <> · {count(result.remaining)} {tr("学分待定，暂未计入", "pending credits excluded so far")}</>}
                   {result.excluded > 0 && <> · {result.excluded} {tr("门不计入", "excluded courses")}</>}</p>}
               {(badCurrent || badCredits || badPoints) && <p className={error}>{tr("请修正历史成绩后再查看累计 GPA 和目标。", "Correct your GPA history for cumulative results and targets.")}</p>}
@@ -446,6 +479,10 @@ export default function GpaPage() {
                 <b>{GRADES[baseline+i-1]}</b><strong>{display(calculate(f).total?.gpa)}</strong>
               </button>)}</div>
             </div>}
+            <div className="gpa-next">
+              <button onClick={()=>showView(1)}>{tr("看单科影响","Grade impact")} →</button>
+              <button onClick={()=>showView(2)}>{tr("规划毕业 GPA","Graduation GPA")} →</button>
+            </div>
           </section>
           <section className="tool-panel">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -460,7 +497,7 @@ export default function GpaPage() {
               const stats = calculate(snapshot);
               return <div key={i} className="mt-3 border-t border-[#e2e2e2] pt-3">
                 <p className="break-words font-semibold">{snapshot.name || tr("预测 ","Scenario ")+(i+1)}</p>
-                <p className={note}>{!!snapshot.missingCourses?.length && tr("部分课表 · ","Partial · ")}{sourceName(snapshot.source)} · {coverage(stats)}</p>
+                <p className={note}>{!!missingFromForecast(snapshot).length && tr("部分课表 · ","Partial · ")}{sourceName(snapshot.source)} · {coverage(stats)}</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">{stats.remaining>0 && tr("暂计 · ","Partial · ")}{tr("学期", "Term")} {display(stats.term?.gpa)} · {tr("累计", "Overall")} {display(stats.total?.gpa)}</p>
                 {snapshot.target && <p className={note}>{tr("目标 ","Target ")}{snapshot.target} · {status(stats)}</p>}
                 <p className={note + " my-2 break-words"}>{snapshot.courses.map((c,j) => (c.id || "#" + (j+1)) + " " + (c.grade || "?")).join(" · ")}</p>
@@ -477,7 +514,7 @@ export default function GpaPage() {
     {mode===0 && form.courses.length > 0 && <button className="gpa-dock" onClick={()=>jumpTo(showEditor ? "gpa-editor" : "gpa-results")}>
       <span>{result.remaining ? tr("已填","Graded") : tr("学期","Term")}<b>{display(term?.gpa)}</b></span>
       <span>{result.remaining ? tr("暂计累计","Partial") : tr("累计","Overall")}<b>{display(total?.gpa)}</b></span>
-      <span>{missing.length ? tr("补学分","Credits") : status(result) || coverage(result)}<strong>{showEditor ? tr("↑ 编辑","↑ Edit") : tr("查看结果 ↓","Result ↓")}</strong></span>
+      <span>{result.duplicates.length ? tr("核对重复课","Duplicates") : missing.length ? tr("补学分","Credits") : status(result) || coverage(result)}<strong>{showEditor ? tr("↑ 编辑","↑ Edit") : tr("查看结果 ↓","Result ↓")}</strong></span>
     </button>}
   </main>;
 }

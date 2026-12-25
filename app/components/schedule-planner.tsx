@@ -28,7 +28,7 @@ import { planKey } from "@/lib/plan-key";
 import { optionSectionIds, savedOptionSections } from "@/lib/option-choice";
 import { commitCurrentOption, optionCommitKey, optionSelection, requestPreferences, storedOptionContext, type OptionPreview } from "@/lib/option-confirmation";
 import { sharePath } from "@/lib/shared-schedule";
-import ScheduleDestinations from "./schedule-destinations";
+import ScheduleDestinations, {type WeekUndo} from "./schedule-destinations";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
 import type { CourseTeacher, ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, WaitlistOutcome } from "@/lib/planner";
@@ -105,13 +105,13 @@ const copy = {
     exportNote: "Regular class weeks only, without holidays or final exams. Confirm times and rooms in Testudo.",
     onlineAsync: "Online, no set time (not shown on the grid):", onlineNoTime: "Online · no set time",
     pickedTag: "Your pick",
-    pickedGone: "Your previous sections ({ids}) could not be restored with the current courses and preferences. Your registration checklist and its registered marks are kept. Review a candidate below, then confirm to replace the checklist.",
+    pickedGone: "Your previous sections ({ids}) could not be restored with the current courses and preferences. Your registration checklist and its registered marks are kept. Review a candidate below, then confirm your new pick.",
     checkingPick: "Checking your previous pick against the latest courses and preferences. Your registration checklist is kept while this is checked.",
     uncheckedPick: "Your previous pick could not be checked. Your registration checklist and its registered marks are kept; retry generation or adjust the preferences.",
-    previewTag: "Preview", previewTitle: "Schedule preview · not confirmed", confirmReplacement: "Confirm this schedule and replace checklist",
-    confirmHint: "Confirming replaces the checklist with these sections. Registered marks stay only for unchanged sections.",
+    previewTag: "Preview", previewTitle: "Schedule preview · not confirmed", confirmReplacement: "Use this schedule",
+    confirmHint: "This changes your plan only. Update your week or registration list separately under Save and share.",
     confirmationChanged: "The plan, preferences or pick changed in another page. Wait for the latest options and review them before confirming again.",
-    confirmationUnavailable: "The browser could not read the latest saved plan. Keep this page open and retry before replacing the checklist.", reloadPlan: "Reload latest plan",
+    confirmationUnavailable: "The browser could not read the latest saved plan. Keep this page open and retry before changing your pick.", reloadPlan: "Reload latest plan",
     incompleteTag: "Missing", incompleteTitle: "This schedule is incomplete",
     incompleteBody: "These courses could not be placed and are not in this schedule, its share link, calendar file, or registration checklist:",
     updating: "Updating options for your latest changes…", autoNote: "Options update automatically when you change courses or preferences.",
@@ -188,13 +188,13 @@ const copy = {
     exportNote: "只包含正常上课周，已去掉假期，不含期末考试。请以 Testudo 的时间和教室为准。",
     onlineAsync: "线上、无固定时间（不显示在课表格子里）：", onlineNoTime: "线上 · 无固定时间",
     pickedTag: "你选的方案",
-    pickedGone: "按当前课程和偏好，没能恢复原来的班次（{ids}）。原选课清单和已注册勾选已保留。请先查看下方候选，再确认是否替换清单。",
+    pickedGone: "按当前课程和偏好，没能恢复原来的班次（{ids}）。原选课清单和已注册勾选已保留。请先查看下方候选，再确认选用哪份课表。",
     checkingPick: "正在按最新课程和偏好核对之前的选择。核对期间会保留原选课清单。",
     uncheckedPick: "暂时没能核对之前的选择，原选课清单和已注册勾选已保留。请重新生成或调整偏好。",
-    previewTag: "预览", previewTitle: "课表预览 · 尚未确认", confirmReplacement: "确认此课表并替换清单",
-    confirmHint: "确认后将用这些班次替换清单；只有未换班的课程会保留已注册勾选。",
+    previewTag: "预览", previewTitle: "课表预览 · 尚未确认", confirmReplacement: "选用这份课表",
+    confirmHint: "确认只改变排课选择。更新周课表或选课清单，请前往“保存和分享”。",
     confirmationChanged: "方案、偏好或选择已在其他页面更新。请等待最新结果，查看后再确认。",
-    confirmationUnavailable: "浏览器暂时无法读取最新保存的方案。请保持页面打开，重试后再替换清单。", reloadPlan: "重新载入最新方案",
+    confirmationUnavailable: "浏览器暂时无法读取最新保存的方案。请保持页面打开，重试后再选用课表。", reloadPlan: "重新载入最新方案",
     incompleteTag: "缺少", incompleteTitle: "这个方案不完整",
     incompleteBody: "下面这些课没能排进来，不在这个方案里，也不会出现在分享链接、日历文件和选课清单中：",
     updating: "正在根据最新的改动更新方案…", autoNote: "修改课程或排课偏好后，方案会自动更新。",
@@ -544,6 +544,10 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   }, []);
   const [comparePlan, setComparePlan] = useState<string | null>(null);
   const [baseline, setBaseline] = useState<Record<string,string>>({});
+  const [compareWith,setCompareWith]=useState<Record<string,string>>({});
+  const [changesOnly,setChangesOnly]=useState(true);
+  const [weekUndo,setWeekUndo]=useState<WeekUndo|null>(null);
+  const setTarget=(key:string)=>setCompareWith(old=>({...old,[choiceKey]:key}));
   const comparing = comparePlan === choiceKey;
   const setComparing = (on: boolean) => setComparePlan(on ? choiceKey : null);
   const [optionSort, setOptionSort] = useState<OptionSort>("best");
@@ -742,6 +746,12 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   };
   const pickOption = (option: ScheduleOption) => {
     if (!ready) return;
+    if(reference && option!==chosen){
+      // Keep the inspected pair together when the comparison panel reopens.
+      const pinnedBase=optionKey(reference)===baseline[choiceKey];
+      // When the pinned baseline itself is picked, keep the other column.
+      if (!pinnedBase || reference!==option) setTarget(optionKey(pinnedBase ? option : reference));
+    }
     if (replacementRequired) {
       setPreviewPick({ context: commitContextKey, sectionIds: optionSectionIds(option) });
       setConfirmationError(null); setShareUrl(""); setShareCopied(false);
@@ -997,7 +1007,8 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
       {prefsChanged && !windowValid && <p role="status" className="mt-3 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">{t.staleOptions}</p>}
       {sameValue && <p className="schedule-tie">{zh ? "各课表的"+primaryLabel+"相同" : "Same "+primaryLabel.toLowerCase()+" across options"} · {primaryValue(options[0])}</p>}
       {comparing && options.length > 1 && chosen ?
-        <OptionComparison busy={busyBlocks} term={term} prereqs={prereqNeeds} sort={optionSort} relativeTo={baseline[choiceKey] ?? ""} setRelativeTo={key => setBaseline(old => ({...old, [choiceKey]: key}))} options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
+        <OptionComparison target={compareWith[choiceKey]??""} setTarget={setTarget} changesOnly={changesOnly} setChangesOnly={setChangesOnly}
+          busy={busyBlocks} term={term} prereqs={prereqNeeds} sort={optionSort} relativeTo={baseline[choiceKey] ?? ""} setRelativeTo={key => setBaseline(old => ({...old, [choiceKey]: key}))} options={sortedOptions} original={options} chosen={chosen} courseIds={scheduleRequest.courseIds}
           language={language} preview={replacementRequired} ready={ready} onPick={option => {
             if (option !== chosen) pickOption(option);
             setComparing(false);
@@ -1095,7 +1106,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
           const colon = language === "zh" ? "：" : ": ";
           return <div id="schedule-save" className="mb-3 mt-5 rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
             <h4 className="font-semibold">{t.saveTitle}</h4>
-            <ScheduleDestinations plannedCredits={creditsLabel} key={choiceKey+optionKey(chosen)+chosenMissing.join()} option={chosen} others={options.filter(o=>o!==chosen)}
+            <ScheduleDestinations undo={weekUndo?.week.term===term ? weekUndo:null} setUndo={setWeekUndo} plannedCredits={creditsLabel} key={choiceKey+optionKey(chosen)+chosenMissing.join()} option={chosen} others={options.filter(o=>o!==chosen)}
               slot={choiceKey.endsWith(":B")?"B":"A"} title={optionTitle(chosen)} risks={risks?.notices ?? []} zh={zh} missing={chosenMissing} term={term} termName={termName}
               filters={Object.fromEntries(courses.map(c=>[c.courseId,{pinnedSectionId:c.pinnedSectionId,excludedSectionIds:c.excludedSectionIds}]))} />
             {chosenMissing.length===0 && <a className="plan-gpa-link" href={gpaLink}>{zh ? "用这份课表算 GPA" : "Estimate GPA for this schedule"} <span>↗</span></a>}

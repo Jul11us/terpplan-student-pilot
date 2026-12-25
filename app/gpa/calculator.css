@@ -79,3 +79,41 @@
   .gpa .gpa-compact li { grid-template-columns:minmax(0,1fr) 3rem 4rem 2.2rem }
   .gpa .gpa-toggle button { font-size:.75rem }
 }
+
+.gpa-next { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem }
+.gpa-next button,.gpa-convert { min-height:2.8rem; padding:.5rem; font-size:.85rem; color:#961228; font-weight:600; border:1px solid #e4c9cd; border-radius:.7rem; background:#fff8f8 }
+.gpa-next button { flex:1 1 7rem }
+.gpa-next button:hover,.gpa-convert:hover { border-color:#ae1026 }
+.impact-takeaway { display:grid; gap:.18rem; padding:.85rem; color:#242424; background:#f4f4f4; border-left:.2rem solid #b11026; border-radius:.35rem .7rem .7rem .35rem; font-variant-numeric:tabular-nums }
+.impact-takeaway b { font-size:1rem }
+.gpa-insight .impact-course { border-bottom:1px solid #eee; padding-block:.9rem; break-inside:avoid }
+.gpa-insight .impact-course small { font-size:.8rem; color:#535353 }
+.gpa-insight .gpa-caution { margin:0 }
+.gpa-insight .impact-modes { background:white; padding:0; gap:.55rem }
+.impact-modes button { border:1px solid #ddd }
+.gpa #gpa-editor [type=checkbox] { flex-shrink:0; min-height:1.25rem; accent-color:#ad1226 }
+.gpa #gpa-editor .gpa-caution label { white-space:normal }
+.gpa :is(#gpa-editor,#gpa-results,[id^=gpa-row-]) { scroll-margin-top:4.6rem }
+@media(max-width:63.99rem) {
+ .gpa-switch { position:sticky; top:.35rem; z-index:24; box-shadow:0 0 0 .36rem #f7f7f7 }
+ .gpa :is(input,select,button,a) { scroll-margin-top:5rem }
+ .gpa-insight .impact-summary { grid-template-columns:1fr 1fr minmax(5.2rem,1.25fr) }
+ .gpa-insight .impact-picker select { padding-inline:.2rem }
+ .gpa-insight .impact-course>div { font-size:.84rem }
+}
+@media(max-width:39.99rem){
+ .gpa .impact-summary { gap:.2rem }
+ .gpa .impact-summary select { font-size:1rem }
+ .gpa .impact-takeaway { font-size:.85rem }
+ .gpa .gpa-caution { margin:.4rem 0 }
+ .gpa .gpa-insight { gap:.6rem }
+}
+
+#gpa-views { scroll-margin-top:.5rem }
+@media (max-width:39.99rem){
+ .gpa .tool-heading { position:relative; margin-bottom:1rem; gap:.5rem }
+ .gpa .tool-shortcut { position:absolute; right:0; top:-.5rem; padding:.4rem .65rem; min-height:2.6rem; font-size:.8rem }
+ .gpa .tool-heading h1 { margin-top:1rem }
+ .gpa .tool-description { font-size:.875rem; line-height:1.5 }
+ .gpa .gpa-caution .gpa-undo { padding-inline:.3rem }
+}
