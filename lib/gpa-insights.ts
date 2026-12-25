@@ -1,4 +1,4 @@
-import { calculate, combinedGpa, decimal, GRADE_POINTS, GRADES, missingFromForecast, neededAverage, type SavedGpa, type Scored } from "./gpa";
+import { calculate, isBlankRow, combinedGpa, decimal, GRADE_POINTS, GRADES, missingFromForecast, neededAverage, type SavedGpa, type Scored } from "./gpa";
 
 export type ImpactMode=NonNullable<SavedGpa["impact"]>;
 const steps=GRADES.filter(g=>g!=="A+" && g!=="XF");
@@ -10,15 +10,19 @@ function projectedGrade(current:Scored,mode:ImpactMode):Scored {
 // One independent change at a time. Use the original denominator and full
 // precision throughout, even when the displayed GPA has been truncated.
 export function sensitivity(form:SavedGpa, mode:ImpactMode) {
-  const {total,term}=calculate(form);
+  const {total,term,remaining}=calculate(form);
   if(total?.gpa==null || term?.gpa==null) return [];
   const overall=total.gpa, semester=term.gpa;
+  const target=remaining || missingFromForecast(form).length ? null : decimal(form.target,4);
   const rows=form.courses.flatMap((c,index)=>{
     if (!Object.hasOwn(GRADE_POINTS,c.grade)) return [];
     const grade=projectedGrade(c.grade as Scored,mode);
     // Credits have at most three decimals and points one. Resolve equal gains exactly.
     const gain=Math.round(c.credits*(GRADE_POINTS[grade]-GRADE_POINTS[c.grade as Scored])*10000)/10000;
-    return [{index,grade,course:c,change:gain/total.credits,overall:overall+gain/total.credits,term:semester+gain/term.credits}];
+    const current=GRADE_POINTS[c.grade as Scored];
+    const required=target===null?null:current+(target-overall)*total.credits/c.credits;
+    const minimum=required===null ? null : [...steps].reverse().find(g=>GRADE_POINTS[g]+1e-9>=required)??"impossible";
+    return [{index,grade,course:c,minimum,change:gain/total.credits,overall:overall+gain/total.credits,term:semester+gain/term.credits}];
   });
   const byLoss=mode==="down" || rows.every(r=>r.change<=0);
   return rows.sort((a,b)=>(byLoss ? a.change-b.change : b.change-a.change) || a.index-b.index);
@@ -35,7 +39,7 @@ export function switchGraduationStart(plan:GraduationPlan,after:boolean):Graduat
 
 export function graduationBlock(form:SavedGpa){
   const stats=calculate(form);
-  if(!form.courses.length) return "empty";
+  if(!form.courses.some(c=>!isBlankRow(c))) return "empty";
   if(missingFromForecast(form).length) return "omitted";
   if(stats.duplicates.length) return "duplicates";
   if(stats.missing.length) return "credits";
@@ -63,5 +67,12 @@ export function graduationForecast(form:SavedGpa,plan:GraduationPlan) {
   const expected=forecast(GRADE_POINTS[plan.expected]);
   const best=forecast(4);
   const need=neededAverage(goal,start,[{id:"future",credits:remaining,grade:""}]);
-  return {start,goal,remaining,expected,best,need,feasible:best+1e-9>=goal,meets:expected+1e-9>=goal};
+  // If future straight As fall short, calculate how much this term's
+  // projection would have to improve, holding earlier grades fixed.
+  const feasible=best+1e-9>=goal;
+  const shortfall=(goal-best)*(start.credits+remaining);
+  const requiredTerm=!feasible && plan.after && stats.term?.credits && stats.term.gpa!==null
+    ? stats.term.gpa+shortfall/stats.term.credits : null;
+  const scenarios=(["B","B+","A-","A"] as const).map(grade=>({grade,gpa:forecast(GRADE_POINTS[grade])}));
+  return {start,goal,remaining,expected,best,need,feasible,meets:expected+1e-9>=goal,requiredTerm,scenarios};
 }

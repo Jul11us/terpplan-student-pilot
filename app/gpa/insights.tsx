@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {calculate, missingFromForecast, decimal, GRADES, showGpa, type SavedGpa, type Scored} from "@/lib/gpa";
+import {calculate, isBlankRow, missingFromForecast, decimal, GRADES, showGpa, type SavedGpa, type Scored} from "@/lib/gpa";
 import {convertedRemaining, graduationBlock, switchGraduationStart, type ImpactMode, graduationForecast, initialPlan, sensitivity, type GraduationPlan} from "@/lib/gpa-insights";
 
 type Translate = (cn:string,en:string)=>string;
@@ -16,7 +16,7 @@ function GradePicker({label,grade,choose}:{label:string;grade:Scored;choose:(g:S
   </label>;
 }
 
-export function Impact({form,tr,back,update}:Props & {update:(grade:ImpactMode)=>void}) {
+export function Impact({form,tr,back,update,tryGrade}:Props & {update:(grade:ImpactMode)=>void;tryGrade:(index:number,grade:Scored)=>void}) {
   const grade=form.impact??"A";
   const stats=calculate(form);
   const rows=sensitivity(form,grade);
@@ -50,16 +50,20 @@ export function Impact({form,tr,back,update}:Props & {update:(grade:ImpactMode)=
       {largest.change!==0 ? <><b>{leaders.length>1?tr("影响并列最大","Tied for largest effect"):tr("影响最大","Largest effect")} · {leaders.map(r=>courseName(r.index)).join(", ")}</b>
         {leaders.length===1 && <span>{largest.course.grade} → {largest.grade} · {tr("累计","Overall")} {display(stats.total?.gpa)} → {display(largest.overall)}</span>}</>
         : tr("当前假设不会改变 GPA。","This assumption leaves your GPA unchanged.")}
-      {target!==null && <span>{tr("累计目标 ","Overall target ")}{showGpa(target)}</span>}
+      {target!==null && <span>{tr("累计目标 ","Overall target ")}{showGpa(target)} · {tr("单科门槛假定其他成绩不变","Minimums hold other grades fixed")}</span>}
     </div>}
     <div aria-live="polite">
-      {rows.map(({index,course,grade:next,change,term,overall})=><div className="impact-course" key={index}>
+      {rows.map(({index,course,minimum,grade:next,change,term,overall})=><div className="impact-course" key={index}>
         <div><b>{course.id || "#"+(index+1)} · {course.credits} {tr("学分","cr")}</b><strong data-sign={Math.sign(change)}>{diff(change)}</strong></div>
         <div><span>{course.grade} → {next}</span><span>{tr("学期","Term")} {display(term)} · {tr("累计","Overall")} {display(overall)}</span></div>
-        {target!==null && <small>{overall+1e-9>=target?tr("达标","On target"):tr("低于目标","Below target")}</small>}
+        {target!==null && <small>{overall+1e-9>=target?tr("达标","On target"):tr("低于目标","Below target")} · {minimum==="impossible" ? tr("单改此课不够","This course alone cannot close the gap") :
+          minimum==="F" ? tr("此课为 F 也达标","Target holds even with F") : tr("此课至少 ","Need at least ")+minimum}</small>}
         <div className="impact-bar" aria-hidden><i data-sign={Math.sign(change)} style={{width:Math.abs(change)/peak*100+"%"}}/></div>
+        {change!==0 && <button className="impact-copy" onClick={()=>tryGrade(index,next)} aria-label={courseName(index)+tr(" 另存试算 "," try in a copy ")+next}>
+          {tr("另存试算 ","Try in a copy ")}{course.grade} → {next}
+        </button>}
       </div>)}
-      {!rows.length && !stats.duplicates.length && <p>{stats.excluded && stats.excluded===form.courses.length ? tr("这学期的课程均不计 GPA，不会改变累计成绩。","All courses are excluded. Your cumulative GPA stays the same.") : tr("请核对历史 GPA 和学分，并为至少一门计分课选择成绩。","Check credits and history, then enter at least one letter grade.")}</p>}
+      {!rows.length && !stats.duplicates.length && <p>{stats.excluded && stats.excluded===form.courses.filter(c=>!isBlankRow(c)).length ? tr("这学期的课程均不计 GPA，不会改变累计成绩。","All courses are excluded. Your cumulative GPA stays the same.") : stats.missing.length ? tr("请补全学分","Missing credits")+" · "+stats.missing.map(courseName).join(", ") : tr("请核对历史 GPA 和学分，并为至少一门计分课选择成绩。","Check credits and history, then enter at least one letter grade.")}</p>}
     </div>
     <p>{tr("不含免计课。变化量按原始数值四舍五入。升降档按不同绩点计算，A+ 与 A 同档，F 与 XF 同档。","Excludes non-GPA courses. Changes use full precision before rounding. Steps use distinct point values, so A+ and A tie, as do F and XF.")}</p>
     <button className="gpa-undo" onClick={back}>← {tr("编辑课程与成绩","Edit courses and grades")}</button>
@@ -106,10 +110,13 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
           <span>{tr("起点","Starting GPA")} {display(result.start.gpa)} · {credit(result.start.credits)} {tr("学分","credits")}</span>
           <span>{tr("毕业共计 ","Total at graduation ")}{credit(result.start.credits+result.remaining)} {tr("计分学分","GPA credits")}</span>
           <b>{!result.remaining ? (result.meets?tr("已达标","Goal met"):tr("未达标","Below goal")) :
-            !result.feasible ? tr("全 A 也未达标","Beyond straight As") : result.need.state==="needed" ?
+            !result.feasible ? tr("按当前预估，余下全 A 仍不足","Future As alone fall short") : result.need.state==="needed" ?
             tr("至少平均 ","Minimum average ")+(Math.ceil(result.need.average*1000-1e-6)/1000).toFixed(3) : tr("目标已稳住","Goal secured")}</b>
           {result.need.state==="needed" && <span>{tr("若每门同一等级，至少需要 ","For identical grades, aim for at least ")}{result.need.grade}</span>}
           <span>{result.remaining ? tr("全 A 可达 ","Best possible "):tr("最终 GPA ","Final GPA ")}{display(result.best)}</span>
+          {result.requiredTerm!==null && <span>{result.requiredTerm>4+1e-9
+            ? tr("本学期和之后的课全拿 A 也达不到目标。","Even straight As this term and later fall short.")
+            : (result.remaining?tr("若之后全 A，本学期至少需 ","With future As, this term needs "):tr("本学期至少需 ","This term needs "))+(Math.ceil(result.requiredTerm*1000-1e-6)/1000).toFixed(3)}</span>}
           {!!result.remaining && <><GradePicker label={tr("剩下的课都拿","All future grades")} grade={plan.expected} choose={expected=>change({expected})}/>
             <strong>{tr("预计毕业 ","Projected GPA ")}{display(result.expected)} · {result.meets?tr("达标","On target"):tr("未达标","Below goal")}</strong>
             {!result.meets && <span>{tr("距目标还差 ","Short by ")}{(Math.ceil((result.goal-result.expected)*1000-1e-6)/1000).toFixed(3)}</span>}</>}
@@ -117,6 +124,13 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
           invalid ? tr("输入无效，已暂停预测。","Correct your inputs to resume.") :
           !plan.goal || !plan.remaining ? tr("填写目标和剩余学分。新生可留空下方成绩单。","Enter goal and remaining credits. New students can leave history blank.") :
           tr("没有计入 GPA 的学分，无法计算。","At least one GPA-bearing course is needed."))}</span>}
+      </div>}
+      {result && result.remaining>0 && <div className="graduation-paths">
+        <p>{tr("余下课程同一等级时的毕业 GPA","Graduation GPA for uniform future grades")}</p>
+        <div>{result.scenarios.map(({grade,gpa})=><button key={grade} aria-pressed={grade===plan.expected} onClick={()=>change({expected:grade})}>
+          <b>{grade}</b><span>{display(gpa)}</span>
+          <small>{gpa+1e-9>=result.goal?tr("达标","Met"):tr("未达","Short")}</small>
+        </button>)}</div>
       </div>}
       {reason && block!=="duplicates" && <p role="alert">{reason} <button className="gpa-undo" onClick={back}>{tr("编辑课程","Edit courses")}</button></p>}
       {plan.after && !reason && <button className="gpa-undo" onClick={back}>{tr("修改本学期预期成绩","Edit this term’s grades")}</button>}
@@ -132,12 +146,12 @@ export function ForecastComparison({items,tr}:{items:SavedGpa[];tr:Translate}) {
   const base=selected && items.includes(selected)?selected:items[0];
   const total=calculate(base).total?.gpa;
   return <div className="forecast-matrix">
-    <p>{tr("点名称选基准，比较累计 GPA 变化。","Tap a name to compare cumulative GPA against it.")}</p>
+    <p>{tr("点名称选基准。变化量用未截断值计算，可能与显示值相减略有不同。","Tap a name to set the baseline. Deltas use full precision before rounding.")}</p>
     <div><span>{tr("预测","Scenario")}</span><span>{tr("学期","Term")}</span><span>{tr("累计","Overall")}</span><span>{tr("变化","Delta")}</span></div>
     {items.map((item,i)=>{
       const s=calculate(item);
       return <button key={i} aria-pressed={base===item} onClick={()=>setSelected(item)}>
-        <span>{item.name}{!!(s.remaining || item.missingCourses?.length) && tr(" (暂计)"," (partial)")}</span>
+        <span>{item.name}{!!(s.remaining || missingFromForecast(item).length) && tr(" (暂计)"," (partial)")}</span>
         <span>{display(s.term?.gpa)}</span><span>{display(s.total?.gpa)}</span>
         <span>{item===base ? tr("基准","Base") : total==null || s.total?.gpa==null ? "—" : diff(s.total.gpa-total)}</span>
       </button>;

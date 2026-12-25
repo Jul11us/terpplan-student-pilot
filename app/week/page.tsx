@@ -139,7 +139,7 @@ export default function MyWeekPage() {
       const savedDrafts=readWeekDrafts();
       const params=new URL(window.location.href).searchParams;
       const term=params.get("term") || pickWeekTerm(saved) || pickWeekTerm(savedDrafts) || "";
-      const openDraft=!!savedDrafts[term] && (params.has("draft") || !saved[term]);
+      const openDraft=!!savedDrafts[term] && (params.get("draft")==="1" || !saved[term]);
       setDrafts(savedDrafts);
       setPreview(openDraft);
       setDemo(isDemo());
@@ -183,7 +183,13 @@ export default function MyWeekPage() {
     const next = applyWeekChanges(week, changes);
     if (writeMyWeek(next)) { setWeeks((current) => ({ ...current, [next.term]: next })); setJustUpdated(true); }
   };
-  const chooseTerm = (term: string) => { setSelected(term); setPreview(!weeks?.[term]); setChanges([]); setJustUpdated(false); };
+  const chooseTerm = (term:string,showDraft=!weeks?.[term])=>{
+    setSelected(term);setPreview(showDraft);setChanges([]);setJustUpdated(false);
+    const url=new URL(window.location.href);
+    url.searchParams.set("term",term);
+    if(showDraft) url.searchParams.set("draft","1"); else url.searchParams.delete("draft");
+    window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+  };
 
   const t = copy[language];
   // The week on screen, or the term being registered for when there is none (or its dates are over), else the next with dates ahead. Waits for the
@@ -221,7 +227,7 @@ export default function MyWeekPage() {
         className={`min-h-8 rounded-full border px-3 text-xs font-semibold ${term === selected ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#d4d4d4] bg-white text-[#595959] hover:bg-[#f5f5f5]"}`}>{termName(term)}</button>)}</div>}
       {drafts[selected] && <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
         <strong>{preview ? (language==="zh"?"本机草稿":"Local draft") : t.title}</strong>
-        {(!preview || weeks?.[selected]) && <button className="min-h-11 rounded-lg border bg-white px-3" onClick={()=>{setPreview(!preview);setChanges([]);}}>{preview?t.title:(language==="zh"?"查看草稿":"View draft")}</button>}
+        {(!preview || weeks?.[selected]) && <button className="min-h-11 rounded-lg border bg-white px-3" onClick={()=>chooseTerm(selected,!preview)}>{preview?t.title:(language==="zh"?"查看草稿":"View draft")}</button>}
       </div>}
       {!!week?.missing?.length && <p role="alert" className="my-2 rounded-xl bg-[#fff6df] p-3 text-sm text-amber-900">{language==="zh"?"部分课表 · 未排入 ":"Partial week · Missing "}{week.missing.join(", ")}</p>}
       {!!different.length && <p className="my-2 text-sm">{language==="zh"?"与计划 "+week?.planSlot+" 的班次差异":"Changes from Plan "+week?.planSlot} · {different.join(", ")} <a href="/plan" className="underline">{t.plan} →</a></p>}
@@ -232,7 +238,7 @@ export default function MyWeekPage() {
         <ul className="mt-1.5 flex flex-wrap gap-1.5">{load.courses.map((course) => <li key={course.courseId}><a href={`/course/${course.courseId}`} className="inline-flex items-baseline gap-1.5 rounded-lg border border-[#e2e2e2] bg-white px-2 py-1 text-xs hover:border-[#c4122a]"><span className="font-semibold text-[#404040]">{course.courseId}</span>{course.credits !== null && <span className="text-[#595959]">{t.credits(course.credits)}</span>}</a></li>)}</ul>
       </section>}
       {week === null && <div className="mt-5 rounded-2xl border border-[#e2e2e2] bg-[#fafafa] p-5"><p className="text-sm leading-6 text-[#595959]">{t.empty}</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/plan#import" className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white">{t.emptyImport}</Link><Link href="/plan" className="rounded-lg border border-[#8c8c8c] bg-white px-3 py-2 text-xs font-semibold text-[#404040]">{t.emptyButton}</Link></div></div>}
-      {week && !preview && <a className="mt-3 flex min-h-11 items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-[#b11026]" href={"/gpa?source="+week.term+"%3Aweek"}>{language==="zh"?"用本周课表算 GPA":"Estimate GPA from my week"}<span>↗</span></a>}
+      {week && <a className="mt-3 flex min-h-11 items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-[#b11026]" href={"/gpa?source="+week.term+(preview?"%3Adraft":"%3Aweek")}>{preview?(language==="zh"?"仅用草稿里的课程算 GPA":"Estimate GPA from draft only"):language==="zh"?"用本周课表算 GPA":"Estimate GPA from my week"}<span>↗</span></a>}
       {week && !preview && changes.length > 0 && <section role="status" className="mt-5 rounded-2xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-[#665000]">
         <h2 className="text-sm font-semibold">⚠ {t.changesTitle}</h2>
         <ul className="mt-2 space-y-2 text-xs leading-5">{changes.map((change) => <li key={change.sectionId}>

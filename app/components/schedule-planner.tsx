@@ -975,9 +975,20 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
     {error && <p role="alert" className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{error}</p>}
     {!windowValid && !error && <p role="alert" className="mt-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]">{t.invalidWindow}</p>}
     {visibleWarnings.length > 0 && <ul className="mt-5 space-y-2 rounded-xl border border-[#ecd67a] bg-[#fff8d9] p-4 text-sm text-[#665000]">{visibleWarnings.map((warning, index) => <li key={index}>{warningText(warning, language)}</li>)}</ul>}
-    {commitContext.savedIds.length > 0 && !canUseChosen && <div role="status" className="mt-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">
+    {commitContext.savedIds.length > 0 && !canUseChosen && <div id="review-pick" role="status" className="mt-4 rounded-xl border border-[#ecd67a] bg-[#fff8d9] px-4 py-3 text-sm text-[#665000]">
       <p>{ready ? t.pickedGone.replace("{ids}", [...commitContext.savedIds].sort().join(", ")) : error || !windowValid ? t.uncheckedPick : t.checkingPick}</p>
-      {replacementRequired && chosen && ready && <><p className="mt-2 text-xs leading-5">{t.confirmHint}</p><button type="button" onClick={() => commitOption(chosen)} className="mt-2 rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.confirmReplacement}</button></>}
+      {replacementRequired && chosen && ready && <>
+        <p className="mt-2 text-sm font-semibold">{optionTitle(chosen)} · {chosen.selectedSections.length}/{courses.length} {zh?"门已排":"placed"}
+          {chosenMissing.length>0 && <span className="block text-[#a50f22]">{zh?"未排入 ":"Missing "}{chosenMissing.join(", ")}</span>}
+        </p>
+        <p className="mt-2 text-xs leading-5">{t.confirmHint}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" onClick={()=>jump("chosen-week")} className="min-h-11 rounded-lg border bg-white px-3 text-sm">{zh?"查看预览":"Inspect"}</button>
+          <button type="button" onClick={()=>{if(commitOption(chosen)) jump("chosen-week");else jump("review-pick");}} className="min-h-11 rounded-lg bg-[#bd1228] px-3 text-sm font-semibold text-white">
+            {chosenMissing.length?(zh?"选用部分课表 ":"Use partial #"):(zh?"选用课表 ":"Use #")}{options.indexOf(chosen)+1}
+          </button>
+        </div>
+      </>}
     </div>}
     {confirmationError?.context === confirmationDomain && <p role="alert" className="mt-3 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-xs leading-5 text-[#a50f22]">{confirmationError.message}{confirmationError.message === t.confirmationChanged && <> <button type="button" onClick={() => window.location.reload()} className="font-semibold underline underline-offset-2">{t.reloadPlan}</button></>}</p>}
     {generated.requestKey === requestKey && generated.choiceKey === choiceKey && <ScheduleRecovery key={requestKey + generated.prefsKey} diagnostics={generated.diagnostics ?? []} repairs={generated.repairs ?? []} blocks={busyBlocks} pinned={pinned} language={language} disabled={loading || !upToDate} onRepair={applyRepair} onBack={onBack} />}
@@ -1052,7 +1063,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
               </span>
               <span className="result-change" id={`option-change-${options.indexOf(option)}`}>
                 {reference===option ? (zh ? "对比基准" : "Baseline") : diffCount>0 ? <>
-                  {zh?"比":"vs "}{compareTo} · <b>{change ? change.courseId : diffCount+(zh?" 门不同":" changes")}</b>
+                  {zh?"比":"vs "}{compareTo} · {change ? <><b>{change.courseId}</b><span className="changed-section"> #{option.selectedSections.find(section=>section.course_id===change.courseId)?.section_id.split("-").at(-1)}</span></> : <b>{diffCount+(zh?" 门不同":" changes")}</b>}
                 </> : null}
               </span>
               <span className="result-tags" id={`option-summary-${options.indexOf(option)}`}>
@@ -1070,7 +1081,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm text-[#665000]">
           {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>
         </p>}
-        {replacementRequired && <p className="mb-3 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm font-semibold text-[#665000]">{t.previewTitle}</p>}
+        {replacementRequired && <p className="mb-3 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm font-semibold text-[#665000]">{t.previewTitle} · {optionTitle(chosen)} <button type="button" className="min-h-11 font-semibold underline" onClick={()=>jump("review-pick")}>{zh?"核对并选用":"Review selection"} ↑</button></p>}
         {chosenMissing.length > 0 && <div role="alert" className="mb-4 rounded-xl border border-[#f0bcc4] bg-[#fdeef0] px-4 py-3 text-sm text-[#a50f22]"><p className="font-semibold">{t.incompleteTitle}</p><p className="mt-1 text-xs leading-5">{t.incompleteBody} <strong>{chosenMissing.join(", ")}</strong></p></div>}
         <div className="week-title">
           <h4>{optionTitle(chosen)} · {t.calendar}</h4>
@@ -1170,6 +1181,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         {options.length>1 ? (comparing ? (zh?"看课表":"Timetable") : (zh?"对比课表":"Compare")) : (zh?"看结果":"Results")}
       </button>
       {canUseChosen && chosen ? <button type="button" onClick={()=>jump("schedule-save")}>{zh?"保存课表 ":"Save #"}{options.indexOf(chosen)+1}</button> :
+        replacementRequired && ready && chosen ? <button type="button" onClick={()=>jump("review-pick")}>{zh?"核对课表 ":"Review #"}{options.indexOf(chosen)+1}</button> :
         <button type="button" onClick={onBack}>{zh?"找课程":"Courses"}</button>}
     </nav>}
   </section>;

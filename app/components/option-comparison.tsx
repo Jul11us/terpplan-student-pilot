@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { coursePalette, duration, sectionChanges, weekPreviews } from "@/lib/schedule-overview";
 import { isAsyncOnline, meetingDays, meetingMinutes } from "@/lib/meeting-time";
-import { differenceSummary, gapSummary, optionRisks } from "@/lib/schedule-decisions";
+import { sectionDelta, differenceSummary, gapSummary, optionRisks } from "@/lib/schedule-decisions";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { OptionSort } from "@/lib/option-sort";
 import { shownScore } from "@/lib/score-display";
@@ -138,6 +138,8 @@ export function OptionComparison({ busy, term, prereqs, sort, relativeTo, setRel
       {options.map((o,i) => {
         if (o === reference) return null;
         const changes = differenceSummary(reference,o,zh,partial[i] || partial[baseIndex]);
+        const swap=sectionDelta(reference,o,zh);
+        if(swap.length) changes.splice(0,1,...swap);
         if (o.fullSectionIds.length || reference.fullSectionIds.length) changes.unshift([reference,o].filter(v=>v.fullSectionIds.length).map(v=>title(v)+(zh?" 需候补":" needs waitlist")).join(", "));
         return <p key={optionKey(o)}><b>{title(o)} {zh ? "对比" : "vs"} {title(reference)}</b> · {changes.join(" · ") || (zh ? "课程和班次相同" : "Same sections")}</p>;
       })}

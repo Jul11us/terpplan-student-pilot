@@ -117,3 +117,24 @@
  .gpa .tool-description { font-size:.875rem; line-height:1.5 }
  .gpa .gpa-caution .gpa-undo { padding-inline:.3rem }
 }
+
+.gpa-conflict { position:sticky; top:.25rem; z-index:40; margin:.5rem 0; background:#fff6de; border:1px solid #dec683; border-radius:.9rem; padding:.8rem; color:#583d09; font-size:.875rem; line-height:1.5; box-shadow:0 5px 20px #24100010 }
+.gpa-conflict>div { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem }
+.gpa-conflict button { flex:auto; padding:.45rem }
+.gpa-conflict ~ .gpa-switch { position:static }
+.impact-course .impact-copy { justify-self:start; min-height:2.75rem; color:#a10f26; font-weight:600; text-decoration:underline; text-underline-offset:.22rem }
+.gpa-insight .impact-course { gap:.3rem; padding:.7rem 0 .3rem }
+.graduation-paths>div { margin-top:.5rem; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.3rem }
+.graduation-paths button { display:grid; justify-items:center; gap:.12rem; border:1px solid #ddd; padding:.55rem 0; border-radius:.6rem; min-height:2.75rem; font-variant-numeric:tabular-nums; font-size:.875rem }
+.graduation-paths button[aria-pressed=true] { background:#fff4f5; color:#a10f26; border-color:#a10f26 }
+.graduation-report>span { line-height:1.5 }
+@media(max-width:24rem) {
+ .graduation-paths button { font-size:.8rem }
+ .gpa-insight .graduation-report b { font-size:1.25rem }
+ .gpa-conflict button { font-size:.8rem }
+}
+
+.gpa-drafts { border-bottom:1px solid #e4e4e4; margin:.55rem 0; padding-bottom:.3rem }
+.gpa-drafts summary { padding:.65rem .25rem; min-height:2.75rem; cursor:pointer; color:#941427; font-weight:600; font-size:.9rem }
+.gpa-drafts .draft-row { margin-block:.35rem; gap:.25rem }
+.gpa-drafts .draft-row button:first-child { flex:1 1 8rem; text-align:left; overflow-wrap:anywhere }

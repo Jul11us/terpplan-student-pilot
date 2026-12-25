@@ -281,3 +281,9 @@
  .result-picker:has(> :nth-child(3):last-child) [aria-pressed=true] .result-name strong { color:#ae1026 }
  .result-picker:has(> :nth-child(3):last-child) .waitlist-label { grid-column:1/-1 }
 }
+
+#review-pick { scroll-margin-top:1rem }
+#review-pick button { scroll-margin-bottom:6rem }
+@media (max-width:52rem) { .option-compare .comparison-note { margin-top:.4rem } .result-picker .result-change b { display:block; line-height:1.45 } }
+
+@media screen and (max-width:25rem) { .result-picker:has(> :nth-child(3):last-child) .result-change { grid-column:1/-1; text-align:left; padding-left:.2rem } .result-picker:has(> :nth-child(3):last-child) .result-change b {display:inline} .result-picker:has(> :nth-child(3):last-child) .result-tags { grid-column:1/-1; margin-top:-.15rem } .result-picker:has(> :nth-child(3):last-child) .mobile-option-data {gap:.15rem} }

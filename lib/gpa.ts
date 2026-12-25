@@ -67,6 +67,12 @@ export type SavedGpa = { name?: string; draftKey?: string; draftName?: string; m
   impact?: Scored | "up" | "down";
   graduation?: { otherRemaining?: string; goal: string; remaining: string; after: boolean; expected: Scored }; source?: string; lookupTerm?: string; current: string; credits: string; target: string; points?: string; courses: GpaCourse[] };
 export const courseKey = (value: string) => value.toUpperCase().replace(/\s/g, "");
+// Empty rows are UI placeholders. A named course, an explicit credit input
+// (including an invalid one) or a selected grade still needs validation.
+export const isBlankRow=(c:GpaCourse)=>!courseKey(c.id) && !c.grade && c.credits===0 && c.creditText===undefined && !c.priorGrade;
+export function withoutBlanks(form:SavedGpa):SavedGpa {
+  return {...form,courses:form.courses.filter(c=>!isBlankRow(c))};
+}
 
 // A repeated catalog code can be legitimate for separately graded topics.
 // Pause the estimate until the student explicitly acknowledges each extra row.
@@ -89,6 +95,7 @@ export function importCourses(manual: GpaCourse[], source: GpaCourse[], replace:
   const pending = new Map(source.map((course) => [courseKey(course.id), course]));
   const removed: GpaCourse[] = [];
   const merged = manual.flatMap((course) => {
+    if(isBlankRow(course)) return [];
     const key = courseKey(course.id);
     const incoming = pending.get(key);
     if (incoming) {
@@ -107,7 +114,7 @@ export function importCourses(manual: GpaCourse[], source: GpaCourse[], replace:
 // Try two different grades on larger vs smaller credit loads. Prefer the
 // smallest surplus, then the closest grades. This is an example, not an optimum.
 function mixedExample(courses: GpaCourse[], need: Extract<Needed, { state: "needed" }>) {
-  const open = courses.filter((c) => !c.grade).sort((a,b) => b.credits - a.credits);
+  const open = courses.filter((c) => !c.grade && c.credits>0).sort((a,b) => b.credits - a.credits);
   const grades = GRADES.filter((g) => g !== "A+" && g !== "XF" && g !== "F");
   let best = Infinity;
   let example: GpaCourse[] = [];
@@ -148,9 +155,9 @@ export function changeCourseId(c: GpaCourse, id: string): GpaCourse {
 }
 
 export function fillTarget(courses: GpaCourse[], common: Grade, example: GpaCourse[]) {
-  const open = courses.map((c,i) => ({ c, i })).filter(({c}) => !c.grade).sort((a,b) => b.c.credits - a.c.credits);
+  const open = courses.map((c,i) => ({ c, i })).filter(({c}) => !c.grade && c.credits>0).sort((a,b) => b.c.credits - a.c.credits);
   const grades = new Map(open.map(({i}, j) => [i, example[j]?.grade || common]));
-  return courses.map((c,i) => c.grade ? c : { ...c, grade: grades.get(i) ?? common, trial:true, priorGrade:undefined });
+  return courses.map((c,i) => c.grade || !grades.has(i) ? c : { ...c, grade: grades.get(i) ?? common, trial:true, priorGrade:undefined });
 }
 
 export function resetTrials(courses:GpaCourse[]):GpaCourse[] {
@@ -175,7 +182,7 @@ export function sourceDraft(current: SavedGpa, drafts: Record<string, SavedGpa>,
 }
 
 export function projectGrades(form: SavedGpa, grade: Grade): SavedGpa {
-  return { ...form, courses: form.courses.map(c => c.grade ? c : { ...c, grade, trial:true, priorGrade:undefined }) };
+  return { ...form, courses: form.courses.map(c => c.grade || !(c.credits>0) ? c : { ...c, grade, trial:true, priorGrade:undefined }) };
 }
 
 type Outcome = Needed | { state: "met" | "short"; difference: number };
@@ -189,14 +196,14 @@ export function calculate(form: SavedGpa) {
   const badPoints = !!form.points && (points === null || !credits || points > 4 * credits + 1e-9 || current === null || showGpa(points / credits) !== showGpa(current));
   const before = { gpa: points !== null && credits ? points / credits : current, credits: credits ?? 0 };
   const counted = (c: GpaCourse) => !c.grade || scored(c.grade);
-  const missing = form.courses.flatMap((c, i) => counted(c) && !(c.credits > 0 && c.credits <= 20) ? [i] : []);
+  const missing = form.courses.flatMap((c, i) => counted(c) && !isBlankRow(c) && !(c.credits > 0 && c.credits <= 20) ? [i] : []);
   const excluded = form.courses.filter((c) => !counted(c)).length;
   const remaining = form.courses.filter((c) => !c.grade).reduce((sum,c) => sum + c.credits, 0);
   const duplicates=duplicateRows(form.courses).filter(i=>!form.courses[i].separate);
   const term = missing.length || duplicates.length ? null : termGpa(form.courses);
   const total = !term || badCurrent || badCredits || badPoints ? null : combinedGpa(before,term);
   let need: Outcome | null = null;
-  if (total && target !== null) {
+  if (total && target !== null && !missingFromForecast(form).length) {
     need = neededAverage(target, before, form.courses);
     if (need.state === "none" && total.gpa !== null) {
       const difference = target - total.gpa;
@@ -220,7 +227,7 @@ export function parseSavedGpa(raw: unknown): SavedGpa | null {
       ...(course.trial===true && validGrade(course.grade) ? {trial:true} : {}),
       ...(validGrade(course.priorGrade) && !course.grade ? {priorGrade:course.priorGrade} : {}), ...(["week","catalog","manual"].includes(course.creditSource ?? "") ? { creditSource: course.creditSource } : {}), grade: validGrade(course.grade) ? course.grade : "" }];
   }).slice(0, MAX_GPA_COURSES);
-  const source = typeof value.source === "string" && /^(?:\d{6}:(?:A|B|week)|mixed|manual)$/.test(value.source) ? value.source : "";
+  const source = typeof value.source === "string" && /^(?:\d{6}:(?:A|B|week|draft)|mixed|manual)$/.test(value.source) ? value.source : "";
   const plan = value.graduation as Partial<NonNullable<SavedGpa["graduation"]>> | undefined;
   const graduation = plan && typeof plan.goal==="string" && typeof plan.remaining==="string" && typeof plan.expected==="string" && scored(plan.expected)
     ? { ...(typeof plan.otherRemaining==="string" ? {otherRemaining:plan.otherRemaining} : {}), goal:plan.goal, remaining:plan.remaining, after:plan.after===true, expected:plan.expected } : undefined;
@@ -236,19 +243,59 @@ export function parseSavedGpa(raw: unknown): SavedGpa | null {
 
 export function readGpa() {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(storageKey(GPA_KEY)) ?? "null");
+    const revision=window.localStorage.getItem(storageKey(GPA_KEY));
+    const raw=JSON.parse(revision??"null");
+    if(revision!==null && (!raw || typeof raw!=="object" || !Array.isArray(raw.courses))) return null;
     const snapshots: SavedGpa[] = Array.isArray(raw?.snapshots) ? raw.snapshots.slice(0,3).map(parseSavedGpa).filter(Boolean) : [];
     const drafts: Record<string,SavedGpa> = {};
     for (const value of Array.isArray(raw?.drafts) ? raw.drafts : []) {
       const form = parseSavedGpa(value);
       if (form) drafts[draftId(form)] = form;
     }
-    return { form: parseSavedGpa(raw), snapshots, drafts };
+    return { form: parseSavedGpa(raw), snapshots, drafts, revision };
   } catch { return null; }
 }
-export function writeGpa(value: SavedGpa, snapshots: SavedGpa[], drafts: Record<string,SavedGpa> = {}) {
+export type GpaCollection={form:SavedGpa;snapshots:SavedGpa[];drafts:Record<string,SavedGpa>};
+export function encodeGpa({form,snapshots,drafts}:GpaCollection) {
+  const stored=(f:SavedGpa)=>({...withoutBlanks(f),version:2});
+  return JSON.stringify({...stored(form),drafts:Object.values(drafts).map(stored),snapshots:snapshots.map(stored)});
+}
+
+// Recheck at write time. Background tabs may not have received the storage
+// event yet, especially after navigating back to a cached copy of the page.
+export function saveGpaIfCurrent(data:GpaCollection,expected:string|null|undefined) {
   try {
-    window.localStorage.setItem(storageKey(GPA_KEY), JSON.stringify({ ...value, version: 2, drafts: Object.values(drafts).map(item=>({...item,version:2})), snapshots: snapshots.map((item) => ({ ...item, version: 2 })) }));
-    return true;
-  } catch { return false; }
+    const key=storageKey(GPA_KEY);
+    if(expected===undefined) return {status:"unavailable" as const};
+    const next=encodeGpa(data);
+    const latest=window.localStorage.getItem(key);
+    if(latest===next) return {status:"saved" as const,revision:next};
+    if(latest!==expected) return {status:"conflict" as const};
+    window.localStorage.setItem(key,next);
+    return {status:"saved" as const,revision:next};
+  } catch { return {status:"unavailable" as const}; }
+}
+
+// Recover edits from a stale tab as separate drafts. Never displace the
+// latest active forecast, the three saved comparisons or a newer draft.
+export function recoverGpa(local:GpaCollection,base:string|null|undefined,label:string) {
+  const latest=readGpa();
+  if(!latest?.form || !latest.revision) return false;
+  const drafts={...latest.drafts};
+  const known=new Set([latest.form,...latest.snapshots,...Object.values(drafts)].map(f=>JSON.stringify(parseSavedGpa({...f,version:2}))));
+  const prior=base ? JSON.parse(base) : {};
+  const original=new Set([prior,...(Array.isArray(prior.snapshots)?prior.snapshots:[]),...(Array.isArray(prior.drafts)?prior.drafts:[])].map(item=>JSON.stringify(parseSavedGpa(item))));
+  for(const item of [local.form,...local.snapshots,...Object.values(local.drafts)]){
+    const normalized=JSON.stringify(parseSavedGpa({...withoutBlanks(item),version:2}));
+    if(known.has(normalized) || (item!==local.form && original.has(normalized))) continue;
+    const copy=mixedDraft(withoutBlanks(item));
+    copy.draftName=(label+" "+(Object.keys(drafts).length+1)+" · "+(item.draftName || item.name || (item.graduation?.goal ? "GPA "+item.graduation.goal : item.courses.find(c=>c.id)?.id || "GPA"))).slice(0,40);
+    drafts[draftId(copy)]=copy;
+    known.add(normalized);
+  }
+  return saveGpaIfCurrent({form:latest.form,snapshots:latest.snapshots,drafts},latest.revision).status==="saved";
+}
+
+export function writeGpa(form: SavedGpa, snapshots: SavedGpa[], drafts: Record<string,SavedGpa> = {}) {
+  return saveGpaIfCurrent({form,snapshots,drafts},readGpa()?.revision).status==="saved";
 }

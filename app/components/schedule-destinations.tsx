@@ -99,10 +99,11 @@ export default function ScheduleDestinations({undo,setUndo,plannedCredits,zh,ter
         {!!missing.length && !draftSaved && <button onClick={()=>action("draft")}>{draft?tr("更新本机草稿","Update local draft"):tr("另存草稿","Save draft")}</button>}
         <button onClick={()=>action("week")}>{isSame ? tr("更新本周信息","Refresh saved week") : previous ? tr("更新我的一周","Update my week") : tr("设为我的一周","Use as my week")}</button>
         {draft && <a href={"/week?term="+term+"&draft=1"}>{draftSaved?tr("打开草稿","Open draft"):tr("查看原草稿","View previous draft")} →</a>}
+        {draftSaved && <a href={"/gpa?source="+term+"%3Adraft"}>{tr("仅用草稿算 GPA","Estimate draft GPA")} →</a>}
         {undo && undo.week.savedAt===previous?.savedAt && <button onClick={()=>{
           const ok=undoWeekSave(undo.week,undo.before);
           setPrevious(readMyWeeks()[term]??null);setUndo(null);setError(!ok);
-        }}>{tr("撤销保存","Undo save")} · {undo.label}</button>}
+        }}>{tr("撤销周课表保存","Undo week save")} · {undo.label}</button>}
       </div>
     </div>
     <div className="destination-row">
