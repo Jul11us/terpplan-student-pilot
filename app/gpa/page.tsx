@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { SiteHeader } from "@/app/components/site-header";
 import { ToolHeading } from "@/app/components/tool-heading";
 import { useDocumentLanguage } from "@/lib/document-language";
-import { combinedGpa, GRADES, MAX_GPA_COURSES, neededAverage, readGpa, showGpa, termGpa, writeGpa, type Grade, type GpaCourse, type SavedGpa } from "@/lib/gpa";
+import { cleanDecimal as decimal, combinedGpa, GRADES, MAX_GPA_COURSES, neededAverage, readGpa, showGpa, termGpa, writeGpa, type Grade, type GpaCourse, type SavedGpa } from "@/lib/gpa";
 import { pickWeekTerm, readMyWeeks, weekCredits } from "@/lib/my-week";
 import { readLanguage, readSavedState, writeSavedState } from "@/lib/saved-state";
 import { formatTermName } from "@/lib/seat-trends";
@@ -117,7 +117,6 @@ export default function GpaPage() {
   const needText = !need ? "" : need.state === "none" ? t.needNone : need.state === "reached" ? t.needReached
     : need.state === "impossible" ? t.needImpossible.replace("{best}", showGpa(need.best))
     : t.needed.replace("{n}", String(need.credits)).replace("{avg}", (Math.ceil(need.average * 100 - 1e-6) / 100).toFixed(2)).replace("{grade}", need.grade);
-  const decimal = (value: string) => value.replace(",", ".").replace(/[^\d.]/g, "").slice(0, 6);
 
   return <main lang={language} className="tool-page gpa">
     <SiteHeader language={language} onLanguage={() => { const next = language === "en" ? "zh" : "en"; setLanguage(next); writeSavedState({ language: next }); }} current="gpa" />

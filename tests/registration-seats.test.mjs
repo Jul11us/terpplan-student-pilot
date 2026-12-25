@@ -42,3 +42,17 @@ test("no answer is unknown; a section Testudo stopped listing is gone and still 
   assert.equal(gone.state, "gone");
   assert.equal(gone.alternatives[0].section, "0401");
 });
+
+test("a Freshman Connection section is not reported as gone: seat readings leave those out", () => {
+  const [item] = liveRegistration({ courses: [course("MATH141", "FC01")] }, { MATH141: math(2) });
+  assert.deepEqual([item.state, item.alternatives.length], ["unknown", 0]);
+});
+
+test("replacements name the courses they could not be checked against", () => {
+  assert.deepEqual(liveRegistration(day, { MATH141: math(0), CMSC132: cmsc })[0].unchecked, []);
+  assert.deepEqual(liveRegistration(day, { MATH141: math(0) })[0].unchecked, ["CMSC132"]);
+  const tba = { ...cmsc, slots: [slot("CMSC132-0201", 3, meet("TBA", "TBA", "TBA"))] };
+  assert.deepEqual(liveRegistration(day, { MATH141: math(0), CMSC132: tba })[0].unchecked, ["CMSC132"]);
+  const online = { ...cmsc, slots: [slot("CMSC132-0201", 3, [{ days: null, start_time: null, end_time: null, building: "ONLINE", room: null }])] };
+  assert.deepEqual(liveRegistration(day, { MATH141: math(0), CMSC132: online })[0].unchecked, []);
+});

@@ -32,7 +32,7 @@ const copy = {
     saved: (when: string) => `Saved from TerpPlan ${when}. Schedule changes update this list; changing a section clears its registered mark.`,
     confirm: "Seats can go between two readings; confirm each section in Testudo. TerpPlan cannot register you.",
     seats: (n: number) => `${n} open`, gone: "Not listed now", seatsRead: (when: string) => `Seats read ${when}. Updates every minute while this page is open.`, seatsFailed: "Live seats could not be read. What you see is from when you saved.", refresh: "Refresh seats", refreshing: "Reading…",
-    openNow: "Open now and fits your list:", noneOpen: "No open section fits the rest of your list right now.", use: "Use this one", useNote: "Only this list changes, not your planner.", backupTag: "your backup", online: "Online, no set time",
+    openNow: "Open now and fits your list:", noneOpen: "No open section fits the rest of your list right now.", use: "Use this one", useNote: "Only this list changes, not your planner.", unchecked: (ids: string) => `Not checked against ${ids}: no meeting time is known.`, backupTag: "your backup", online: "Online, no set time",
     saveFailed: "Browser storage is unavailable. Changes stay in this tab for now; keep it open and retry saving before reloading or closing it.", retrySave: "Retry saving",
   },
   zh: {
@@ -46,7 +46,7 @@ const copy = {
     saved: (when: string) => `清单保存于 ${when}。课表改动会同步到这里；更换班次后需重新勾选已注册。`,
     confirm: "两次读取之间余位可能变化，请在 Testudo 中确认每个班次。TerpPlan 不能替你注册。",
     seats: (n: number) => `${n} 个空位`, gone: "目前查不到", seatsRead: (when: string) => `余位读取于 ${when}，页面打开时每分钟更新。`, seatsFailed: "暂时读不到实时余位，下面是你保存清单时的情况。", refresh: "刷新余位", refreshing: "正在读取…",
-    openNow: "现在有空位、也放得进清单的班次：", noneOpen: "暂时没有放得进清单的空位班次。", use: "换成这个", useNote: "只改这份清单，不改排课页。", backupTag: "你的备选", online: "线上，无固定时间",
+    openNow: "现在有空位、也放得进清单的班次：", noneOpen: "暂时没有放得进清单的空位班次。", use: "换成这个", useNote: "只改这份清单，不改排课页。", unchecked: (ids: string) => `没能和 ${ids} 核对冲突：不知道上课时间。`, backupTag: "你的备选", online: "线上，无固定时间",
     saveFailed: "浏览器暂时无法保存。改动暂留在这个标签页中；请保持页面打开，并在刷新或关闭前重试保存。", retrySave: "重试保存",
   },
 } as const;
@@ -188,7 +188,7 @@ export default function RegisterPage() {
               {now.alternatives.length ? <><p className="font-semibold">{t.openNow}</p><ul className="mt-2 space-y-2">{now.alternatives.map((item) => <li key={item.section} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {chip(`${course.courseId}:${item.section}`, item.section)}<span className="font-semibold">{t.seats(item.open)}</span>{item.saved && <span>· {t.backupTag}</span>}<span className="min-w-0 flex-1 basis-40">{timesOf(item)}</span>
                 <button type="button" onClick={() => swapSection(course.courseId, course.section, item.section)} className="rounded-md border border-[#8c8c8c] bg-white px-2 py-1 font-semibold text-[#404040] hover:bg-[#eeeeee]">{t.use}</button>
-              </li>)}</ul><p className="mt-2">{t.useNote}</p></> : <p>{t.noneOpen}</p>}
+              </li>)}</ul><p className="mt-2">{t.useNote}{now.unchecked.length > 0 && ` ${t.unchecked(now.unchecked.join(", "))}`}</p></> : <p>{t.noneOpen}</p>}
             </div>}
             {!done && !(replace && now.alternatives.length) && <div className="mt-3 border-t border-[#eeeeee] pt-2 text-xs text-[#595959]">{course.backups.length ? <><span>{t.backups}</span> <span className="mt-1 flex flex-wrap gap-1.5">{course.backups.map((backup) => <span key={backup.section} className="inline-flex items-center gap-1">{chip(`${course.courseId}:${backup.section}`, backup.section)}{backup.full && <span className="text-xs font-semibold text-[#c4122a]">{t.full}</span>}</span>)}</span></> : t.noBackups}</div>}
           </li>;

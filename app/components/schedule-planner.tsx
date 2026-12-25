@@ -481,7 +481,7 @@ export function WeeklyCalendar({ sections: courseSections, language, busyBlocks 
     {walks.length > 0 && <div className="border-t border-[#e2e2e2] bg-[#fff8d9] px-4 py-3 text-xs text-[#665000]">
       <p className="font-semibold">{t.walkTitle}</p>
       <ul className="mt-1 list-disc space-y-1 pl-4">{walks.map((walk) => <li key={walk.day + walk.from.sectionId + walk.to.sectionId}>{fill(t.walkLine, { day: t.weekdays[DAYS.indexOf(walk.day as (typeof DAYS)[number])] ?? walk.day, from: walk.from.sectionId, fromBuilding: walk.from.building, end: displayClock(walk.from.end), to: walk.to.sectionId, toBuilding: walk.to.building, start: displayClock(walk.to.start), gap: walk.gapMinutes, walk: walk.walkMinutes })}</li>)}</ul>
-      <p className="mt-2 text-xs text-[#d4a300]">{t.walkNote}</p>
+      <p className="mt-2 text-xs text-[#665000]">{t.walkNote}</p>
     </div>}
   </div>;
 }

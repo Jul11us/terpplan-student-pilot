@@ -1045,7 +1045,10 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   for (const option of result.options) if (picked.length < MAX_OPTIONS && !picked.includes(option)) picked.push(option);
   const [first, ...others] = picked;
   others.sort((a, b) => a.fullSectionIds.length - b.fullSectionIds.length || shownScore(b.score) - shownScore(a.score) || a.walkMinutes - b.walkMinutes || a.gapMinutes - b.gapMinutes);
-  return { ...result, options: [first, ...others] };
+  const options = [first, ...others];
+  // The search warned about its own picks; say it only if one of these still has an unknown time.
+  const warnings = result.warnings.filter((warning) => warning.code !== "tbaTimes" || options.some((option) => option.unknownSectionIds.length));
+  return { ...result, options, warnings };
 }
 
 export function generateOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, savedSectionIds: string[] = []): PlannerResult {

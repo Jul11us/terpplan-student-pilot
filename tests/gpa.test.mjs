@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { combinedGpa, GRADE_POINTS, neededAverage, parseSavedGpa, showGpa, termGpa } from "../lib/gpa.ts";
+import { cleanDecimal, combinedGpa, GRADE_POINTS, neededAverage, parseSavedGpa, showGpa, termGpa } from "../lib/gpa.ts";
 
 const course = (credits, grade = "") => ({ id: "X", credits, grade });
 
@@ -43,4 +43,11 @@ test("a damaged saved copy keeps only what is valid", () => {
   assert.equal(parseSavedGpa(null), null);
   assert.deepEqual(parseSavedGpa({ current: "3.41", credits: "abc", target: 3, courses: [{ id: "CMSC132", credits: 4, grade: "Z" }, { id: 5 }, { id: "MATH141", credits: 99, grade: "A" }] }),
     { current: "3.41", credits: "", target: "", courses: [{ id: "CMSC132", credits: 4, grade: "" }] });
+});
+
+test("whatever the number fields keep is read back from the saved copy", () => {
+  for (const [typed, kept] of [["3.2567", "3.256"], ["1..2", "1."], ["3,5", "3.5"], ["abc", ""], [".5", ".5"], ["1234", "123"]]) {
+    assert.equal(cleanDecimal(typed), kept);
+    assert.equal(parseSavedGpa({ current: kept, courses: [] }).current, kept);
+  }
 });

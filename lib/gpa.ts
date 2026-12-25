@@ -49,6 +49,9 @@ export function neededAverage(target: number, before: GpaRecord, courses: GpaCou
 // Three decimals, cut rather than rounded, so 3.4999 never reads as having reached 3.5.
 export const showGpa = (value: number) => (Math.floor(value * 1000 + 1e-6) / 1000).toFixed(3);
 
+// What the number fields keep of what is typed: digits and one point, three decimals (what parseSavedGpa reads back).
+export const cleanDecimal = (value: string) => /^\d{0,3}(?:\.\d{0,3})?/.exec(value.replace(",", ".").replace(/[^\d.]/g, ""))![0];
+
 export const GPA_KEY = "terpplan:gpa";
 export const MAX_GPA_COURSES = 12;
 export type SavedGpa = { current: string; credits: string; target: string; courses: GpaCourse[] };
