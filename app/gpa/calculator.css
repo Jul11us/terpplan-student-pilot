@@ -145,4 +145,11 @@
 .gpa .gpa-repeat-fields { display:grid; grid-template-columns:1fr 1fr; gap:.25rem .75rem; padding:.75rem; border-radius:.75rem; background:#f5f5f5; line-height:1.5 }
 .gpa #gpa-editor .gpa-repeat-fields > :is(p,.gpa-check) { grid-column:1/-1 }
 .gpa .gpa-repeat-fields :is(select,label:not(.gpa-check) input) { display:block; width:100%; min-height:2.75rem; margin-top:.25rem; padding-inline:.6rem; border:1px solid #ccc; border-radius:.5rem; background:#fff; color:#1f1f1f; font-size:1rem }
-.gpa .gpa-repeat-fields a { color:#c4122a; font-weight:600 }
+.gpa .gpa-repeat a { color:#c4122a; font-weight:600 }
+
+.gpa .gpa-planned { display:grid; gap:.6rem; justify-items:start }
+.gpa .gpa-planned > :not(.gpa-undo) { width:100% }
+.gpa .gpa-planned .gpa-repeat-fields { grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; gap:.25rem .5rem }
+.gpa .gpa-planned .gpa-repeat-fields > :is(p,.gpa-check) { grid-column:1/-1 }
+.gpa .gpa-planned [type=checkbox] { margin-top:0; accent-color:#ad1226 }
+@media(max-width:39.99rem){ .gpa .gpa-planned .gpa-repeat-fields { grid-template-columns:1fr 1fr } .gpa .gpa-planned .gpa-repeat-fields .gpa-undo { justify-self:end } }

@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {sourceDraft,calculate,parseSavedGpa,changeCourseId,showGpa,GRADE_POINTS,GRADES} from "../lib/gpa.ts";
-import {sensitivity,convertedRemaining,graduationForecast,switchGraduationStart,graduationBlock} from "../lib/gpa-insights.ts";
+import {sensitivity,convertedRemaining,graduationForecast,switchGraduationStart,graduationBlock,plannedRepeats} from "../lib/gpa-insights.ts";
 import {comparisonPair,optionKey} from "../lib/option-sort.ts";
 import {differenceSummary} from "../lib/schedule-decisions.ts";
 import {readMyWeeks,writeMyWeek,writeMyWeeks,undoWeekSave} from "../lib/my-week.ts";
@@ -98,4 +98,54 @@ test("undoing a weekly save never resurrects a different term removed in another
   writeMyWeeks({"202701":update});
   assert.ok(undoWeekSave(update,before));
   assert.deepEqual(Object.keys(readMyWeeks()),["202701"]);
+});
+
+test("a course to repeat in a later term adds its credits, and an early one drops the earlier grade",()=>{
+  const sheet={current:"2.500",credits:"60",target:"",courses:[]};
+  const repeat={id:"MATH140",grade:"D",creditText:"4",early:true};
+  const later={goal:"3.000",after:false,remaining:"60",expected:"A-",repeats:[repeat]};
+  const f=graduationForecast(sheet,later);
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} ${b}`);
+  assert.equal(f.total,120);
+  assert.equal(f.dropped,4);
+  near(f.expected,(150-4+64*3.7)/120);
+  near(f.need.average,(360-146)/64);
+  near(f.withoutRepeats,(150+60*3.7)/120);
+  // Repeated after the first 24 credits, both grades stay.
+  const both=graduationForecast(sheet,{...later,repeats:[{...repeat,early:false}]});
+  assert.equal(both.total,124);
+  near(both.expected,(150+64*3.7)/124);
+  // Unfinished rows change nothing; wrong credits, a second repeat or grades the transcript cannot hold stop it.
+  const plain=graduationForecast(sheet,{...later,repeats:undefined});
+  assert.deepEqual(graduationForecast(sheet,{...later,repeats:[{...repeat,grade:""},{...repeat,creditText:""}]}),plain);
+  assert.equal(plain.withoutRepeats,null);
+  assert.equal(plannedRepeats(sheet,{...later,repeats:[{...repeat,creditText:"-4"}]}).issue,"credits");
+  assert.equal(plannedRepeats(sheet,{...later,repeats:[repeat,{...repeat,id:"math 140"}]}).issue,"twice");
+  assert.equal(graduationForecast(sheet,{...later,repeats:[repeat,{...repeat,id:"math 140"}]}),null);
+  assert.equal(graduationForecast({...sheet,current:"4.000",credits:"4"},{...later,repeats:[repeat]}),null);
+  // Every earlier credit may be replaced.
+  near(graduationForecast({...sheet,current:"1.000",credits:"4"},{...later,remaining:"0"}).expected,3.7);
+});
+
+test("later repeats after this term: this term's course can be the earlier attempt, but not already a repeat",()=>{
+  const now={current:"2.500",credits:"60",target:"",courses:[course("MATH140",4,"D"),course("ENGL101",3,"B")]};
+  const later={goal:"4.000",after:true,remaining:"53",expected:"A",repeats:[{id:"MATH140",grade:"D",creditText:"4",early:true}]};
+  const f=graduationForecast(now,later);
+  assert.equal(f.start.credits,67);
+  assert.equal(f.total,120);
+  assert.ok(Math.abs(f.expected-(150+9+57*4)/120)<1e-9);
+  assert.equal(f.requiredTerm,null);
+  const again={...now,courses:[{...course("MATH140",4,"B"),repeat:{grade:"D",early:true}}]};
+  assert.equal(plannedRepeats(again,later).issue,"twice");
+  assert.equal(plannedRepeats(again,later).allCredits,8);
+  // From the transcript, this term is still ahead, so listing its repeat here is right.
+  assert.equal(plannedRepeats(again,{...later,after:false}).issue,null);
+});
+
+test("later repeats are saved, stay when the starting point changes, and bad saved rows are dropped",()=>{
+  const repeats=[{id:"MATH140",grade:"D",creditText:"4",early:true}];
+  const copy=parseSavedGpa({...form,version:2,graduation:{...plan,repeats:[...repeats,{id:"X",grade:"P",creditText:"3"},null]}});
+  assert.deepEqual(copy.graduation.repeats,repeats);
+  assert.deepEqual(switchGraduationStart(copy.graduation,true).repeats,repeats);
+  assert.equal("repeats" in parseSavedGpa({...form,version:2,graduation:plan}).graduation,false);
 });

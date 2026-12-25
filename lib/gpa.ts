@@ -70,9 +70,13 @@ export function creditInput(raw: string) {
 }
 export const GPA_KEY = "terpplan:gpa";
 export const MAX_GPA_COURSES = 12;
+// UMD allows 18 repeated credits, so six courses are enough.
+export const MAX_PLANNED_REPEATS = 6;
+// A course to be repeated after the starting point of the graduation plan.
+export type PlannedRepeat = { id: string; grade: Scored | ""; creditText: string; early: boolean };
 export type SavedGpa = { name?: string; draftKey?: string; draftName?: string; missingCourses?: string[];
   impact?: Scored | "up" | "down";
-  graduation?: { otherRemaining?: string; goal: string; remaining: string; after: boolean; expected: Scored }; source?: string; lookupTerm?: string; current: string; credits: string; target: string; points?: string; courses: GpaCourse[] };
+  graduation?: { repeats?: PlannedRepeat[]; otherRemaining?: string; goal: string; remaining: string; after: boolean; expected: Scored }; source?: string; lookupTerm?: string; current: string; credits: string; target: string; points?: string; courses: GpaCourse[] };
 export const courseKey = (value: string) => value.toUpperCase().replace(/\s/g, "");
 // Empty rows are UI placeholders. A named course, an explicit credit input
 // (including an invalid one) or a selected grade still needs validation.
@@ -197,7 +201,7 @@ export const repeatCredits = (c: GpaCourse) => c.repeat?.creditText ? decimal(c.
 export const replacesEarlier = (c: GpaCourse) => !!c.repeat?.early && !!c.repeat.grade && (!c.grade || scored(c.grade));
 
 // The transcript's GPA without the attempts these courses replace; null when it cannot contain them.
-function withoutReplaced(before: GpaRecord, courses: GpaCourse[]): GpaRecord | null {
+export function withoutReplaced(before: GpaRecord, courses: GpaCourse[]): GpaRecord | null {
   const rows = courses.filter(replacesEarlier);
   if (!rows.length) return before;
   let { credits } = before, points = (before.gpa ?? 0) * credits;
@@ -264,8 +268,13 @@ export function parseSavedGpa(raw: unknown): SavedGpa | null {
   }).slice(0, MAX_GPA_COURSES);
   const source = typeof value.source === "string" && /^(?:\d{6}:(?:A|B|week|draft)|mixed|manual)$/.test(value.source) ? value.source : "";
   const plan = value.graduation as Partial<NonNullable<SavedGpa["graduation"]>> | undefined;
+  const repeats = (Array.isArray(plan?.repeats) ? plan.repeats : []).flatMap((item): PlannedRepeat[] => {
+    const row = item as Partial<PlannedRepeat> | null;
+    return row && typeof row.id === "string" && typeof row.creditText === "string" && typeof row.grade === "string" && (row.grade === "" || scored(row.grade))
+      ? [{ id: row.id.slice(0, 40), grade: row.grade, creditText: row.creditText.slice(0, 8), early: row.early === true }] : [];
+  }).slice(0, MAX_PLANNED_REPEATS);
   const graduation = plan && typeof plan.goal==="string" && typeof plan.remaining==="string" && typeof plan.expected==="string" && scored(plan.expected)
-    ? { ...(typeof plan.otherRemaining==="string" ? {otherRemaining:plan.otherRemaining} : {}), goal:plan.goal, remaining:plan.remaining, after:plan.after===true, expected:plan.expected } : undefined;
+    ? { ...(typeof plan.otherRemaining==="string" ? {otherRemaining:plan.otherRemaining} : {}), goal:plan.goal, remaining:plan.remaining, after:plan.after===true, expected:plan.expected, ...(repeats.length ? {repeats} : {}) } : undefined;
   return { ...(source ? {source} : {}), ...(typeof value.name === "string" ? {name:value.name.slice(0,40)} : {}),
     ...(graduation ? {graduation} : {}),
     ...(typeof value.impact==="string" && (scored(value.impact) || value.impact==="up" || value.impact==="down") ? {impact:value.impact} : {}),

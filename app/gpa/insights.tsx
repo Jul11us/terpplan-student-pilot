@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {calculate, isBlankRow, missingFromForecast, decimal, GRADES, showGpa, type SavedGpa, type Scored} from "@/lib/gpa";
-import {convertedRemaining, graduationBlock, switchGraduationStart, type ImpactMode, graduationForecast, initialPlan, sensitivity, type GraduationPlan} from "@/lib/gpa-insights";
+import {convertedRemaining, graduationBlock, switchGraduationStart, type ImpactMode, graduationForecast, initialPlan, plannedRepeats, sensitivity, type GraduationPlan} from "@/lib/gpa-insights";
+import {PlannedRepeats} from "./repeat";
 
 type Translate = (cn:string,en:string)=>string;
 type Props = {form:SavedGpa; tr:Translate; back:()=>void};
@@ -84,6 +85,7 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
     credits:tr("请补全课程学分。","Complete the missing credits."),
     pending:tr("还有待定成绩，请先填写或试算。","Fill or estimate pending grades first.")
   }[block];
+  const repeats=plannedRepeats(form,plan);
   const invalid=!!plan.goal && decimal(plan.goal,4)===null || !!plan.remaining && decimal(plan.remaining,999)===null;
   return <div className="graduation-grid">
     <section className="tool-panel gpa-insight">
@@ -105,10 +107,12 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
         {tr("按另一起点换算","Match other starting point")} · {plan.otherRemaining} {plan.after?"−":"+"} {credit(stats.term?.credits??0)} = <b>{aligned} {tr("学分","cr")}</b>
       </button>}
       {invalid && <p role="alert">{tr("目标应为 0–4，学分为 0–999，最多三位小数。","Goal 0–4 and credits 0–999, up to three decimals.")}</p>}
+      <PlannedRepeats rows={plan.repeats??[]} credits={repeats.allCredits} issue={repeats.issue} expected={plan.expected} tr={tr} change={rows=>change({repeats:rows})}/>
       {!reason && <div aria-live="polite" className="graduation-report">
         {result ? <>
           <span>{tr("起点","Starting GPA")} {display(result.start.gpa)} · {credit(result.start.credits)} {tr("学分","credits")}</span>
-          <span>{tr("毕业共计 ","Total at graduation ")}{credit(result.start.credits+result.remaining)} {tr("计分学分","GPA credits")}</span>
+          {repeats.credits>0 && <span>{tr("重修另加 ","Repeats add ")}{credit(repeats.credits)} {tr("学分","credits")}{result.dropped>1e-9 && tr("，不再算旧成绩 ",", earlier grades drop ")+credit(result.dropped)+tr(" 学分"," credits")}</span>}
+          <span>{tr("毕业共计 ","Total at graduation ")}{credit(result.total)} {tr("计分学分","GPA credits")}</span>
           <b>{!result.remaining ? (result.meets?tr("已达标","Goal met"):tr("未达标","Below goal")) :
             !result.feasible ? tr("按当前预估，余下全 A 仍不足","Future As alone fall short") : result.need.state==="needed" ?
             tr("至少平均 ","Minimum average ")+(Math.ceil(result.need.average*1000-1e-6)/1000).toFixed(3) : tr("目标已稳住","Goal secured")}</b>
@@ -119,10 +123,13 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
             : (result.remaining?tr("若之后全 A，本学期至少需 ","With future As, this term needs "):tr("本学期至少需 ","This term needs "))+(Math.ceil(result.requiredTerm*1000-1e-6)/1000).toFixed(3)}</span>}
           {!!result.remaining && <><GradePicker label={tr("剩下的课都拿","All future grades")} grade={plan.expected} choose={expected=>change({expected})}/>
             <strong>{tr("预计毕业 ","Projected GPA ")}{display(result.expected)} · {result.meets?tr("达标","On target"):tr("未达标","Below goal")}</strong>
+            {result.withoutRepeats!==null && <span>{tr("不重修的话 ","Without the repeats ")}{display(result.withoutRepeats)}</span>}
             {!result.meets && <span>{tr("距目标还差 ","Short by ")}{(Math.ceil((result.goal-result.expected)*1000-1e-6)/1000).toFixed(3)}</span>}</>}
         </> : <span>{(stats.badCurrent || stats.badCredits || stats.badPoints ? tr("请先修正历史成绩。","Correct your history first.") :
           invalid ? tr("输入无效，已暂停预测。","Correct your inputs to resume.") :
+          repeats.issue ? tr("请先修正上面的重修课。","Correct the repeats above first.") :
           !plan.goal || !plan.remaining ? tr("填写目标和剩余学分。新生可留空下方成绩单。","Enter goal and remaining credits. New students can leave history blank.") :
+          repeats.rows.some(r=>r.early) ? tr("上次的成绩和学分与起点的 GPA 对不上，请核对。","The earlier grades and credits do not fit your starting GPA. Check them.") :
           tr("没有计入 GPA 的学分，无法计算。","At least one GPA-bearing course is needed."))}</span>}
       </div>}
       {result && result.remaining>0 && <div className="graduation-paths">
@@ -134,7 +141,7 @@ export function Graduation({form,tr,back,update,history}:Props & {update:(p:Grad
       </div>}
       {reason && block!=="duplicates" && <p role="alert">{reason} <button className="gpa-undo" onClick={back}>{tr("编辑课程","Edit courses")}</button></p>}
       {plan.after && !reason && <button className="gpa-undo" onClick={back}>{tr("修改本学期预期成绩","Edit this term’s grades")}</button>}
-      <p>{tr("仅估算 GPA，不判断毕业资格。本学期的重修按课程里填的计算，之后的重修没有计入。","Estimates GPA only, not degree eligibility. Repeats entered for this term are counted; later ones are not.")}</p>
+      <p>{tr("仅估算 GPA，不判断毕业资格。本学期的重修在课程里标，之后的重修在这页填。","Estimates GPA only, not degree eligibility. Mark this term’s repeats on the course; add later ones here.")}</p>
     </section>
     {history}
   </div>;

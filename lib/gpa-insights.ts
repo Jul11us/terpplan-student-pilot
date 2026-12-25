@@ -1,4 +1,4 @@
-import { calculate, isBlankRow, combinedGpa, decimal, GRADE_POINTS, GRADES, missingFromForecast, neededAverage, type SavedGpa, type Scored } from "./gpa";
+import { calculate, isBlankRow, combinedGpa, courseKey, decimal, repeatCredits, withoutReplaced, GRADE_POINTS, GRADES, missingFromForecast, neededAverage, type SavedGpa, type Scored } from "./gpa";
 
 export type ImpactMode=NonNullable<SavedGpa["impact"]>;
 const steps=GRADES.filter(g=>g!=="A+" && g!=="XF");
@@ -56,23 +56,45 @@ export function convertedRemaining(form:SavedGpa,plan:GraduationPlan) {
   return aligned>=0 && aligned<=999 ? aligned : null;
 }
 
+// Courses to repeat later. A row counts once its earlier grade and credits are in. `issue` stops the forecast.
+export function plannedRepeats(form:SavedGpa,plan:GraduationPlan) {
+  const all=plan.repeats??[];
+  const invalid=all.some(r=>r.creditText.trim() && !((decimal(r.creditText,20)??0)>0));
+  const rows=all.filter(r=>r.grade && (decimal(r.creditText,20)??0)>0).map(r=>({...r,credits:decimal(r.creditText,20)!}));
+  // A course can be repeated once, and removing the same earlier grade twice would be wrong.
+  const thisTerm=plan.after ? form.courses.filter(c=>c.repeat) : [];
+  const codes=[...rows,...thisTerm].map(r=>courseKey(r.id)).filter(Boolean);
+  const credits=rows.reduce((sum,r)=>sum+r.credits,0);
+  return {rows,credits,
+    allCredits:credits+thisTerm.reduce((sum,c)=>sum+(repeatCredits(c)??0),0),
+    issue:invalid ? "credits" as const : new Set(codes).size<codes.length ? "twice" as const : null};
+}
+
 export function graduationForecast(form:SavedGpa,plan:GraduationPlan) {
   const goal=decimal(plan.goal,4);
-  const remaining=decimal(plan.remaining,999);
+  const other=decimal(plan.remaining,999);
   const stats=calculate(plan.after ? form : {...form,courses:[]});
   const start=stats.total;
   const incomplete=plan.after && graduationBlock(form);
-  if (!start || incomplete || remaining===null || goal===null || (!start.credits && !remaining)) return null;
-  const forecast=(average:number)=>combinedGpa(start,{gpa:average,credits:remaining}).gpa!;
+  const repeats=plannedRepeats(form,plan);
+  if (!start || incomplete || repeats.issue || other===null || goal===null) return null;
+  // The new attempts are extra credits to take; early ones also take the earlier grade out.
+  const remaining=other+repeats.credits;
+  const kept=withoutReplaced(start,repeats.rows.map(r=>({id:r.id,credits:r.credits,grade:"" as const,repeat:{grade:r.grade,early:r.early}})));
+  if (!kept || (!kept.credits && !remaining)) return null;
+  const forecast=(average:number)=>combinedGpa(kept,{gpa:average,credits:remaining}).gpa!;
   const expected=forecast(GRADE_POINTS[plan.expected]);
   const best=forecast(4);
-  const need=neededAverage(goal,start,[{id:"future",credits:remaining,grade:""}]);
+  const need=neededAverage(goal,kept,[{id:"future",credits:remaining,grade:""}]);
   // If future straight As fall short, calculate how much this term's
   // projection would have to improve, holding earlier grades fixed.
   const feasible=best+1e-9>=goal;
-  const shortfall=(goal-best)*(start.credits+remaining);
-  const requiredTerm=!feasible && plan.after && stats.term?.credits && stats.term.gpa!==null
+  const shortfall=(goal-best)*(kept.credits+remaining);
+  // A course of this term that will be repeated early does not carry its share to the end.
+  const replacedNow=repeats.rows.some(r=>r.early && form.courses.some(c=>courseKey(c.id)===courseKey(r.id)));
+  const requiredTerm=!feasible && plan.after && !replacedNow && stats.term?.credits && stats.term.gpa!==null
     ? stats.term.gpa+shortfall/stats.term.credits : null;
   const scenarios=(["B","B+","A-","A"] as const).map(grade=>({grade,gpa:forecast(GRADE_POINTS[grade])}));
-  return {start,goal,remaining,expected,best,need,feasible,meets:expected+1e-9>=goal,requiredTerm,scenarios};
+  const withoutRepeats=repeats.rows.length ? combinedGpa(start,{gpa:GRADE_POINTS[plan.expected],credits:other}).gpa : null;
+  return {start,goal,remaining,total:kept.credits+remaining,dropped:start.credits-kept.credits,withoutRepeats,expected,best,need,feasible,meets:expected+1e-9>=goal,requiredTerm,scenarios};
 }
