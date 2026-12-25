@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
 import Link from "next/link";
-import { CalendarExport, WeeklyCalendar, dayNames, displayClock, minutes, type ScheduledSection } from "@/app/components/schedule-planner";
+import { CalendarExport } from "@/app/components/calendar-export";
+import { WeeklyCalendar } from "@/app/components/weekly-calendar";
+import { isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
+import type { ScheduledSection } from "@/lib/planner";
+import { displayClock } from "@/lib/schedule-clock";
 import { roomLabel } from "@/lib/room";
-import { isAsyncOnline } from "@/lib/meeting-time";
 import { formatSeatReadTime } from "@/lib/seat-time";
 import { parseSharedSchedule, type SharedSchedule } from "@/lib/shared-schedule";
 import { readMyWeek, weekFromSections, type MyWeek } from "@/lib/my-week";

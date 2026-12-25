@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
-import AboutDialog from "@/app/components/about-dialog";
+import { loadLater } from "@/app/components/load-later";
 import CourseRequirements, { type CourseRequirement } from "@/app/components/course-requirements";
-import GenEdFinder, { type ReferenceSchedule } from "@/app/components/gened-finder";
-import { isAsyncOnline } from "@/lib/meeting-time";
+import type { ReferenceSchedule } from "@/app/components/gened-finder";
 import { parseGenEdParam, TWO_COURSE_CODES } from "@/lib/gened-categories";
 import type { SectionPreferences } from "@/lib/section-preferences";
 import { creditMeter, creditRange, creditWarning, formatCreditTotal, totalPlanCredits, type CreditRange } from "@/lib/plan-credits";
@@ -15,25 +14,21 @@ import { courseSet, describeRequirement, unmetRequirements } from "@/lib/prereq-
 import { minimumCredits } from "@/lib/credit-standing";
 import type { PrereqNode } from "@/lib/programs";
 import { readTaken, TAKEN_EVENT, TAKEN_KEY, type TakenCourses } from "@/lib/taken-courses";
-import { scheduleFit, type ScheduleFit } from "@/lib/result-filters";
+import { filterResults, filtersActive, NO_FILTERS, scheduleFit, sortResults, type CreditFilter, type ResultFilters, type ResultSort, type ScheduleFit } from "@/lib/result-filters";
 import TakenCoursesEditor from "@/app/components/taken-courses";
 import TestudoImport, { type ImportedCourse } from "@/app/components/testudo-import";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
 import type { SeatSummary } from "@/lib/seat-summary";
-import { filterResults, filtersActive, NO_FILTERS, sortResults, type CreditFilter, type ResultFilters, type ResultSort } from "@/lib/result-filters";
-import SchedulePlanner from "@/app/components/schedule-planner";
 import { MAX_WATCH_SECTIONS, parseWatchHandoff, watchableSections } from "@/lib/course-watch";
 import SeatEmailToggle from "@/app/components/seat-email-toggle";
 import { WatchPreview } from "@/app/components/watch-preview";
-import { ALERT_GAP_MINUTES, SEAT_CHECK_MINUTES } from "@/lib/seat-cadence";
 import SectionProfessors from "@/app/components/section-professors";
 import type { ProfessorSummary } from "@/lib/planetterp";
-import { roomLabel } from "@/lib/room";
-import { choiceKey, FAVORITES_KEY, readLanguage, readSavedState, STORAGE_KEY, swapPlans, writeSavedState, type SavedGenEd, type SavedPlanCourse } from "@/lib/saved-state";
+import { choiceKey, FAVORITES_KEY, readLanguage, readSavedState, STORAGE_KEY, swapPlans, writeSavedState, type SavedGenEd } from "@/lib/saved-state";
 import type { FavoriteCourse } from "@/lib/favorites";
 import { SavedCourses } from "@/app/components/saved-courses";
-import { enterDemo, isDemo, leaveDemo, startDemoFromUrl, storageKey, takeFreshDemo } from "@/lib/demo";
+import { enterDemo, isDemo, startDemoFromUrl, storageKey, takeFreshDemo } from "@/lib/demo";
 import { PERSONAL_KEYS } from "@/lib/plan-sync";
 import { fittingSections, openingPath, parseOpening, scheduleWithout, type Opening } from "@/lib/seat-swap";
 import { PlanSync } from "@/app/components/plan-sync";
@@ -56,141 +51,19 @@ import { SiteHeader } from "@/app/components/site-header";
 import { REGISTRATION_TERM } from "@/lib/terms";
 import { CourseBatch } from "@/app/components/course-batch";
 import { batchCodes } from "@/lib/course-batch";
+import type { ApiError, CheckPayload, Course, CoursePayload, Meeting, PlanCourse, RatingsPayload, SearchPayload, Section, TermsPayload, Watch, WatchesPayload } from "@/app/plan/types";
+import { copy } from "@/app/plan/copy";
+import { count, creditsText, displayTime, sectionId, termLabel } from "@/app/plan/format";
+import { ResultFacts } from "@/app/plan/result-facts";
+import { DemoBanner } from "@/app/plan/demo-banner";
 
-type Course = { course_id: string; name: string; department?: string; credits?: string; ge?: string[][] };
-type Meeting = { days?: string | null; start_time?: string | null; end_time?: string | null; building?: string | null; room?: string | null };
-type Section = {
-  section_id?: string;
-  number?: string;
-  seats?: string | number | null;
-  open_seats?: string | number | null;
-  waitlist?: string | number | null;
-  holdfile?: string | number | null;
-  instructors?: string[];
-  meetings?: Meeting[];
-};
-type Watch = {
-  courseId: string;
-  courseTitle: string;
-  term: string;
-  sectionId: string;
-  meetings: Meeting[];
-  instructors: string[];
-  seats: number | null;
-  openSeats: number | null;
-  waitlist: number | null;
-  status: string;
-  lastCheckedAt: string | null;
-  lastSuccessAt: string | null;
-};
-// instructors: the instructors whose sections may be scheduled; undefined means all of them.
-type PlanCourse = SavedPlanCourse;
-// Shapes of the JSON bodies returned by this app's /api routes.
-type ApiError = { error?: string; code?: string };
-type WatchesPayload = ApiError & { authenticated?: boolean; watches?: Watch[] };
-type TermsPayload = { terms?: string[]; defaultTerm?: string };
-type SearchPayload = ApiError & { results?: Course[] };
-type CoursePayload = ApiError & { sections?: Section[]; seatCheckedAt?: string; late?: boolean; course?: { credits?: unknown; max_credits?: unknown; requirements?: CourseRequirement[]; description?: string | null; genEdGroups?: string[][] } };
-type RatingsPayload = { ratings?: Record<string, ProfessorSummary> };
-type CheckPayload = ApiError & { watches?: Watch[]; alerts?: { courseId: string; sectionId: string }[] };
-
-const copy = {
-  en: {
-    find: "Find a course",
-    schedule: "Build a schedule", watch: "Watch seats", search: "Search course code, title or instructor",
-    instructorsLabel: "Instructors", instructorOpen: "Sections this term →", instructorMore: "More instructors match; type more of the name.", instructorTip: "Type @ and a name to search only instructors.", noInstructors: "No instructor by that name on PlanetTerp.",
-    term: "Term", select: "View sections",
-    quickAdd: "Add", inPlanShort: "In plan", searchMode: "Search courses", genEdMode: "Find by Gen Ed", noResults: "No matches yet. Search by a course code or title.", notOffered: "{course} is not offered in {term}. It may be offered in another term — try switching the term above.", sections: "Sections", addSchedule: "Add this course to plan", courseInPlan: "Course in plan", instructorPick: "Instructors to keep", instructorHint: "Tap a name to leave out that instructor's sections.", keepOne: "Keep at least one instructor.", allInstructors: "All",
-    addWatch: "Watch this section", watchShort: "Watch", watchingShort: "Watching", scheduleTitle: "Your schedule", emptySchedule: "Add courses from search to generate schedule options.",
-    watchesTitle: "Seat watches", watchCadence: `With email alerts on, TerpPlan checks your watched sections about every ${SEAT_CHECK_MINUTES} minutes (sometimes later at busy times) and emails you when a full section opens, at most once every ${ALERT_GAP_MINUTES} minutes. A seat can fill again before you read the email, so register in Testudo right away.`, emptyWatches: "Watch a section to see it here.", refresh: "Check now", remove: "Remove",
-    added: "Course added to plan", addedNeeds: "Added, but its prerequisite is not met yet: {needs}", addedAskTaken: "This course has a prerequisite. Add the courses you've taken (under \"Courses in your plan\") and TerpPlan will check it for you.", watched: "Seat watch saved", conflict: "Time conflict", noConflict: "No time conflicts found", planLimit: "A plan can include up to 10 courses.",
-    fromRoadmap: "Added {n} course(s) from your four-year plan for {term}.", fromRoadmapNone: "Your four-year plan's courses for {term} were already in this plan.", fromRoadmapLeft: "{k} more did not fit: a plan holds up to 10 courses.", fromRoadmapFull: "Your four-year plan's courses for {term} did not fit: this plan already has 10. Remove some, then send them again.",
-    fromRoadmapNext: "Pick a schedule below; full sections can be watched under “{watch}”.", fromRoadmapBack: "← Back to the four-year plan", closeNote: "Close this note",
-    signIn: "Sign in to save and sync your seat watches.", alertsOptIn: "Email me when a section I watch opens", alertsOptInNote: "TerpPlan keeps this address only for seat alerts. You can turn them off here or from any alert email.", email: "Email address", emailCode: "Six-digit code", sendCode: "Email me a code", verifyCode: "Verify and sign in", codeSent: "Code sent. Check your inbox.", resendIn: "Resend in {s}s", resendCode: "Resend code", codeSpam: "Not in your inbox? Look in Spam or Junk for an email from TerpPlan and mark it \"Not spam\", so seat alerts reach your inbox too.",
-    watchLimit: "You can watch up to 10 courses (40 sections). Remove one to add another.", watchAll: "Watch all {n} sections", watchingAll: "Watching all {n} sections", watchAllHint: "One email when any of them opens. Untick instructors above to leave theirs out.", watchAllTooMany: "{n} sections is more than 20. Untick instructors above to watch fewer at once.", watchGroup: "Watching {n} sections", watchGroupOpen: "{k} open", removeAll: "Remove all", emailPrivacy: "Your address is used to sign you in, and for seat alerts only if the box above is ticked. Codes expire after 10 minutes. Once you sign in, your plans, preferences (personal commitments included), courses taken and My week are kept in your account, so they open on any device you sign in on.", syncNote: "Your plans, preferences, courses taken and My week are synced to this account.", syncDelete: "Delete synced data and sign out", syncDeleteConfirm: "Delete the plan saved in your account and sign out? This device keeps its copy. Another device that is still signed in will save its plan to the account again.", syncDeleteFailed: "The synced copy could not be deleted. Try again.", wrongCode: "That code could not be verified.", emailSignedIn: "Signed in with email", signOut: "Sign out", signOutClear: "Sign out and clear this device", signOutClearConfirm: "Sign out and remove your plans, personal commitments, courses taken and registration times from this browser? Your account keeps its copy.",
-    loading: "Loading…", error: "Something went wrong. Please try again.",
-    resultFull: "Full", resultNoSections: "No sections", resultSeatsUnknown: "Seats unknown",
-    filterOpen: "Confirmed open seats", filterFits: "Fits my schedule", filterFitsNeedPlan: "Build a schedule first to check for conflicts with classes and personal commitments.", fitSome: "{n} sections fit your schedule", fitNone: "Every section clashes with your schedule", fitTba: "Times not listed; can't check", filterPrereqs: "Prerequisites met", filterPrereqsNeedTaken: "Add the courses you've taken to use this filter.", filterCredits: "Credits", filterAny: "Any", filterShowing: "Showing {n} of {m}", filterNone: "No matches with these filters.", filterClear: "Clear filters", sortLabel: "Sort", sortMatch: "Best match", sortSeats: "Most open seats", sortGpa: "Highest avg GPA", sortCredits: "Fewest credits", sortGpaShort: "avg GPA", sortGpaHint: "Historical average GPA from PlanetTerp, across every past term and instructor.", sortLoading: "Sorting as the numbers load…", showMore: "Show {n} more ({m} left)", reportCourse: "Something wrong with this course's information? Report it", planName: "Plan {x}", planSwitch: "Plan A or Plan B for this term", planCopy: "Copy this plan to Plan {x}", planHint: "Keep a backup plan for this term. Each plan has its own courses; preferences are shared.", transferButton: "Continue on another device", transferCopied: "Link copied. Open it on your other device, for example by emailing or messaging it to yourself.", transferReady: "Copy this link and open it on your other device.", transferPrivacy: "It carries your plans, schedule preferences and courses taken, but not the names of personal events. Anyone with the link can see them.", transferTitle: "Plan from another device", transferBody: "This link has {courses} planned courses{taken}. Load them here? This replaces the plan saved in this browser.", transferTaken: " and {n} courses taken", transferLoad: "Load plan", transferDismiss: "Not now", transferInvalid: "This transfer link is incomplete or damaged. Make a new one on the other device.", resultsCapped: "Showing the first {n} matches. Type more of the course code or title to narrow the search.",
-    prereqNeeds: "Prerequisite not met yet: {needs}", prereqMet: "Prerequisites met by the courses you've taken.", prereqAddTaken: "Add the courses you've taken (at the top of the page) to check this prerequisite.", prereqOrHigher: " or higher", prereqSameTerm: " (same term OK)", prereqOf: "{k} of", creditNeed: "{n} credits completed (you'll have {have})", creditUnknown: "This course needs {n} completed credits. Enter your credits with the courses you've taken (top of the page) to check.", creditShort: "Needs {n} completed credits; you'll have {have} by next term.", creditMet: "Needs {n} completed credits; you'll have {have}.",
-    seats: "seats open", seat: "seat open", credit: "credit", creditsUnit: "credits", openOf: "{n} / {total} open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", fullNoWaitlist: "Full · nobody waitlisted yet", groupSections: "{n} sections", groupShared: "Every section meets", groupOwn: "Each section adds", groupOpenIn: "across {n} sections", fcOnly: "Freshman Connection only", pickCourse: "Pick a course from the matches to see its sections.", waitlist: "waitlist", checked: "Last checked", status: "Status", freshness: "Seat counts come from UMD course data and may lag the official Schedule of Classes. This page checks at most once a minute while open.",
-    open: "Seats available", full: "Full", unknown: "Unknown", stale: "Last check failed · showing saved count", checking: "Checking…",
-    next: "Next step", back: "Back", termFallback: "Term list unavailable — showing Spring 2027",
-    timeUnknown: "Some meeting times are missing, so the conflict check is incomplete.",
-    pinSection: "Require this section", unpinSection: "Remove requirement", pinShort: "Require", unpinShort: "Required ✓", excludeSection: "Exclude from schedules", includeSection: "Allow in schedules", excludeShort: "Exclude", includeShort: "Allow",
-    keepSection: "Keep at least one section available.", seatReadAt: "Seat data read", seatReadHint: "“Seat data read” is when TerpPlan read the source, not when UMD updated it.",
-    pinnedInstructorHint: "Remove the required section before changing instructors.",
-    selectedCourses: "Courses in your plan", noSelectedCourses: "No courses added for this term yet.",
-  },
-  zh: {
-    find: "找课程", schedule: "排课", watch: "关注余位", search: "搜索课程编号、名称或老师",
-    instructorsLabel: "老师", instructorOpen: "这学期教的班 →", instructorMore: "同名的老师还有更多，多输入一些名字可以缩小范围。", instructorTip: "输入 @ 加老师名字，只搜老师。", noInstructors: "PlanetTerp 上没有这个名字的老师。",
-    term: "学期", select: "查看班次", quickAdd: "加入", inPlanShort: "已加入", searchMode: "搜索课程", genEdMode: "按 Gen Ed 查找", noResults: "暂无匹配结果。请按课程编号或名称搜索。", notOffered: "{term}没有开设 {course}。这门课可能在其他学期开设，可以在上方切换学期查看。",
-    sections: "可选班次", addSchedule: "将整门课程加入排课", courseInPlan: "课程已加入", instructorPick: "保留哪些老师", instructorHint: "点老师名字即可排除他的班次。", keepOne: "至少保留一位老师。", allInstructors: "全部", addWatch: "关注这个班次", watchShort: "关注", watchingShort: "已关注", scheduleTitle: "我的课表",
-    emptySchedule: "请从找课中添加课程，再生成排课方案。", watchesTitle: "余位关注", watchCadence: `开通邮件提醒后，TerpPlan 大约每 ${SEAT_CHECK_MINUTES} 分钟检查一次你关注的班次（高峰时可能更晚），满员的班次一有空位就发邮件，每 ${ALERT_GAP_MINUTES} 分钟最多一封。空位可能在你看到邮件前又被抢走，收到后请尽快去 Testudo 注册。`, emptyWatches: "关注一个班次后会显示在这里。",
-    refresh: "立即检查", remove: "移除", added: "已将课程加入排课", addedNeeds: "已加入，但先修课还没满足：{needs}", addedAskTaken: "这门课有先修要求。在“已选课程”里填写你修过的课程，TerpPlan 就能帮你检查。", watched: "已保存余位关注", conflict: "时间冲突",
-    noConflict: "没有发现时间冲突", planLimit: "每个排课方案最多添加 10 门课程。",
-    fromRoadmap: "已从四年规划加入 {term}的 {n} 门课。", fromRoadmapNone: "四年规划里 {term}的课都已经在这个方案里了。", fromRoadmapLeft: "还有 {k} 门没放进来：一个方案最多 10 门课。", fromRoadmapFull: "四年规划里 {term}的课没放进来：这个方案已经有 10 门课了。先移除一些，再从四年规划送一次。",
-    fromRoadmapNext: "在下面挑一个课表；满员的班次可以在“{watch}”里开提醒。", fromRoadmapBack: "← 回到四年规划", closeNote: "关闭这条提示", signIn: "登录后即可保存并同步余位关注。", alertsOptIn: "关注的班次有空位时发邮件提醒我", alertsOptInNote: "勾选后会保存这个邮箱，只用来发余位提醒。可以随时在这里或任意一封提醒邮件里关闭。", email: "邮箱地址", emailCode: "六位验证码", sendCode: "发送验证码", verifyCode: "验证并登录", codeSent: "验证码已发送，请查收邮箱。", resendIn: "{s} 秒后可重新发送", resendCode: "重新发送", codeSpam: "收件箱里没有？去垃圾邮件文件夹找 TerpPlan 发来的邮件，并标记为“不是垃圾邮件”，这样之后的余位提醒也能正常收到。",
-    watchLimit: "最多可以关注 10 门课（共 40 个班次），请先移除一些再添加。", watchAll: "关注全部 {n} 个班次", watchingAll: "已关注全部 {n} 个班次", watchAllHint: "任意一个班次有空位就发一封邮件。取消勾选上方的老师，就不会关注那些老师的班次。", watchAllTooMany: "{n} 个班次超过了 20 个，请先取消勾选上方的一些老师。", watchGroup: "关注了 {n} 个班次", watchGroupOpen: "{k} 个有空位", removeAll: "全部移除", emailPrivacy: "邮箱用于登录；只有勾选了上面一项，才会用来发余位提醒。验证码将在 10 分钟后失效。登录后，你的方案、偏好（包括个人日程）、已修课程和“我的一周”会保存到账号，换设备登录就能看到。", syncNote: "你的方案、偏好、已修课程和“我的一周”已同步到这个账号。", syncDelete: "删除同步数据并退出登录", syncDeleteConfirm: "删除账号里保存的方案并退出登录？这台设备上的副本会保留。其他仍在登录的设备会把它们的方案重新存回账号。", syncDeleteFailed: "同步数据没能删除，请重试。", wrongCode: "验证码无法验证。", emailSignedIn: "已通过邮箱登录", signOut: "退出登录", signOutClear: "退出并清除这台设备上的方案", signOutClearConfirm: "退出登录，并从这个浏览器删除你的方案、个人日程、已修课程和注册时间？账号里的副本会保留。",
-    loading: "加载中…",
-    resultFull: "已满", resultNoSections: "本学期无班次", resultSeatsUnknown: "余位未知",
-    filterOpen: "确认有空位", filterFits: "放得进我的课表", filterFitsNeedPlan: "先在「排课」中生成课表，再筛选与课表和个人日程不冲突的课程。", fitSome: "{n} 个班次放得进课表", fitNone: "所有班次都和课表冲突", fitTba: "时间未公布，无法检查", filterPrereqs: "先修课已满足", filterPrereqsNeedTaken: "先在已选课程里填写修过的课程，才能用这个筛选。", filterCredits: "学分", filterAny: "不限", filterShowing: "显示 {n} / {m} 门", filterNone: "没有符合筛选条件的课程。", filterClear: "清除筛选", sortLabel: "排序", sortMatch: "最匹配", sortSeats: "空位最多", sortGpa: "平均 GPA 最高", sortCredits: "学分最少", sortGpaShort: "平均 GPA", sortGpaHint: "PlanetTerp 上的历史平均 GPA，包括过去所有学期和所有老师。", sortLoading: "数据加载中，排序会随之更新…", showMore: "再显示 {n} 门（还有 {m} 门）", reportCourse: "这门课的信息有误？告诉我们", planName: "计划 {x}", planSwitch: "本学期的选课计划 A 或 B", planCopy: "将当前计划复制到计划 {x}", planHint: "给这学期留一个备用方案。两份计划的课程各自独立，排课偏好共用。", transferButton: "在其他设备上继续", transferCopied: "链接已复制。在另一台设备上打开它，比如用邮件或消息发给自己。", transferReady: "复制这个链接，在另一台设备上打开。", transferPrivacy: "链接里有你的排课方案、排课偏好和修过的课程，不包括个人日程的名称。拿到链接的人都能看到这些内容。", transferTitle: "来自其他设备的方案", transferBody: "这个链接里有 {courses} 门计划课程{taken}。要在这里载入吗？这会替换这个浏览器里保存的方案。", transferTaken: "和 {n} 门修过的课程", transferLoad: "载入方案", transferDismiss: "暂不", transferInvalid: "这个链接不完整或已损坏，请在另一台设备上重新生成。", resultsCapped: "只列出前 {n} 个匹配结果。输入更完整的课号或课名可以缩小范围。",
-    prereqNeeds: "先修课还没满足：{needs}", prereqMet: "你修过的课程已满足先修要求。", prereqAddTaken: "在已选课程里填写修过的课程，就能检查这门课的先修要求。", prereqOrHigher: " 或更高", prereqSameTerm: "（可同学期修）", prereqOf: "任选 {k} 门：", creditNeed: "修满 {n} 学分（你到时有 {have}）", creditUnknown: "这门课要求已修满 {n} 学分。在页面上方“修过的课程”里填上你的学分就能检查。", creditShort: "要求已修满 {n} 学分，你到下学期只有 {have} 学分。", creditMet: "要求已修满 {n} 学分，你到时有 {have} 学分。",
-    error: "发生错误，请重试。", seats: "个空位", seat: "个空位", credit: "学分", creditsUnit: "学分", openOf: "空位 {n} / {total}", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", fullNoWaitlist: "已满 · 还没有人候补", groupSections: "{n} 个班次", groupShared: "所有班次都上", groupOwn: "各班次另外的时间", groupOpenIn: "{n} 个班次合计", fcOnly: "仅限 Freshman Connection", pickCourse: "从匹配结果中选择一门课程，查看它的班次。", waitlist: "候补人数", checked: "上次检查", status: "状态",
-    freshness: "余位数据来自 UMD 课程数据，可能晚于学校官方课表。页面打开时最多每分钟检查一次。",
-    open: "有空位", full: "已满", unknown: "未知", stale: "上次检查失败 · 显示已保存数据", checking: "检查中…",
-    next: "下一步", back: "返回", termFallback: "无法读取学期列表，暂显示 2027 春季", timeUnknown: "部分班次缺少上课时间，无法完整检查冲突。",
-    pinSection: "指定此班次", unpinSection: "取消指定", pinShort: "指定", unpinShort: "已指定 ✓", excludeSection: "排课时排除", includeSection: "重新纳入排课", excludeShort: "排除", includeShort: "纳入",
-    keepSection: "请至少保留一个可排班次。", seatReadAt: "余位数据读取于", seatReadHint: "“余位数据读取于”是 TerpPlan 读取数据的时间，不代表 UMD 更新数据的时间。",
-    pinnedInstructorHint: "请先取消指定班次，再修改教师筛选。",
-    selectedCourses: "已选课程", noSelectedCourses: "这个学期还没有添加课程。",
-  },
-} as const;
-
-function sectionId(section: Section, courseId: string) {
-  return String(section.section_id || (section.number ? `${courseId}-${section.number}` : "")).toUpperCase();
-}
-
-const termSeasons: Record<string, { en: string; zh: string }> = {
-  "01": { en: "Spring", zh: "春季" }, "05": { en: "Summer", zh: "夏季" },
-  "08": { en: "Fall", zh: "秋季" }, "12": { en: "Winter", zh: "冬季" },
-};
-
-function termLabel(term: string, language: "en" | "zh") {
-  const season = termSeasons[term.slice(4)];
-  if (!/^\d{6}$/.test(term) || !season) return term;
-  const year = Number(term.slice(0, 4)) + (term.slice(4) === "12" ? 1 : 0);
-  return language === "en" ? `${season.en} ${year}` : `${year} ${season.zh}`;
-}
-
-function dayNames(raw: string | null | undefined) {
-  if (!raw) return [];
-  const text = raw.toUpperCase().replace(/[^A-Z]/g, "");
-  const tokens: [string, string][] = [["TH", "Thu"], ["TU", "Tue"], ["SA", "Sat"], ["SU", "Sun"], ["M", "Mon"], ["W", "Wed"], ["F", "Fri"], ["T", "Tue"]];
-  const found: string[] = [];
-  for (let i = 0; i < text.length;) {
-    const token = tokens.find(([needle]) => text.startsWith(needle, i));
-    if (token) { found.push(token[1]); i += token[0].length; } else i += 1;
-  }
-  return found;
-}
-
-function minutes(raw: string | null | undefined): number | null {
-  if (!raw || /tba/i.test(raw)) return null;
-  const match = raw.trim().match(/^(\d{1,2}):(\d{2})\s*([ap]m)?$/i);
-  if (!match) return null;
-  let hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (match[3]) { if (hour === 12) hour = 0; if (match[3].toLowerCase() === "pm") hour += 12; }
-  if (hour > 23 || minute > 59) return null;
-  return hour * 60 + minute;
-}
+const AboutDialog = loadLater(() => import("@/app/components/about-dialog").then((file) => file.default));
+const GenEdFinder = loadLater(() => import("@/app/components/gened-finder").then((file) => file.default));
+const SchedulePlanner = loadLater(() => import("@/app/components/schedule-planner").then((file) => file.default));
 
 // Search results shown at a time, and the most the search API returns.
 const RESULT_PAGE = 40;
 const MAX_RESULTS = 120;
-
-const zhDays: Record<string, string> = { Mon: "周一", Tue: "周二", Wed: "周三", Thu: "周四", Fri: "周五", Sat: "周六", Sun: "周日" };
 
 // Whether two Gen Ed selections name the same categories and counts (the audit's note shows only while they do).
 function sameGenEd(a: SavedGenEd | null, b: SavedGenEd | null) {
@@ -198,87 +71,8 @@ function sameGenEd(a: SavedGenEd | null, b: SavedGenEd | null) {
   return Boolean(a && b) && content(a!) === content(b!);
 }
 
-function displayTime(meeting: Meeting, language: "en" | "zh") {
-  const start = minutes(meeting.start_time), end = minutes(meeting.end_time), days = dayNames(meeting.days);
-  if (isAsyncOnline(meeting)) return language === "en" ? "Online · no set time" : "线上 · 无固定时间";
-  if (start === null || end === null || !days.length || end <= start) return language === "en" ? "Time TBA" : "时间待定";
-  const clock = (value: number) => {
-    const hour = Math.floor(value / 60), minute = value % 60;
-    return `${hour % 12 || 12}:${String(minute).padStart(2, "0")}${hour < 12 ? "am" : "pm"}`;
-  };
-  return `${days.map((day) => language === "zh" ? zhDays[day] ?? day : day).join(" ")} · ${clock(start)}–${clock(end)} · ${roomLabel(meeting.building, meeting.room, language)}`;
-}
-
-function count(value: unknown) {
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value;
-  if (typeof value === "string" && /^\d+$/.test(value.trim())) return Number(value);
-  return null;
-}
-
-// "4", or a range such as "1–3" for variable-credit courses. umd.io may already send a range string.
-function creditsText(course: CoursePayload["course"]) {
-  const raw = course?.credits;
-  const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.trim().replace(/\s*-\s*/, "–") : "";
-  if (!/^\d+(\.\d+)?(–\d+(\.\d+)?)?$/.test(text)) return null;
-  const max = typeof course?.max_credits === "number" ? course.max_credits : null;
-  return max && !text.includes("–") ? `${text}–${max}` : text;
-}
-
-// Credits and open seats under a search result, so a course can be judged before it is opened.
-function ResultFacts({ credits, seats, gpa, fit, t }: { credits?: string; seats: SeatSummary | null | undefined; gpa?: number | null; fit?: ScheduleFit | null; t: (typeof copy)["en"] | (typeof copy)["zh"] }) {
-  const creditText = credits ? `${credits} ${credits === "1" ? t.credit : t.creditsUnit}` : null;
-  let seatText: string | null = null;
-  let tone = "text-[#595959]";
-  if (seats) {
-    if (!seats.sections) seatText = t.resultNoSections;
-    else if (seats.openSeats > 0) { seatText = `${seats.openSeats} ${seats.openSeats === 1 ? t.seat : t.seats}`; tone = "text-[#367047]"; }
-    else if (seats.unknownSections > 0) seatText = t.resultSeatsUnknown;
-    else { seatText = t.resultFull; tone = "text-[#c4122a]"; }
-  }
-  if (!creditText && !seatText) return null;
-  return <span className="mt-1 block text-xs text-[#595959]">{creditText}{creditText && seatText ? " · " : ""}{seatText && <span className={`font-medium ${tone}`}>{seatText}</span>}{typeof gpa === "number" ? <span className="text-[#315c43]"> · {t.sortGpaShort} {gpa.toFixed(2)}</span> : null}{fit ? <span className={`block font-medium ${fit.fit ? "text-[#367047]" : fit.tba ? "text-[#595959]" : "text-[#c4122a]"}`}>{fit.fit ? t.fitSome.replace("{n}", String(fit.fit)) : fit.tba ? t.fitTba : t.fitNone}</span> : null}</span>;
-}
-
 // ?demo=1 sets up the sample student before anything reads this browser's saved plan.
 startDemoFromUrl();
-
-const DEMO_COPY = {
-  en: {
-    title: "You are trying a sample plan",
-    body: "A sophomore's spring plan: 4 courses (14 credits), a campus job Tuesday and Thursday 1–4pm, MATH140 and CMSC131 already done. Change anything; your own plan is kept aside and comes back when you leave.",
-    steps: ["These are the schedules built from this sample course list", "Change a preference (no Friday classes, a longer shift) and see what changes", "Click a class in the timetable to swap sections", "Open Watch seats to see why COMM107 is worth a seat alert"],
-    schedule: "View schedules", leave: "Leave sample", details: "About this sample",
-    short: "Try changes freely; your own plan is kept aside.",
-  },
-  zh: {
-    title: "你正在试用示例课表",
-    body: "一位大二学生的春季计划：4 门课（14 学分），周二、周四下午 1–4 点要打工，已修 MATH140 和 CMSC131。可以随便改，你自己的课表已经单独保存好，退出示例后就会回来。",
-    steps: ["这就是按示例课程排好的方案", "改一个偏好（比如周五不上课、打工时间更长），看看结果怎么变", "点课表里的一门课换班次", "打开“关注余位”，看看为什么 COMM107 值得开余位提醒"],
-    schedule: "查看课表", leave: "退出示例", details: "示例说明",
-    short: "示例可以随便改，你自己的课表保持原样。",
-  },
-} as const;
-
-function DemoBanner({ language, onSchedule }: { language: "en" | "zh"; onSchedule: () => void }) {
-  const t = DEMO_COPY[language];
-  return <div role="region" aria-label={t.title} className="border-b border-[#ecd67a] bg-[#fff8d9]"><div className="mx-auto max-w-[76rem] px-5 py-3 sm:px-8">
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-[#574400]">{t.title}</p>
-        <p className="mt-0.5 text-xs leading-5 text-[#665000]">{t.short}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <button type="button" onClick={onSchedule} className="rounded-lg bg-[#e21833] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b5122b]">{t.schedule}</button>
-        <button type="button" onClick={leaveDemo} className="rounded-lg border border-[#d4a300] bg-white px-3 py-1.5 text-xs font-semibold text-[#574400] hover:bg-[#fafafa]">{t.leave}</button>
-      </div>
-    </div>
-    <details className="mt-1.5 text-xs text-[#665000]">
-      <summary className="w-fit cursor-pointer py-1 font-semibold">{t.details}</summary>
-      <p className="mt-1 max-w-3xl leading-5">{t.body}</p>
-      <ol className="mt-2 grid gap-x-5 gap-y-1 text-xs text-[#574400] sm:grid-cols-2">{t.steps.map((step, index) => <li key={step} className="flex gap-1.5"><span className="font-semibold">{index + 1}.</span><span>{step}</span></li>)}</ol>
-    </details>
-  </div></div>;
-}
 
 export default function Home() {
   const [language, setLanguage] = useState<"en" | "zh">("en");
@@ -296,6 +90,9 @@ export default function Home() {
   const [termUnavailable, setTermUnavailable] = useState(false);
   const [query, setQuery] = useState("");
   const [findMode, setFindMode] = useState<"search" | "gened">("search");
+  // The Gen Ed finder is downloaded the first time it is opened.
+  const [genEdOpened, setGenEdOpened] = useState(false);
+  if (findMode === "gened" && !genEdOpened) setGenEdOpened(true);
   const searchPlaceholder = language === "zh" ? "课号、课名或老师" : "Course code, title or instructor";
   // The Gen Ed requirements still needed, as last picked in the Gen Ed finder (saved, and synced with the
   // account), and the ones the degree audit page sent (?gened=DSHU:2,DVUP), while the student keeps them.
@@ -1220,7 +1017,7 @@ export default function Home() {
             <h2 className="mb-4">{language === "zh" ? "查找课程" : "Course search"}</h2>
             <div role="tablist" className="mb-4 inline-flex rounded-xl border border-[#e2e2e2] bg-[#eeeeee] p-1 text-xs font-medium">{(["search", "gened"] as const).map((mode) => <button key={mode} type="button" role="tab" aria-selected={findMode === mode} onClick={() => setFindMode(mode)} className={`rounded-lg px-3 py-1.5 ${findMode === mode ? "bg-white text-[#1f1f1f] shadow-sm" : "text-[#595959] hover:text-[#1f1f1f]"}`}>{mode === "search" ? t.searchMode : t.genEdMode}</button>)}</div>
             {/* Kept mounted while hidden so the chosen category and loaded list survive switching modes. */}
-            <div hidden={findMode !== "gened"}><GenEdFinder key={restored ? "restored" : "loading"} takenCodes={takenCodes} initialSelection={genEdSelection} onSelectionChange={rememberGenEd} fromAudit={sameGenEd(genEdSelection, auditGenEd)} preferences={schedulePrefs} planCredits={planCreditTotal.pending.length ? null : planCreditTotal.min} onAddCourse={(course) => quickAdd(course)} term={term} language={language} reference={referenceSchedule?.planKey === planKey(planCourses, term) ? referenceSchedule : null} referenceStale={referenceSchedule?.term === term && referenceSchedule.planKey !== planKey(planCourses, term)} planCourseIds={planCourses.map((course) => course.courseId)} onOpenCourse={(course) => void openCourse(course)} /></div>
+            {genEdOpened && <div hidden={findMode !== "gened"}><GenEdFinder key={restored ? "restored" : "loading"} takenCodes={takenCodes} initialSelection={genEdSelection} onSelectionChange={rememberGenEd} fromAudit={sameGenEd(genEdSelection, auditGenEd)} preferences={schedulePrefs} planCredits={planCreditTotal.pending.length ? null : planCreditTotal.min} onAddCourse={(course) => quickAdd(course)} term={term} language={language} reference={referenceSchedule?.planKey === planKey(planCourses, term) ? referenceSchedule : null} referenceStale={referenceSchedule?.term === term && referenceSchedule.planKey !== planKey(planCourses, term)} planCourseIds={planCourses.map((course) => course.courseId)} onOpenCourse={(course) => void openCourse(course)} /></div>}
             {findMode === "search" && <>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
               <strong>{language==="zh"?"正在编辑计划 ":"Editing Plan "}{planSlot} · {planCourses.length}/10</strong>

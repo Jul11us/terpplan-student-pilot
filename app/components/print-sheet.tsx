@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { dayNames, displayClock, minutes, WeeklyCalendar } from "@/app/components/schedule-planner";
-import { isAsyncOnline } from "@/lib/meeting-time";
+import { WeeklyCalendar } from "@/app/components/weekly-calendar";
+import { isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
+import { displayClock } from "@/lib/schedule-clock";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { ScheduleOption, ScheduledSection } from "@/lib/planner";
 import { roomLabel } from "@/lib/room";

@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReferenceSchedule } from "@/app/components/gened-finder";
 import RegistrationChecklist from "@/app/components/registration-checklist";
-import PlanComparison from "@/app/components/plan-comparison";
-import { buildIcs, type IcsMeeting } from "@/lib/ics";
 import { reportDetails } from "@/lib/report-link";
 import { openFeedback } from "@/lib/feedback";
 import { roomLabel } from "@/lib/room";
@@ -12,15 +10,14 @@ import { TERM_CALENDARS } from "@/lib/term-calendar";
 import { parseSavedState, readSavedState, STORAGE_KEY, writeOptionChoice, writeSavedState, type SavedPlanCourse } from "@/lib/saved-state";
 import { storageKey } from "@/lib/demo";
 import { formatSeatReadTime } from "@/lib/seat-time";
-import { clock24, isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
-import { buildingFor, CAMPUS_AREA_KEYS, mapsUrl, tightWalks } from "@/lib/campus-walk";
+import { isAsyncOnline, meetingDays as dayNames, meetingMinutes as minutes } from "@/lib/meeting-time";
+import { CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
 import ProfessorDetailCard from "@/app/components/professor-card";
 import { optionHighlights } from "@/lib/option-highlights";
-import { optionKey, OPTION_SORTS, sortOptions, type OptionSort } from "@/lib/option-sort";
-import "./schedule-results.css";
-import { OptionComparison } from "./option-comparison";
-import { ToolIcon } from "./tool-heading";
-import { coursePalette, duration, sectionChanges } from "@/lib/schedule-overview";
+import { OPTION_SORTS, optionKey, sortOptions, type OptionSort } from "@/lib/option-sort";
+import { loadLater } from "@/app/components/load-later";
+import { ToolIcon } from "@/app/components/tool-heading";
+import { duration, sectionChanges } from "@/lib/schedule-overview";
 import { oneCourseChanges, optionRisks, shortClock, shortDuration } from "@/lib/schedule-decisions";
 import { formatScore } from "@/lib/score-display";
 import { PRESET_KEYS, presetActive, togglePreset, type PresetFields, type PresetKey } from "@/lib/schedule-presets";
@@ -28,15 +25,15 @@ import { planKey } from "@/lib/plan-key";
 import { optionSectionIds, savedOptionSections } from "@/lib/option-choice";
 import { commitCurrentOption, optionCommitKey, optionSelection, requestPreferences, storedOptionContext, type OptionPreview } from "@/lib/option-confirmation";
 import { sharePath } from "@/lib/shared-schedule";
-import ScheduleDestinations, {type WeekUndo} from "./schedule-destinations";
+import ScheduleDestinations, { type WeekUndo } from "@/app/components/schedule-destinations";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
-import type { CourseTeacher, ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, SimilarReason, WaitlistOutcome } from "@/lib/planner";
+import type { CourseTeacher, PlanDiagnosis, PlanRepair, ScheduleOption, SimilarReason, WaitlistOutcome } from "@/lib/planner";
 import { normalizeProfessorName } from "@/lib/professor-name";
-import { gpaTimeoutText, PersonalSchedule, repairText, ScheduleRecovery, SectionSwap, SimilarOptions } from "@/app/components/schedule-tools";
+import { PersonalSchedule, repairText, ScheduleRecovery, SectionSwap, SimilarOptions } from "@/app/components/schedule-tools";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
-import { PrintSchedule, printHint } from "@/app/components/print-sheet";
+import { printHint, PrintSchedule } from "@/app/components/print-sheet";
 import { WorkloadCard } from "@/app/components/workload-card";
 import { ShareImage } from "@/app/components/share-image";
 import { FinalExamsCard } from "@/app/components/final-exams-card";
@@ -44,182 +41,21 @@ import { examCoursesFromSections } from "@/lib/final-exams";
 import { CreditMeter, WeekLoadChart } from "@/app/components/plan-insights";
 import type { CreditMeter as CreditMeterData } from "@/lib/plan-credits";
 import { countUse } from "@/lib/usage";
+import { copy, DAYS, fill, meetingType, seatCount, seatText } from "@/app/components/schedule-copy";
+import { warningText, type PlanWarning } from "@/app/components/schedule-warnings";
+import { displayClock, rangeTime } from "@/lib/schedule-clock";
+import { WeeklyCalendar } from "@/app/components/weekly-calendar";
+import { CalendarExport } from "@/app/components/calendar-export";
+import { ScoreBreakdown } from "@/app/components/score-breakdown";
+import "./schedule-results.css";
+
+const OptionComparison = loadLater(() => import("@/app/components/option-comparison").then((file) => file.OptionComparison));
+const PlanComparison = loadLater(() => import("@/app/components/plan-comparison").then((file) => file.default));
+
 export type { ScheduledSection } from "@/lib/planner";
 
 type Language = "en" | "zh";
 type PlanCourse = SavedPlanCourse;
-// Mirrors PlanWarning in lib/planner.ts.
-type PlanWarning = { code: string; courseId?: string; sectionId?: string; count?: number; checkedAt?: string };
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-const copy = {
-  en: {
-    courses: "Courses in this plan", addCourse: "Add a course from search to generate options.", remove: "Remove", instructorTba: "Instructor TBA",
-    generate: "Generate schedules", generating: "Finding conflict-free schedules…", preferences: "Schedule preferences",
-    earliest: "Earliest class start", excluded: "Avoid these days", window: "Preferred time window",
-    start: "From", end: "To", strict: "Keep every class inside this window", options: "Top schedule options",
-    ranking: "The first option has the best overall score. The others are picked to differ from it where possible: fewer days, a later start, an earlier finish, shorter gaps or classes at other hours, for a slightly lower score. Scores come from instructor ratings, early starts and walks between buildings. Breaks between classes do not lower the score. Options with full sections come last; with the same score, less walking and waiting between classes comes first.",
-    scoreHow: "How this score is built", scoreTotal: "Score", scoreNote: "Higher is better. The score only compares these options with each other.",
-    scorePart: { base: "Starting points", rating: "Average instructor rating", gpa: "Average GPA instructors gave (±0.2 per 0.1 from 3.0)", longWalks: "Walks over 10 min ({count} extra min a week × −0.10)", early: "Classes before {time} ({count} × −0.70)", unknown: "Unknown times or unrated instructors ({count} × −0.35)", window: "Time outside your preferred window ({count} min)", full: "Full sections ({count} × −2.50)", walks: "Hard-to-reach classes ({count} a week)", days: "Days on campus ({count} × −1.20)", walkTime: "Walking between buildings ({count} min a week × −0.025)" },
-    highlight: { noRush: "No tight walks", rating: "Top rating", days: "Fewest days", gaps: "Shortest gaps", lateStart: "Latest start", earlyEnd: "Earliest finish", window: "Best time fit", balanced: "Best balance", onlyOne: "Only match", nearby: "Least walking" },
-    option: "Option", score: "Score", rating: "Instructor rating", gaps: "Between-class gaps", days: "Campus days", firstClass: "earliest class",
-    sortLabel: "Order",
-    presetsTitle: "Quick setups",
-    presetsNote: "Each button fills in the preferences below, so you can adjust or undo any part of it. Tap again to turn it off.",
-    preset: { noFriday: "No Friday classes", noEarly: "No classes before 10am", noEvening: "Nothing after 5pm", fewerDays: "Fewest days on campus", nearby: "Keep classes close together" },
-    presetHint: {
-      noFriday: "Adds Friday to the days to avoid. Sections that meet on Friday are left out.",
-      noEarly: "Sets the earliest class start to 10:00. Sections starting earlier are left out.",
-      noEvening: "Keeps every class inside 8:00–17:00. Sections that run past 5pm are left out.",
-      fewerDays: "Ranks schedules that fit into fewer days higher. It does not leave any section out.",
-      nearby: "Ranks schedules with less walking between buildings higher. It does not leave any section out.",
-    },
-    preferFewerDays: "Prefer fewer days on campus (ranking only, no section is left out)",
-    preferNearby: "Prefer less walking between buildings (ranking only, no section is left out)",
-    areasTitle: "Parts of campus to stay in",
-    areasNote: "With none ticked, classes anywhere on campus are used. Ticking some leaves out sections that meet elsewhere; online classes and rooms with no listed building are always kept.",
-    area: { engineering: "Engineering & sciences", north: "North campus", mall: "McKeldin Mall & libraries", south: "South campus", west: "West campus" },
-    areaExample: { engineering: "Iribe, Kim, Chemistry, Math", north: "Public Health, the hill, recreation", mall: "Tydings, McKeldin, St. John, Union", south: "Van Munching, Architecture, LeFrak", west: "UMUC, Knight Hall" },
-    walkWeek: "Walking between classes", perWeek: "a week",
-    areasLabel: "Campus areas",
-    sortedNote: "Same options, in the order you chose. Options without a value for it come last.",
-    optionSort: { best: "Best overall", fewestDays: "Fewest days on campus", latestStart: "Latest first class", fewestGaps: "Fewest gaps", highestRating: "Highest instructor rating", leastWalking: "Least walking" },
-    openOnly: "Only use sections with confirmed open seats", preferGpa: "Prefer instructors who give higher grades (PlanetTerp average GPA in the course)", avgGpa: "Avg GPA", fullIn: "Full", seatsUnknown: "Seats unknown", full: "Full", seat: "seat open", seatsOpen: "seats open", waitlisted: "{n} waitlisted", holdfiled: "{n} on hold file", noWaitlist: "nobody waitlisted yet",
-    waitlistCourse: "Course allowed to use a waitlist", waitlistDefault: "Use regular seat preferences", waitlistRule: "Only {course} may use a full section. Every other course must have a confirmed open seat.", waitlistCandidate: "Waitlist backup", checkTestudo: "Check waitlist availability in Testudo",
-    waitlistOutcome: { shown: "The option tagged “Waitlist backup” below uses a full section of {course}.", noFull: "No section of {course} is full right now, so the options are the same as without this.", noFit: "The full sections of {course} do not fit with your other courses or preferences, so no option uses one." },
-    windowHint: "Classes outside this window lower the ranking; tick the box to exclude them.",
-    oddTime: "{field} is set to {time}, which looks like a typo: UMD classes run between about 7am and 10pm.", clearTime: "Clear it",
-    earlyLabel: "Early classes lose points if they start before", earlyOff: "Don't count early classes", earlyDefault: "(default)",
-    earlyHint: "Each class that starts earlier costs 0.7 points. Pick an earlier time if you don't mind 8am classes.",
-    resetPrefs: "Clear preferences", resetDone: "Preferences cleared.", undo: "Undo",
-    resetHint: "Clears the preferences above. Your personal schedule and class buffer stay.",
-    includeFc: "I'm in the Freshman Connection program (include FC sections)",
-    exportCalendar: "Export to calendar (.ics)", saveTitle: "Save or share this schedule", saveHelp: "What each of these does",
-    registerView: "Registration-day view ↗", registerHint: "Course and section numbers, each course's backups and a countdown on one page to keep next to Testudo. It is also linked at the top of the home page.",
-    shareSchedule: "Copy share link", shareCopied: "Link copied", shareReady: "Share link", shareCopyFailed: "Copy the link below to share this schedule.",
-    shareHint: "Anyone with this link can see these sections. Times and seats are refreshed when they open it. A friend who saved their own schedule for this term as My week can also compare the gaps in both timetables.",
-    shareCompare: "Send it to a friend: once they save their own schedule for this term as My week, the link shows the gaps in both timetables and the sections you share.",
-    exportHelp: "Apple Calendar / Outlook: open the downloaded file. Google Calendar: on a computer, Settings → Import & export → Import.",
-    exportUnavailable: "Calendar export is not available for this term yet.",
-    exportSkipped: "Left out (time TBA):",
-    exportNote: "Regular class weeks only, without holidays or final exams. Confirm times and rooms in Testudo.",
-    onlineAsync: "Online, no set time (not shown on the grid):", onlineNoTime: "Online · no set time",
-    pickedTag: "Your pick",
-    pickedGone: "Your previous sections ({ids}) could not be restored with the current courses and preferences. Your registration checklist and its registered marks are kept. Review a candidate below, then confirm your new pick.",
-    checkingPick: "Checking your previous pick against the latest courses and preferences. Your registration checklist is kept while this is checked.",
-    uncheckedPick: "Your previous pick could not be checked. Your registration checklist and its registered marks are kept; retry generation or adjust the preferences.",
-    previewTag: "Preview", previewTitle: "Schedule preview · not confirmed", confirmReplacement: "Use this schedule",
-    confirmHint: "This changes your plan only. Update your week or registration list separately under Save and share.",
-    confirmationChanged: "The plan, preferences or pick changed in another page. Wait for the latest options and review them before confirming again.",
-    confirmationUnavailable: "The browser could not read the latest saved plan. Keep this page open and retry before changing your pick.", reloadPlan: "Reload latest plan",
-    incompleteTag: "Missing", incompleteTitle: "This schedule is incomplete",
-    incompleteBody: "These courses could not be placed and are not in this schedule, its share link, calendar file, or registration checklist:",
-    updating: "Updating options for your latest changes…", autoNote: "Options update automatically when you change courses or preferences.",
-    staleOptions: "Your preferences changed since these options were generated. Generate again to apply them.",
-    pinnedNote: "Sections you required are kept even when full, seats are unknown or they are Freshman Connection.",
-    onlyInstructors: "Only", minutes: "min", credits: "credits", credit: "credit", lecture: "Lecture", discussion: "Discussion", lab: "Lab",
-    // Short forms for the narrow timetable blocks.
-    lectureShort: "LEC", discussionShort: "DIS", labShort: "LAB",
-    select: "View this schedule", calendar: "Weekly timetable", unknown: "Times to confirm", noUnknown: "All meeting times are listed.", useWeek: "Use as my week", weekSaved: "Saved. Open My week →", weekHint: "My week lists each day's classes with building map links and works without internet; each term is kept on its own. You can add it to your phone's home screen.", reportSchedule: "Something wrong in this schedule (a time, room or map link)? Report it",
-    noOptions: "No conflict-free schedule was found. Remove a preference or course and try again.",
-    fit: "Preferred-window fit", warning: "Some meeting times are missing, so those sections cannot be fully checked.",
-    loadError: "Schedule options could not be generated. Please try again.", invalidWindow: "Enter both ends of the preferred window, with the start before the end.", back: "← Back to course search",
-    weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    teacherPick: "Instructor", teacherAny: "Any", teacherChoose: (n: number) => `Choose from ${n}`, teacherSections: (n: number) => `${n} ${n === 1 ? "section" : "sections"}`, teacherAllFull: "all full", teacherSomeFull: "{n} full", teacherGone: "no sections this term",
-    teacherFullNote: "Every section taught by {names} is full right now, so these schedules use a full section and you would be on its waitlist.",
-    pinned: "Required section", excludedSections: "Excluded sections", changeSections: "Change in course search",
-    seatReadAt: "Seat data read", seatReadHint: "“Seat data read” is when TerpPlan read the source, not when UMD updated it.",
-    tightWalks: "Hard-to-reach classes", times: "a week",
-    prereqNeeds: "Prerequisite not met yet: {needs}",
-    prefsSet: "{n} set", prefsShow: "Show all", prefsHide: "Hide",
-    openMap: "Open in Google Maps", walkTitle: "Classes that may be hard to reach in time",
-    walkLine: "{day}: {from} ({fromBuilding}) ends {end}, {to} ({toBuilding}) starts {start}. {gap} min between them, about {walk} min walk.",
-    walkNote: "Walking time is a rough estimate from the distance between buildings (about 80 m a minute along paths), not a route. Tap a building in the timetable to see it on a map.",
-  },
-  zh: {
-    courses: "待排课程", addCourse: "请先从找课中添加课程，再生成方案。", remove: "移除", instructorTba: "教师待定",
-    generate: "生成排课方案", generating: "正在寻找无时间冲突的方案…", preferences: "排课偏好",
-    earliest: "最早上课时间", excluded: "希望避开的日期", window: "偏好上课时间段",
-    start: "开始", end: "结束", strict: "所有课程都必须在此时间段内", options: "推荐课表",
-    ranking: "第一个是综合分最高的方案；另外两个在分数相差不大时，会尽量选到校天数更少、上课更晚、放学更早、空档更短，或上课时间明显不同的。综合分看教师评分、早课和换楼步行时间；课间休息不扣分，有已满班次的方案排在最后。分数相同时，走路和课间等待加起来少的在前。",
-    scoreHow: "分数是怎么算的", scoreTotal: "综合分", scoreNote: "分数越高越好，只用来比较这几个方案。",
-    scorePart: { base: "基础分", rating: "教师平均评分", gpa: "老师给出的平均 GPA（比 3.0 每高 / 低 0.1，加 / 减 0.2 分）", longWalks: "走路超过 10 分钟（每周多走 {count} 分钟 × −0.10）", early: "{time} 前的课（{count} 节 × −0.70）", unknown: "时间待定或没有评分的老师（{count} 项 × −0.35）", window: "超出时间偏好（{count} 分钟）", full: "已满班次（{count} 个 × −2.50）", walks: "课间来不及走（每周 {count} 处）", days: "到校天数（{count} 天 × −1.20）", walkTime: "楼之间的步行时间（每周 {count} 分钟 × −0.025）" },
-    highlight: { noRush: "不用赶场换楼", rating: "教师评分最高", days: "到校天数最少", gaps: "课间空档最少", lateStart: "第一节课最晚", earlyEnd: "放学最早", window: "最符合时间偏好", balanced: "综合最均衡", onlyOne: "唯一能排下的方案", nearby: "课间步行最少" },
-    option: "课表", score: "综合分", rating: "教师评分", gaps: "课间空档", days: "到校天数", firstClass: "最早上课",
-    sortLabel: "排序",
-    presetsTitle: "快捷设置",
-    presetsNote: "每个按钮都会填进下面的偏好，你可以再逐项调整或撤销。再点一次即可关闭。",
-    preset: { noFriday: "周五无课", noEarly: "上午 10 点前无课", noEvening: "下午 5 点后无课", fewerDays: "到校天数最少", nearby: "上课地点集中" },
-    presetHint: {
-      noFriday: "把周五加入“避开这些日期”，周五上课的班次会被排除。",
-      noEarly: "把“最早上课时间”设为 10:00，更早开始的班次会被排除。",
-      noEvening: "把所有课限制在 8:00–17:00，超过 17:00 的班次会被排除。",
-      fewerDays: "让到校天数更少的方案排在前面，不会排除任何班次。",
-      nearby: "让楼之间步行更少的方案排在前面，不会排除任何班次。",
-    },
-    preferFewerDays: "优先到校天数少的方案（只影响排序，不排除班次）",
-    preferNearby: "优先楼之间步行少的方案（只影响排序，不排除班次）",
-    areasTitle: "希望集中的校园区域",
-    areasNote: "不勾选时使用全校的班次。勾选后，在其他区域上课的班次会被排除；线上课程和没有标注楼的教室始终保留。",
-    area: { engineering: "工程与理科区", north: "北校区", mall: "McKeldin 草坪与图书馆", south: "南校区", west: "西校区" },
-    areaExample: { engineering: "Iribe、Kim、化学楼、数学楼", north: "公共卫生、宿舍山、体育中心", mall: "Tydings、McKeldin、St. John、学生会", south: "Van Munching、建筑楼、LeFrak", west: "UMUC、Knight Hall" },
-    walkWeek: "课间步行", perWeek: "每周",
-    areasLabel: "校园区域",
-    sortedNote: "方案不变，只是换了顺序。该指标没有数据的方案排在最后。",
-    optionSort: { best: "综合最佳", fewestDays: "到校天数最少", latestStart: "第一节课最晚", fewestGaps: "课间空档最少", highestRating: "教师评分最高", leastWalking: "课间步行最少" },
-    openOnly: "只使用确认有空位的班次", preferGpa: "优先选给分高的老师（按 PlanetTerp 上该课的平均 GPA）", avgGpa: "平均 GPA", fullIn: "已满", seatsUnknown: "余位未知", full: "已满", seat: "个空位", seatsOpen: "个空位", waitlisted: "候补 {n} 人", holdfiled: "Hold file {n} 人", noWaitlist: "还没有人候补",
-    waitlistCourse: "允许候补的课程", waitlistDefault: "按常规余位偏好排课", waitlistRule: "仅 {course} 可以排入满班。其他课程必须有确认的空位。", waitlistCandidate: "候补备选 · 已满", checkTestudo: "去 Testudo 确认可否加入候补",
-    waitlistOutcome: { shown: "下面标着“候补备选”的方案用的是 {course} 的满班。", noFull: "{course} 现在没有已满的班，所以方案和不设置时一样。", noFit: "{course} 的满班和其他课或你的偏好排不到一起，所以没有方案用到它。" },
-    windowHint: "时间段外的课程会降低排名；勾选后会直接排除。",
-    oddTime: "{field}设成了 {time}，看起来像输错了：UMD 的课一般在早上 7 点到晚上 10 点之间。", clearTime: "清除",
-    earlyLabel: "几点前开始的课算早课并扣分", earlyOff: "早课不扣分", earlyDefault: "（默认）",
-    earlyHint: "每节早课扣 0.7 分。不介意早八的话，可以选更早的时间。",
-    resetPrefs: "清空偏好", resetDone: "偏好已清空。", undo: "撤销",
-    resetHint: "清空上面的偏好设置，个人日程和课间缓冲不变。",
-    includeFc: "我参加了 Freshman Connection 项目（包含 FC 班次）",
-    exportCalendar: "导出到日历（.ics）", saveTitle: "保存和分享这份课表", saveHelp: "这几个按钮分别做什么",
-    registerView: "选课当天页面 ↗", registerHint: "课号、班号、每门课的备选班次和倒计时都在一页，注册时开在 Testudo 旁边。首页顶部也有入口。",
-    shareSchedule: "复制分享链接", shareCopied: "链接已复制", shareReady: "分享链接", shareCopyFailed: "请复制下方链接分享这个课表。",
-    shareHint: "拿到链接的人可以查看这些班次；打开时会重新读取上课时间与余位。朋友把自己这学期的课表存为“我的一周”后，还能对比两份课表的空档。",
-    shareCompare: "发给朋友：TA 把自己这学期的课表存为“我的一周”后，打开链接就能对比两份课表的空档，以及你们同一个班的课。",
-    exportHelp: "Apple 日历 / Outlook：直接打开下载的文件。Google 日历：在电脑上进入 设置 → 导入和导出 → 导入。",
-    exportUnavailable: "这个学期的校历还没配置，暂时无法导出。",
-    exportSkipped: "未导出（时间待定）：",
-    exportNote: "只包含正常上课周，已去掉假期，不含期末考试。请以 Testudo 的时间和教室为准。",
-    onlineAsync: "线上、无固定时间（不显示在课表格子里）：", onlineNoTime: "线上 · 无固定时间",
-    pickedTag: "你选的方案",
-    pickedGone: "按当前课程和偏好，没能恢复原来的班次（{ids}）。原选课清单和已注册勾选已保留。请先查看下方候选，再确认选用哪份课表。",
-    checkingPick: "正在按最新课程和偏好核对之前的选择。核对期间会保留原选课清单。",
-    uncheckedPick: "暂时没能核对之前的选择，原选课清单和已注册勾选已保留。请重新生成或调整偏好。",
-    previewTag: "预览", previewTitle: "课表预览 · 尚未确认", confirmReplacement: "选用这份课表",
-    confirmHint: "确认只改变排课选择。更新周课表或选课清单，请前往“保存和分享”。",
-    confirmationChanged: "方案、偏好或选择已在其他页面更新。请等待最新结果，查看后再确认。",
-    confirmationUnavailable: "浏览器暂时无法读取最新保存的方案。请保持页面打开，重试后再选用课表。", reloadPlan: "重新载入最新方案",
-    incompleteTag: "缺少", incompleteTitle: "这个方案不完整",
-    incompleteBody: "下面这些课没能排进来，不在这个方案里，也不会出现在分享链接、日历文件和选课清单中：",
-    updating: "正在根据最新的改动更新方案…", autoNote: "修改课程或排课偏好后，方案会自动更新。",
-    staleOptions: "排课偏好在生成这些方案后改过了。请重新生成，新的偏好才会生效。",
-    pinnedNote: "你指定的班次即使已满、余位未知或属于 FC，也会保留在方案里。",
-    onlyInstructors: "只排", minutes: "分钟", credits: "学分", credit: "学分", lecture: "讲课", discussion: "讨论课", lab: "实验课",
-    lectureShort: "讲课", discussionShort: "讨论课", labShort: "实验课",
-    select: "查看此方案", calendar: "每周课表", unknown: "需要确认的时间", noUnknown: "所有班次均列出了上课时间。", useWeek: "设为我的一周", weekSaved: "已保存，打开“我的一周” →", weekHint: "“我的一周”按天列出每节课和楼的地图链接，没有网络也能看，每个学期分开保存。可以添加到手机主屏幕。", reportSchedule: "课表里有信息不对（时间、教室或地图链接）？告诉我们",
-    noOptions: "没有找到无冲突方案。可以移除一项偏好或课程后重试。",
-    fit: "符合时间偏好的比例", warning: "部分班次时间缺失，无法完整验证这些课程是否冲突。",
-    loadError: "暂时无法生成排课方案，请重试。", invalidWindow: "请填写完整的偏好时间段，并确保开始时间早于结束时间。", back: "← 返回找课",
-    weekdays: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
-    teacherPick: "任课老师", teacherAny: "不限", teacherChoose: (n: number) => `从 ${n} 位里选`, teacherSections: (n: number) => `${n} 个班`, teacherAllFull: "全满", teacherSomeFull: "{n} 个满", teacherGone: "这学期没有班",
-    teacherFullNote: "{names} 的班现在都满了，所以排出来的方案用的是满班，需要候补。",
-    pinned: "指定班次", excludedSections: "已排除班次", changeSections: "返回找课修改班次",
-    seatReadAt: "余位数据读取于", seatReadHint: "“余位数据读取于”是 TerpPlan 读取数据的时间，不代表 UMD 更新数据的时间。",
-    tightWalks: "课间来不及走", times: "处/周",
-    prereqNeeds: "先修课还没满足：{needs}",
-    prefsSet: "已设 {n} 项", prefsShow: "展开全部", prefsHide: "收起",
-    openMap: "在 Google 地图中打开", walkTitle: "这些课之间可能来不及走过去",
-    walkLine: "{day}：{from}（{fromBuilding}）{end} 下课，{to}（{toBuilding}）{start} 上课。课间 {gap} 分钟，步行约 {walk} 分钟。",
-    walkNote: "步行时间是按楼与楼之间的距离粗略估算的（沿路约每分钟 80 米），不是实际路线。点课表里的教学楼可以在地图上查看。",
-  },
-} as const;
-
 type Props = {
   courses: PlanCourse[];
   term: string;
@@ -253,279 +89,6 @@ type Props = {
 
 // Day names as Testudo writes them, so meeting-time parsing reads personal commitments like classes.
 const BUSY_DAY_CODES: Record<string, string> = { Mon: "M", Tue: "Tu", Wed: "W", Thu: "Th", Fri: "F", Sat: "Sa", Sun: "Su" };
-
-export { dayNames, minutes };
-
-export function displayClock(value: number, language: Language = "en") {
-  if (language === "zh") return clock24(value);
-  const hour = Math.floor(value / 60);
-  return (hour % 12 || 12) + ":" + String(value % 60).padStart(2, "0") + (hour < 12 ? "am" : "pm");
-}
-
-// Hour lines on the timetable: "9am", "12pm". Short enough not to be cut off when text is enlarged.
-function rangeTime(raw: string, language: Language) {
-  const value = minutes(raw);
-  return value === null ? raw : displayClock(value, language);
-}
-
-function hourLabel(value: number, language: Language) {
-  if (language === "zh") return clock24(value);
-  const hour = Math.floor(value / 60);
-  return (hour % 12 || 12) + (hour < 12 || hour === 24 ? "am" : "pm");
-}
-
-function seatCount(value: string | number | null | undefined) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
-}
-
-function seatText(value: string | number | null | undefined, t: (typeof copy)[Language]) {
-  const open = seatCount(value);
-  if (open === null) return t.seatsUnknown;
-  if (open === 0) return t.full;
-  return open + " " + (open === 1 ? t.seat : t.seatsOpen);
-}
-
-function warningText(warning: PlanWarning, language: Language) {
-  if (warning.code === "gpaLookupTimedOut") return gpaTimeoutText(language);
-  const course = warning.courseId ?? "";
-  const count = warning.count ?? 0;
-  if (language === "zh") {
-    switch (warning.code) {
-      case "courseNotFound": return course + " 在本学期找不到。";
-      case "noSectionsListed": return course + " 本学期没有开设班次。";
-      case "sectionsSkipped": return course + "：有 " + count + " 个班次因课程数据缺少可用的班号而未纳入排课。";
-      case "noValidSections": return course + " 本学期没有可用班号的班次。";
-      case "courseLoadFailed": return course + " 加载失败，已从方案中略去。";
-      case "earlierReading": return course + "：Testudo 暂时没有响应，这里用的是 " + (formatSeatReadTime(warning.checkedAt, "zh") || "之前") + " 读到的数据，余位可能已经变了。";
-      case "ratingsLimited": return "有 " + count + " 位老师这次没查到评分，按教师评分的排序仅供参考。";
-      case "noEligibleSections": return course + " 没有符合当前排课偏好的班次。";
-      case "noSelectedInstructors": return course + " 本学期没有你选中的老师开的班次。";
-      case "pinnedSectionUnavailable": return (warning.sectionId ?? course) + " 已不在本学期班次列表中，请重新指定。";
-      case "pinnedSectionPreferenceConflict": return "你指定的 " + (warning.sectionId ?? course) + " 和你的日期或时间偏好冲突。请调整偏好或指定其他班次。";
-      case "allSectionsExcluded": return course + " 的所有班次均被排除，请重新纳入至少一个班次。";
-      case "someCoursesOmitted": return "部分课程无法排入，方案只包含有可选班次的课程。";
-      case "noConflictFree": return "这些课程找不到没有时间冲突的组合。";
-      case "searchLimit": return "搜索达到了安全上限。结果是已找到的最佳方案，但不保证是完整排名。";
-      case "allOptionsFull": return "每个方案都至少包含一个已满的班次。可以关注这些班次的余位，或换其他课程。";
-      case "tbaTimes": return "部分班次的上课时间待定或不完整，方案中可能仍有未能核实的时间冲突。";
-    }
-  }
-  switch (warning.code) {
-    case "courseNotFound": return course + " was not found for this term.";
-    case "noSectionsListed": return course + " has no sections listed for this term.";
-    case "sectionsSkipped": return course + ": " + count + (count === 1 ? " section was" : " sections were") + " left out because the course data did not include a usable section number.";
-    case "noValidSections": return course + " has no sections with valid section IDs for this term.";
-    case "courseLoadFailed": return course + " could not be loaded. It was left out of the options.";
-    case "earlierReading": return course + ": Testudo is not responding right now, so this uses data read " + (formatSeatReadTime(warning.checkedAt, "en") || "earlier") + ". Seats may have changed since.";
-    case "ratingsLimited": return count + (count === 1 ? " instructor's rating" : " instructors' ratings") + " couldn't be loaded this time, so rating-based ordering is approximate.";
-    case "noEligibleSections": return course + " has no sections that satisfy the selected schedule preferences.";
-    case "noSelectedInstructors": return course + " has no sections taught by the instructors you kept.";
-    case "pinnedSectionUnavailable": return (warning.sectionId ?? course) + " is no longer listed for this term. Choose another required section.";
-    case "pinnedSectionPreferenceConflict": return "Your required section " + (warning.sectionId ?? course) + " conflicts with your day or time preferences. Adjust your preferences or choose another section.";
-    case "allSectionsExcluded": return "All sections of " + course + " are excluded. Allow at least one section.";
-    case "someCoursesOmitted": return "Some requested courses could not be included; the options cover only courses with eligible sections.";
-    case "noConflictFree": return "No conflict-free combination was found for these courses.";
-    case "searchLimit": return "The search reached its safety limit. Results are the best options found, not a proven complete ranking.";
-    case "allOptionsFull": return "Every option includes at least one full section. Watch those sections or try different courses.";
-    case "tbaTimes": return "Some selected sections have TBA or incomplete meeting times; the schedule may still contain an unverified conflict.";
-    default: return language === "zh" ? "排课时出现了一个问题。" : "Something needs attention in this schedule.";
-  }
-}
-
-function meetingType(raw: string | null | undefined) {
-  const type = raw?.trim().toLowerCase();
-  if (type === "discussion") return "discussion";
-  if (type === "lab") return "lab";
-  if (!type || type === "lecture") return "lecture";
-  return null;
-}
-
-// The parts of one option's score, as the planner computed them; they add up to the score shown.
-function ScoreBreakdown({ option, language }: { option: ScheduleOption; language: Language }) {
-  const t = copy[language];
-  const parts = (option.scoreParts ?? []).filter((part) => part.key === "base" || part.key === "rating" || Math.abs(part.points) >= 0.005);
-  const signed = (value: number) => (value < 0 ? "−" : "+") + Math.abs(value).toFixed(2);
-  return <div className="mt-3 rounded-lg border border-[#e2e2e2] bg-white/80 p-3 text-xs leading-5 text-[#595959]">
-    <p className="font-semibold text-[#404040]">{t.scoreHow}</p>
-    <ul className="mt-1">{parts.map((part) => <li key={part.key} className="flex justify-between gap-3"><span>{fill(t.scorePart[part.key], { count: part.count ?? 0, time: part.at ?? "" })}</span><span className="tabular-nums">{signed(part.points)}</span></li>)}</ul>
-    <p className="mt-1 flex justify-between gap-3 border-t border-[#e2e2e2] pt-1 font-semibold text-[#404040]"><span>{t.scoreTotal}</span><span className="tabular-nums">{formatScore(option.score)}</span></p>
-    <p className="mt-1 text-[#595959]">{t.scoreNote}</p>
-  </div>;
-}
-
-const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
-
-// A meeting's room label; the building opens in Google Maps when TerpPlan knows where it is.
-function RoomLink({ building, room, language, className = "" }: { building?: string | null; room?: string | null; language: Language; className?: string }) {
-  const label = roomLabel(building, room, language);
-  const place = /online|tba|tbd/i.test(label) ? null : buildingFor(building);
-  if (!place) return <span className={className}>{label}</span>;
-  return <a href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" title={`${place.name} · ${copy[language].openMap}`} className={`pointer-events-auto relative z-10 underline decoration-dotted underline-offset-2 hover:text-[#c4122a] ${className}`}>{label}</a>;
-}
-
-export function WeeklyCalendar({ sections: courseSections, language, busyBlocks = [], onSelectSection, courseOrder }: { courseOrder?: string[]; sections: ScheduledSection[]; language: Language; busyBlocks?: BusyBlock[]; onSelectSection?: (section: ScheduledSection) => void }) {
-  const t = copy[language];
-  const personalIds = new Set(busyBlocks.map((block) => `personal-${block.id}`));
-  const sections: ScheduledSection[] = [...courseSections, ...busyBlocks.map((block) => ({ course_id: `personal-${block.id}`, section_id: `personal-${block.id}`, course_title: block.label || (language === "zh" ? "固定日程" : "Commitment"), credits: null, instructorRatings: [], meetings: [{ days: block.days.join(" "), start_time: block.start, end_time: block.end }] }))];
-  const knownStarts = sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting) => minutes(meeting.start_time) === null ? [] : [minutes(meeting.start_time)!]));
-  const knownEnds = sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting) => minutes(meeting.end_time) === null ? [] : [minutes(meeting.end_time)!]));
-  // The grid covers the hours that have classes (at least five), not a fixed 8am–10pm, so a schedule of
-  // late-morning classes is not a short strip above a tall empty column.
-  const firstMinute = knownStarts.length ? Math.floor(Math.min(...knownStarts) / 60) * 60 : 8 * 60;
-  const lastMinute = Math.min(24 * 60, Math.max(firstMinute + 5 * 60, knownEnds.length ? Math.ceil(Math.max(...knownEnds) / 60) * 60 : 17 * 60));
-  // Saturday and Sunday columns only when something meets then.
-  const weekend = new Set(sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting) => isAsyncOnline(meeting) ? [] : dayNames(meeting.days))));
-  const gridDays = DAYS.filter((day) => (day !== "Sat" && day !== "Sun") || weekend.has(day));
-  // 75px an hour, so a 50-minute class has room for its two lines even with enlarged text.
-  const pixelsPerMinute = 1.25;
-  const height = (lastMinute - firstMinute) * pixelsPerMinute;
-  const unknown = new Set<string>();
-  const online = new Set<string>();
-  const walks = tightWalks(courseSections);
-  for (const section of sections) if (!section.meetings?.length) unknown.add(section.section_id);
-  const tones = coursePalette(courseOrder ?? courseSections.map(section => section.course_id));
-  const colors = new Map(sections.map(section => [section.course_id, tones.get(section.course_id)?.[0] ?? "#eeeeee"]));
-  const accent = (course: string) => tones.get(course)?.[1] ?? "#8c8c8c";
-  const [mobileDay, setMobileDay] = useState("");
-  const columnClass = "relative border-l border-[#e2e2e2] bg-[linear-gradient(to_bottom,transparent_74px,#e7e4dc_75px)] bg-[length:100%_75px]";
-  // Phones show the week as a list by day; the 900px grid would need sideways scrolling there.
-  const byDay = DAYS.map((day, dayIndex) => ({
-    day,
-    label: t.weekdays[dayIndex],
-    items: sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting, index) => {
-      const start = minutes(meeting.start_time), end = minutes(meeting.end_time);
-      if (isAsyncOnline(meeting) || start === null || end === null || end <= start || !dayNames(meeting.days).includes(day)) return [];
-      const kind = meetingType(meeting.classtype);
-      return [{ key: `${section.section_id}-${index}`, section, start, end, type: kind ? t[kind] : null, meeting }];
-    })).sort((a, b) => a.start - b.start),
-  })).filter((entry) => entry.items.length);
-  const dayFilter = byDay.some(entry => entry.day === mobileDay) ? mobileDay : "";
-  return <div className="weekly-calendar overflow-x-auto rounded-xl border border-[#e2e2e2] bg-white">
-    {byDay.length > 1 && <div className="day-selector hidden" role="group" aria-label={language === "zh" ? "按天查看" : "Filter by day"}>
-      <button type="button" aria-pressed={!dayFilter} onClick={() => setMobileDay("")}>{language === "zh" ? "全部" : "All"}</button>
-      {byDay.map(entry => <button key={entry.day} type="button" aria-pressed={entry.day === dayFilter} onClick={() => setMobileDay(entry.day)}>{entry.label}</button>)}
-    </div>}
-    <div className="divide-y divide-[#eeeeee] sm:hidden">{byDay.filter(entry => !dayFilter || entry.day === dayFilter).map((entry) => <div key={entry.day} className="px-4 py-3">
-      <p className="text-xs font-semibold tracking-wide text-[#595959]">{entry.label}</p>
-      <div className="mt-2 space-y-2">{entry.items.map((item) => <div key={item.key} className="relative flex w-full gap-3 rounded-lg border border-[#eeeeee] p-2.5 text-left">
-        {/* The whole card opens the section swap; the building is a separate link on top of it. */}
-        <button type="button" disabled={!onSelectSection || personalIds.has(item.section.section_id)} onClick={() => onSelectSection?.(item.section)} aria-label={`${item.section.section_id} · ${displayClock(item.start, language)}–${displayClock(item.end, language)}`} className="absolute inset-0 rounded-lg enabled:hover:bg-[#f5f5f5]" />
-        <span aria-hidden="true" className="pointer-events-none relative w-1 shrink-0 rounded-full" style={{ backgroundColor: accent(item.section.course_id) }} />
-        <span className="pointer-events-none relative min-w-0 text-sm leading-5">
-          <strong className="block text-[#1f1f1f]">{displayClock(item.start, language)}–{displayClock(item.end, language)}</strong>
-          <span className="block text-[#595959]">{personalIds.has(item.section.section_id) ? item.section.course_title : item.section.section_id}{!personalIds.has(item.section.section_id) && item.type ? ` · ${item.type}` : ""}</span>
-          {!personalIds.has(item.section.section_id) && <RoomLink building={item.meeting.building} room={item.meeting.room} language={language} className="block w-fit text-[#595959]" />}
-        </span>
-      </div>)}</div>
-    </div>)}</div>
-    <div className="hidden sm:grid" style={{ gridTemplateColumns: `58px repeat(${gridDays.length}, minmax(0, 1fr))`, minWidth: 58 + gridDays.length * 120 }}>
-      <div className="sticky top-0 z-10 bg-white p-3 text-center text-xs text-[#595959]">ET</div>
-      {gridDays.map((day) => <div key={day} className="sticky top-0 z-10 border-l border-[#e2e2e2] bg-white p-3 text-center text-xs font-semibold text-[#595959]">{t.weekdays[DAYS.indexOf(day)]}</div>)}
-      <div className="relative" style={{ height }}>
-        {/* Labels sit centred on their hour line, except the first and last, which would be half hidden under the day header or past the bottom edge. */}
-        {Array.from({ length: (lastMinute - firstMinute) / 60 + 1 }, (_, index) => <span key={index} className={`absolute right-2 text-xs text-[#595959] ${index === 0 ? "translate-y-0.5" : index === (lastMinute - firstMinute) / 60 ? "-translate-y-full" : "-translate-y-1/2"}`} style={{ top: index * 60 * pixelsPerMinute }}>{hourLabel(firstMinute + index * 60, language)}</span>)}
-      </div>
-      {gridDays.map((day) => <div key={day} className={columnClass} style={{ height }}>
-        {sections.flatMap((section) => (section.meetings ?? []).flatMap((meeting, index) => {
-          const start = minutes(meeting.start_time);
-          const end = minutes(meeting.end_time);
-          const meetingDays = dayNames(meeting.days);
-          if (isAsyncOnline(meeting)) { online.add(section.section_id); return []; }
-          if (start === null || end === null || end <= start || !meetingDays.length) {
-            unknown.add(section.section_id);
-            return [];
-          }
-          if (!meetingDays.includes(day)) return [];
-          const clippedStart = Math.max(start, firstMinute);
-          const clippedEnd = Math.min(end, lastMinute);
-          if (clippedEnd <= clippedStart) return [];
-          const kind = meetingType(meeting.classtype);
-          const shortType = kind ? t[`${kind}Short`] : null;
-          const sectionNumber = section.section_id.slice(section.course_id.length + 1) || section.section_id;
-          const room = roomLabel(meeting.building, meeting.room, language);
-          const personal = personalIds.has(section.section_id);
-          const title = (personal ? section.course_title : section.section_id) + " · " + displayClock(start, language) + "–" + displayClock(end, language) + (personal ? "" : " · " + room);
-          return [<div key={section.section_id + "-" + day + "-" + index} className="class-block absolute inset-x-1 flex flex-col justify-center-safe overflow-hidden rounded-md border border-white/80 text-center text-xs leading-tight text-[#1f1f1f] shadow-sm" style={{ top: (clippedStart - firstMinute) * pixelsPerMinute, height: Math.max(30, (clippedEnd - clippedStart) * pixelsPerMinute), backgroundColor: colors.get(section.course_id), borderLeftColor: accent(section.course_id) }}>
-            {/* The block opens the section swap; the building is a separate link on top of it. */}
-            <button type="button" disabled={!onSelectSection || personal} onClick={() => onSelectSection?.(section)} title={title} aria-label={title} className="absolute inset-0 rounded-md enabled:hover:ring-2 enabled:hover:ring-inset enabled:hover:ring-[#8c8c8c]" />
-            <div className="pointer-events-none relative px-1.5 py-1"><strong className="block truncate">{personal ? section.course_title : `${section.course_id} · ${sectionNumber}`}</strong>{/* Every block reads the same three lines: course, time, room · type. Enlarged text that does not fit
-                loses the last line first (the room is also in the tooltip and the list below). */}<span className="block truncate">{displayClock(start, language)}–{displayClock(end, language)}</span>{!personal && <span className="block truncate"><RoomLink building={meeting.building} room={meeting.room} language={language} />{shortType ? " · " + shortType : ""}</span>}</div>
-          </div>];
-        }))}
-      </div>)}
-    </div>
-    <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#595959]">
-      {[...colors].filter(([courseId]) => !personalIds.has(courseId)).map(([courseId]) => <span key={courseId} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: accent(courseId) }} />{courseId}</span>)}
-      {busyBlocks.length > 0 && <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-[#e2e2e2]" />{language === "zh" ? "个人日程" : "Personal commitments"}</span>}
-    </div>
-    {unknown.size > 0 ? <p className="border-t border-[#e2e2e2] bg-[#fff8d9] px-4 py-3 text-xs text-[#665000]">{t.warning} {t.unknown}: {[...unknown].join(", ")}</p> : <p className="border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#595959]">{t.noUnknown}</p>}
-    {online.size > 0 && <p className="border-t border-[#e2e2e2] px-4 py-3 text-xs text-[#595959]">{t.onlineAsync} {[...online].join(", ")}</p>}
-    {walks.length > 0 && <div className="border-t border-[#e2e2e2] bg-[#fff8d9] px-4 py-3 text-xs text-[#665000]">
-      <p className="font-semibold">{t.walkTitle}</p>
-      <ul className="mt-1 list-disc space-y-1 pl-4">{walks.map((walk) => <li key={walk.day + walk.from.sectionId + walk.to.sectionId}>{fill(t.walkLine, { day: t.weekdays[DAYS.indexOf(walk.day as (typeof DAYS)[number])] ?? walk.day, from: walk.from.sectionId, fromBuilding: walk.from.building, end: displayClock(walk.from.end, language), to: walk.to.sectionId, toBuilding: walk.to.building, start: displayClock(walk.to.start, language), gap: walk.gapMinutes, walk: walk.walkMinutes })}</li>)}</ul>
-      <p className="mt-2 text-xs text-[#665000]">{t.walkNote}</p>
-    </div>}
-  </div>;
-}
-
-// `compact`: the button alone, for the planner's row of save and share buttons (its help is shown there).
-export function CalendarExport({ sections, term, termName, language, incomplete, children, compact = false }: { sections: ScheduledSection[]; term: string; termName: string; language: Language; incomplete: boolean; children?: React.ReactNode; compact?: boolean }) {
-  const t = copy[language];
-  const calendar = TERM_CALENDARS[term];
-  const [skipped, setSkipped] = useState<string[]>([]);
-
-  const download = () => {
-    if (!calendar) return;
-    const meetings: IcsMeeting[] = [];
-    const tba: string[] = [];
-    for (const section of sections) {
-      (section.meetings ?? []).forEach((meeting, index) => {
-        const start = minutes(meeting.start_time), end = minutes(meeting.end_time), days = dayNames(meeting.days);
-        // Asynchronous online work has no slot to put on a calendar and is not missing information.
-        if (isAsyncOnline(meeting)) return;
-        if (start === null || end === null || end <= start || !days.length) { tba.push(section.section_id); return; }
-        const kind = meetingType(meeting.classtype);
-        meetings.push({
-          uid: `${term}-${section.section_id}-${index}@terpplan.com`,
-          summary: `${section.course_id} ${kind ? t[kind] : ""}`.trim(),
-          location: roomLabel(meeting.building, meeting.room, language),
-          description: [`${section.section_id} · ${section.course_title}`, (section.instructors ?? []).join(", "), t.exportNote].filter(Boolean).join("\n"),
-          days,
-          start,
-          end,
-        });
-      });
-      if (!section.meetings?.length) tba.push(section.section_id);
-    }
-    setSkipped([...new Set(tba)]);
-    const ics = buildIcs(meetings, calendar, `TerpPlan · ${termName}${incomplete ? (language === "zh" ? "（不完整）" : " (incomplete)") : ""}`);
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `terpplan-${termName.toLowerCase().replace(/\s+/g, "-")}.ics`;
-    link.click(); countUse("calendar");
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const button = <button onClick={download} disabled={!calendar} className="rounded-lg bg-[#e21833] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b5122b] disabled:opacity-50">{t.exportCalendar}</button>;
-  // In a row of buttons, the notes go to their own line after the buttons.
-  if (compact) return <>
-    {button}
-    {!calendar && <p className="order-last basis-full text-xs leading-5 text-[#595959]">{t.exportUnavailable}</p>}
-    {skipped.length > 0 && <p className="order-last basis-full text-xs text-[#665000]">{t.exportSkipped} {skipped.join(", ")}</p>}
-  </>;
-  return <div className="mb-3 rounded-xl border border-[#e2e2e2] bg-white p-3 sm:p-4">
-    <div className="flex flex-wrap items-center gap-3">
-      {button}
-      <p className="w-full text-xs leading-5 text-[#595959] sm:w-auto sm:min-w-0 sm:flex-1">{calendar ? t.exportHelp : t.exportUnavailable}</p>
-    </div>
-    {calendar && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.exportNote}</p>}
-    {skipped.length > 0 && <p className="mt-2 text-xs text-[#665000]">{t.exportSkipped} {skipped.join(", ")}</p>}
-    {children && <div className="mt-3 border-t border-[#eeeeee] pt-3">{children}</div>}
-  </div>;
-}
 
 export default function SchedulePlanner({ courses, term, termName, language, creditsLabel, creditWarning, creditMeter, prereqNeeds = {}, takenEditor, planSwitch, otherPlanCourses = [], choiceKey = `${term}:A`, onRemove, onBack, onChosenChange, onPreferencesChange, onUpdateCourse, onWaitlistCourseChange, onRestoreCourse }: Props) {
   const t = copy[language];
