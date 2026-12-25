@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 const DAY = 86_400_000;
 const SNAPSHOTS = [
   { file: "professor-ratings.json", days: 150, run: "node scripts/build-professor-ratings.mjs" },
+  { file: "course-averages.json", days: 150, run: "node scripts/build-course-averages.mjs" },
   { file: "home-reviews.json", days: 150, run: "node scripts/build-home-reviews.mjs" },
   { file: "hard-courses.json", days: 150, run: "node --import tsx scripts/build-hard-courses.mjs" },
   { file: "rooms.json", days: 150, run: "node --import tsx scripts/build-rooms.mjs [term]" },

@@ -38,31 +38,11 @@ export function compareAuditCandidates(left: AuditCandidate, right: AuditCandida
     || left.courseId.localeCompare(right.courseId);
 }
 
+// Courses that can still be joined come first: over a whole Gen Ed category, full ones would fill the list.
+const full = (candidate: AuditCandidate) => candidate.sections === 0 || (candidate.knownSeatSections > 0 && candidate.openSections === 0);
+
 export function compareAuditCandidatesByGpa(left: AuditCandidate, right: AuditCandidate) {
-  return (right.averageGpa ?? -1) - (left.averageGpa ?? -1)
+  return Number(full(left)) - Number(full(right))
+    || (right.averageGpa ?? -1) - (left.averageGpa ?? -1)
     || compareAuditCandidates(left, right);
-}
-
-const gradeCache = new Map<string, { expiresAt: number; value: number | null }>();
-
-// PlanetTerp's historical course average is context, never a promise about a future grade.
-export async function historicalAverageGpa(courseId: string): Promise<number | null> {
-  const cached = gradeCache.get(courseId);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
-  try {
-    const response = await fetch(`https://planetterp.com/api/v1/course?name=${encodeURIComponent(courseId)}`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(7_000),
-    });
-    if (!response.ok) return null;
-    const payload: unknown = await response.json();
-    const record = Array.isArray(payload) ? payload[0] : payload;
-    const raw = record && typeof record === "object" ? (record as Record<string, unknown>).average_gpa : null;
-    const value = typeof raw === "number" && raw >= 0 && raw <= 4 ? raw : null;
-    if (gradeCache.size >= 300) gradeCache.delete(gradeCache.keys().next().value!);
-    gradeCache.set(courseId, { value, expiresAt: Date.now() + 60 * 60_000 });
-    return value;
-  } catch {
-    return null;
-  }
 }

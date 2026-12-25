@@ -1,4 +1,5 @@
-import { compareAuditCandidates, historicalAverageGpa, summarizeAuditCandidate } from "@/lib/audit-recommendations";
+import { compareAuditCandidates, summarizeAuditCandidate } from "@/lib/audit-recommendations";
+import { bundledAverageGpa } from "@/lib/course-averages";
 import { getGenEdCourses, isGenEdCode } from "@/lib/gened";
 import { readCourse } from "@/lib/course-source";
 import { courseIdIsValid } from "@/lib/umd";
@@ -43,19 +44,11 @@ export async function POST(request: Request) {
       candidates = loaded.filter((candidate) => candidate !== null);
     }
 
-    // For broad Gen Ed groups, show courses with a listed section first. Keep the
-    // request bounded before asking PlanetTerp for historical averages.
-    // Return enough options for the browser to remove courses already completed
+    // Every course of the category, so the browser can sort them all by GPA and remove courses already completed
     // without sending the student's completed-course list to this endpoint.
-    const visible = candidates.sort(compareAuditCandidates).slice(0, validGenEdCode ? 60 : 30);
-    let cursor = 0;
-    await Promise.all(Array.from({ length: Math.min(3, visible.length, 12) }, async () => {
-      while (cursor < Math.min(visible.length, 12)) {
-        const item = visible[cursor++];
-        item.averageGpa = await historicalAverageGpa(item.courseId);
-      }
-    }));
-    return Response.json({ term, candidates: visible, totalCandidates: candidates.length });
+    for (const candidate of candidates) candidate.averageGpa = bundledAverageGpa(candidate.courseId) ?? null;
+    candidates.sort(compareAuditCandidates);
+    return Response.json({ term, candidates, totalCandidates: candidates.length });
   } catch {
     return Response.json({ error: "Course recommendations are temporarily unavailable." }, { status: 503 });
   }

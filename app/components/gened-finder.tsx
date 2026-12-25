@@ -20,7 +20,8 @@ type GenEdSection = { section_id?: string; open_seats?: string | number | null; 
 type GenEdCourse = { course_id: string; name: string; credits: string | null; genEd: string[]; genEdGroups?: string[][]; hasPrerequisite?: boolean; hasRestriction?: boolean; programOnly?: boolean; crossListed?: string[]; creditOnlyFor?: string[]; pr?: PrereqNode | null; sections: GenEdSection[] };
 
 // Historical averages are looked up for at most this many listed courses (in requests of up to 30).
-const GPA_LOOKUP_LIMIT = 90;
+// Courses per request for averages (/api/audit/grades takes this many at once).
+const GPA_BATCH = 300;
 // The two kinds of Diversity course, shown side by side as "DVUP or DVCC".
 const DIVERSITY_CODES = ["DVUP", "DVCC"];
 const DIVERSITY_TAKEN: DiversityTaken[] = ["none", "DVUP", "DVCC"];
@@ -114,7 +115,7 @@ const copy = {
   en: {
     hideHonors: "Hide Honors and program-only courses (Honors College, Scholars, Living-Learning, …)", lighter: "Lighter-load options", noPrereq: "No prerequisites or enrollment restrictions", prereqsMet: "Prerequisites I've met", prereqsMetNeedTaken: "Add the courses you've taken (top of the page) to use this.", prereqsMetNoRules: "Prerequisite rules are only available for Spring 2027.", lowerLevel: "Only 100–200 level (introductory)",
     sortGpa: "Sort by historical average GPA", sortDefault: "Default order", gpaLoading: "Loading historical averages…", gpaError: "Historical averages could not be loaded.",
-    gpaNote: `Historical average GPA comes from PlanetTerp. It averages every past term and instructor, so it is not a promise about this term. Looked up for the first ${GPA_LOOKUP_LIMIT} courses listed.`,
+    gpaNote: "Historical average GPA comes from PlanetTerp. It averages every past term and instructor, so it is not a promise about this term.",
     avgGpa: "Hist. avg GPA",
     counts: (n: number) => `Counts for ${n}`, or: " or ", orTitle: "Counts for one of these, not both",
     twoForOne: "Only courses that also count for another Gen Ed (two requirements, one course)", fromAudit: (codes: string) => `Selected from your degree audit: ${codes}. Courses that count for more of them are listed first.`,
@@ -149,7 +150,7 @@ const copy = {
   zh: {
     hideHonors: "不显示荣誉课程和项目专属课程（荣誉学院、Scholars、Living-Learning 等）", lighter: "想轻松一点？", noPrereq: "无先修要求和选课限制", prereqsMet: "先修课我已满足", prereqsMetNeedTaken: "先在页面顶部填写修过的课程，才能用这个筛选。", prereqsMetNoRules: "只有 Spring 2027 有先修课规则。", lowerLevel: "只看 100–200 级入门课",
     sortGpa: "按历史平均 GPA 排序", sortDefault: "恢复默认排序", gpaLoading: "正在读取历史平均 GPA…", gpaError: "暂时无法读取历史平均 GPA。",
-    gpaNote: `历史平均 GPA 来自 PlanetTerp，是这门课过去所有学期、所有老师的平均，不代表这学期的给分。只查询列表中前 ${GPA_LOOKUP_LIMIT} 门课。`,
+    gpaNote: "历史平均 GPA 来自 PlanetTerp，是这门课过去所有学期、所有老师的平均，不代表这学期的给分。",
     avgGpa: "历史平均 GPA",
     counts: (n: number) => `抵 ${n} 项`, or: " 或 ", orTitle: "二选一，只能算其中一项",
     twoForOne: "只看还能同时抵另一项 Gen Ed 的课（一门课抵两项）", fromAudit: (codes: string) => `已按学位审计选好：${codes}。能同时抵多项要求的课排在前面。`,
@@ -339,8 +340,7 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
   // Courses already taken go last.
   }).sort((a, b) => Number(Boolean(a.taken)) - Number(Boolean(b.taken)) || Number(b.fitting > 0) - Number(a.fitting > 0) || b.matched - a.matched || Number(b.tba > 0) - Number(a.tba > 0) || a.course.course_id.localeCompare(b.course.course_id)), [current, openOnly, prefsOn, fitsOnly, referenceForTerm, bufferMinutes, requirements, hideHonors, noPrereq, lowerLevel, twoForOne, prereqsMet, canCheckPrereqs, takenSet, takenIds, planSet]);
   const baseShown = useMemo(() => baseRows.filter((row) => row.fitting > 0 || row.tba > 0 || (!fitsOnly && !openOnly)), [baseRows, fitsOnly, openOnly]);
-  // Averages are fetched for the default-order list, so re-sorting by them never triggers more lookups.
-  const gpaIds = useMemo(() => baseShown.slice(0, GPA_LOOKUP_LIMIT).map((row) => row.course.course_id), [baseShown]);
+  const gpaIds = useMemo(() => baseShown.map((row) => row.course.course_id), [baseShown]);
   const shown = useMemo(() => sortByGpa
     ? [...baseShown].sort((a, b) => Number(Boolean(a.taken)) - Number(Boolean(b.taken)) || Number(b.fitting > 0) - Number(a.fitting > 0) || (gpa[b.course.course_id] ?? -1) - (gpa[a.course.course_id] ?? -1) || b.matched - a.matched || a.course.course_id.localeCompare(b.course.course_id))
     : baseShown, [baseShown, sortByGpa, gpa]);
@@ -390,15 +390,14 @@ export default function GenEdFinder({ term, language, reference, referenceStale,
   }, [poolCourses, hideHonors, noPrereq, lowerLevel, prereqsMet, canCheckPrereqs, takenSet, takenIds, planSet, planCourseIds, ignorePlan, listings, openOnly, prefsOn, fitsOnly, referenceForTerm, bufferMinutes, gpa]);
   const candidates = pool.candidates;
   const genEdPlan = useMemo(() => poolCourses ? planGenEds(needs, candidates) : null, [poolCourses, needs, candidates]);
-  // Averages for the courses the sets are made from: the ones that count for the most needs come first.
-  const optimizeIds = useMemo(() => [...candidates].sort((a, b) => b.groups.length - a.groups.length).map((item) => item.id), [candidates]);
-  const gpaWanted = useMemo(() => [...new Set([...(optimizing ? optimizeIds : []), ...(sortByGpa ? gpaIds : [])])].slice(0, GPA_LOOKUP_LIMIT * (optimizing && sortByGpa ? 2 : 1)), [optimizing, optimizeIds, sortByGpa, gpaIds]);
+  const optimizeIds = useMemo(() => candidates.map((item) => item.id), [candidates]);
+  const gpaWanted = useMemo(() => [...new Set([...(optimizing ? optimizeIds : []), ...(sortByGpa ? gpaIds : [])])], [optimizing, optimizeIds, sortByGpa, gpaIds]);
   const courseById = useMemo(() => new Map((poolCourses ?? current?.courses ?? []).map((course) => [course.course_id, course])), [poolCourses, current]);
   useEffect(() => {
     const missing = gpaWanted.filter((id) => !gpaRequested.current.has(id));
     if (!missing.length) return;
     missing.forEach((id) => gpaRequested.current.add(id));
-    const batches = Array.from({ length: Math.ceil(missing.length / 30) }, (_, index) => missing.slice(index * 30, index * 30 + 30));
+    const batches = Array.from({ length: Math.ceil(missing.length / GPA_BATCH) }, (_, index) => missing.slice(index * GPA_BATCH, (index + 1) * GPA_BATCH));
     setGpaLoading(true); setGpaError(false);
     Promise.all(batches.map(async (courseIds) => {
       const response = await fetch("/api/audit/grades", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ courseIds }) });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDocumentLanguage } from "@/lib/document-language";
 import { auditGenEdNeeds, coursesNeeded, parseCourseIds, parseDegreeAudit, type AuditRequirement, type AuditResult } from "@/lib/degree-audit";
 import { extractDegreeAuditText } from "@/lib/degree-audit-pdf";
@@ -37,7 +37,7 @@ const copy = {
     kind: { credits: "Credit requirement", gpa: "GPA requirement", courses: "Course count requirement", other: "Other requirement" },
     nonCourseDetail: "This requirement is about totals (credits, GPA, residency) rather than specific courses, so there is nothing to look up. Check it against your official audit.",
     manual: "I know the courses for this — enter them myself", noneActionable: "No requirement listed specific courses or a Gen Ed category. You can still open one below and enter courses yourself.",
-    clear: "Clear this audit", requirements: "Unmet requirements", review: "These are extracted from the PDF and may need correction. Your official uAchieve audit is the source of truth.", need: "Audit says", editTitle: "Correct requirement label", nonCourse: "No specific course list or Gen Ed category was recognized for this requirement.", listed: "Listed courses", category: "Gen Ed category", edit: "Edit course codes", chooseCategory: "Choose category", useList: "Use listed courses", useCategory: "Use Gen Ed category", find: "Find courses this term", loading: "Checking current classes…", error: "Could not load course options right now. Try again.", term: "Term", results: "Course options", noOptions: "No matching classes were found for this term. Check the official Schedule of Classes or choose another term.", matches: (shown: number, total: number) => `${shown} shown from ${total} matches`, sections: (n: number) => `${n} sections`, openSections: (n: number) => `${n} with open seats`, seats: (n: number) => `${n} open seats`, seatsUnknown: "Seats unknown", historical: "Historical average GPA", gradeNote: "PlanetTerp historical averages describe past grades, not your likely grade. Availability and eligibility may change; confirm details in Testudo.", add: "Add to my plan", inPlan: "Already in plan", limit: "Plan is full (10 courses)", viewOfficial: "View in Testudo", completed: "Completed and in-progress courses are hidden; failed or withdrawn courses remain available for a retake.", inProgress: "In progress", sortGpa: "Sort by average GPA", sortDefault: "Sort by open seats", loadingGrades: "Loading grades…", gradeError: "Historical averages could not be loaded. Try again.", gradeScope: "GPA sorting applies to the currently shown courses only.", capped: "The broad category is capped at 30 visible courses. Refine in TerpPlan's Gen Ed finder if needed.",
+    clear: "Clear this audit", requirements: "Unmet requirements", review: "These are extracted from the PDF and may need correction. Your official uAchieve audit is the source of truth.", need: "Audit says", editTitle: "Correct requirement label", nonCourse: "No specific course list or Gen Ed category was recognized for this requirement.", listed: "Listed courses", category: "Gen Ed category", edit: "Edit course codes", chooseCategory: "Choose category", useList: "Use listed courses", useCategory: "Use Gen Ed category", find: "Find courses this term", loading: "Checking current classes…", error: "Could not load course options right now. Try again.", term: "Term", results: "Course options", noOptions: "No matching classes were found for this term. Check the official Schedule of Classes or choose another term.", matches: (shown: number, total: number) => `${shown} shown from ${total} matches`, sections: (n: number) => `${n} sections`, openSections: (n: number) => `${n} with open seats`, seats: (n: number) => `${n} open seats`, seatsUnknown: "Seats unknown", historical: "Historical average GPA", gradeNote: "PlanetTerp historical averages describe past grades, not your likely grade. Availability and eligibility may change; confirm details in Testudo.", add: "Add to my plan", inPlan: "Already in plan", limit: "Plan is full (10 courses)", viewOfficial: "View in Testudo", completed: "Completed and in-progress courses are hidden; failed or withdrawn courses remain available for a retake.", inProgress: "In progress", sortGpa: "Sort by average GPA", sortDefault: "Sort by open seats", gradeScope: "All matching courses are compared. Courses with no open seats, then those with no grade history, come last.", capped: "The broad category is capped at 30 visible courses. Refine in TerpPlan's Gen Ed finder if needed.",
   },
   zh: {
     pilot: "马里兰大学 · 学生试用", title: "学位审计", intro: "上传 uAchieve 的 degree audit PDF，先核对识别出的未完成要求，再查看本学期开设的课程。", home: "返回排课", privacy: "PDF 和解析出的审计文字只在你的浏览器里处理。TerpPlan 只发送你选中的课程编号或 Gen Ed 类别来查询班次；这些审计信息不会保存到账号。",
@@ -55,7 +55,7 @@ const copy = {
     kind: { credits: "学分要求", gpa: "GPA 要求", courses: "课程数量要求", other: "其他要求" },
     nonCourseDetail: "这一项是总量要求（学分、GPA、住校等），不对应具体课程，所以没有课可以查。请对照官方审计核实。",
     manual: "我知道这项要修哪些课，自己填写", noneActionable: "没有要求列出具体课程或 Gen Ed 类别。你仍然可以展开下面的要求，自己填写课程。",
-    clear: "清除这份审计", requirements: "未完成要求", review: "以下内容从 PDF 提取，可能需要修正；学位要求始终以官方 uAchieve 审计为准。", need: "审计要求", editTitle: "修正要求名称", nonCourse: "这一项没有识别到具体课程列表或 Gen Ed 类别。", listed: "列出的课程", category: "Gen Ed 类别", edit: "修改课程编号", chooseCategory: "选择类别", useList: "按列出的课程找", useCategory: "按 Gen Ed 类别找", find: "查找本学期课程", loading: "正在查询当前班次…", error: "暂时无法读取候选课程，请重试。", term: "学期", results: "可选课程", noOptions: "这个学期没有找到匹配的班次。请核对官方选课系统，或切换学期。", matches: (shown: number, total: number) => `显示 ${shown} / ${total} 门`, sections: (n: number) => `${n} 个班`, openSections: (n: number) => `${n} 个班有空位`, seats: (n: number) => `${n} 个空位`, seatsUnknown: "余位未知", historical: "历史平均 GPA", gradeNote: "PlanetTerp 的历史平均成绩不代表你将取得的成绩。余位和选课资格可能变化，请到 Testudo 核实。", add: "加入我的排课", inPlan: "已在排课中", limit: "排课已满（10 门）", viewOfficial: "去 Testudo 查看", completed: "已修完和正在修的课程会隐藏；挂科或退课的课程仍可供重修。", inProgress: "正在修", sortGpa: "按平均 GPA 排序", sortDefault: "按空位排序", loadingGrades: "正在读取历史成绩…", gradeError: "暂时无法读取历史均分，请重试。", gradeScope: "GPA 排序仅针对当前显示的课程。", capped: "宽泛类别最多显示 30 门；需要更多选项可到 TerpPlan 的 Gen Ed 查课页。",
+    clear: "清除这份审计", requirements: "未完成要求", review: "以下内容从 PDF 提取，可能需要修正；学位要求始终以官方 uAchieve 审计为准。", need: "审计要求", editTitle: "修正要求名称", nonCourse: "这一项没有识别到具体课程列表或 Gen Ed 类别。", listed: "列出的课程", category: "Gen Ed 类别", edit: "修改课程编号", chooseCategory: "选择类别", useList: "按列出的课程找", useCategory: "按 Gen Ed 类别找", find: "查找本学期课程", loading: "正在查询当前班次…", error: "暂时无法读取候选课程，请重试。", term: "学期", results: "可选课程", noOptions: "这个学期没有找到匹配的班次。请核对官方选课系统，或切换学期。", matches: (shown: number, total: number) => `显示 ${shown} / ${total} 门`, sections: (n: number) => `${n} 个班`, openSections: (n: number) => `${n} 个班有空位`, seats: (n: number) => `${n} 个空位`, seatsUnknown: "余位未知", historical: "历史平均 GPA", gradeNote: "PlanetTerp 的历史平均成绩不代表你将取得的成绩。余位和选课资格可能变化，请到 Testudo 核实。", add: "加入我的排课", inPlan: "已在排课中", limit: "排课已满（10 门）", viewOfficial: "去 Testudo 查看", completed: "已修完和正在修的课程会隐藏；挂科或退课的课程仍可供重修。", inProgress: "正在修", sortGpa: "按平均 GPA 排序", sortDefault: "按空位排序", gradeScope: "已比较所有符合要求的课程。没有空位的课排在最后；没有历史成绩的课排在同组末尾。", capped: "宽泛类别最多显示 30 门；需要更多选项可到 TerpPlan 的 Gen Ed 查课页。",
   },
 } as const;
 
@@ -98,10 +98,6 @@ export default function AuditPage() {
   const [totalCandidates, setTotalCandidates] = useState(0);
   const [planIds, setPlanIds] = useState<string[]>([]);
   const [sortByGpa, setSortByGpa] = useState(false);
-  const [gpaScopeIds, setGpaScopeIds] = useState<string[] | null>(null);
-  const [loadingGrades, setLoadingGrades] = useState(false);
-  const [gradeError, setGradeError] = useState("");
-  const gradeRequest = useRef(0);
 
   useEffect(() => {
     const restore = window.setTimeout(() => {
@@ -119,20 +115,14 @@ export default function AuditPage() {
   const selected = audit?.requirements.find((requirement) => requirement.id === selectedId) ?? null;
   const completed = useMemo(() => new Set(audit?.completedCourseIds ?? []), [audit]);
   const inProgress = useMemo(() => new Set(audit?.inProgressCourseIds ?? []), [audit]);
-  const gpaScope = useMemo(() => new Set(gpaScopeIds ?? []), [gpaScopeIds]);
-  const visible = (candidates ?? []).filter((candidate) => !completed.has(candidate.courseId) && !inProgress.has(candidate.courseId)
-    && (!sortByGpa || gpaScope.has(candidate.courseId)))
+  const visible = (candidates ?? []).filter((candidate) => !completed.has(candidate.courseId) && !inProgress.has(candidate.courseId))
     .sort(sortByGpa ? compareAuditCandidatesByGpa : compareAuditCandidates).slice(0, 30);
   // "Spring only" badges for the listed courses, read in the background.
   const candidateSeasons = useOfferingSeasons(visible.map((candidate) => candidate.courseId));
 
   function resetResults() {
-    gradeRequest.current++;
     setCandidates(null);
     setSortByGpa(false);
-    setGpaScopeIds(null);
-    setLoadingGrades(false);
-    setGradeError("");
   }
 
   function chooseRequirement(requirement: AuditRequirement) {
@@ -177,33 +167,6 @@ export default function AuditPage() {
       setTotalCandidates(payload.totalCandidates ?? 0);
     } catch { setError(t.error); }
     finally { setLoading(false); }
-  }
-
-  async function toggleGpaSort() {
-    if (sortByGpa) { setSortByGpa(false); return; }
-    const ids = visible.map((candidate) => candidate.courseId);
-    if (!ids.length) return;
-    const requestId = ++gradeRequest.current;
-    setLoadingGrades(true); setGradeError("");
-    try {
-      const response = await fetch("/api/audit/grades", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ courseIds: ids }),
-      });
-      if (!response.ok) throw new Error("grades");
-      const payload = await response.json() as { averages?: Record<string, number | null> };
-      const averages = payload.averages;
-      if (!averages) throw new Error("grades");
-      if (requestId !== gradeRequest.current) return;
-      setCandidates((current) => current?.map((candidate) => {
-        if (!Object.hasOwn(averages, candidate.courseId)) return candidate;
-        const average = averages[candidate.courseId];
-        return { ...candidate, averageGpa: typeof average === "number" && Number.isFinite(average) && average >= 0 && average <= 4 ? average : null };
-      }) ?? null);
-      setGpaScopeIds(ids);
-      setSortByGpa(true);
-    } catch { if (requestId === gradeRequest.current) setGradeError(t.gradeError); }
-    finally { if (requestId === gradeRequest.current) setLoadingGrades(false); }
   }
 
   // Hands only the course lists to the minor page, in this tab's sessionStorage.
@@ -308,12 +271,11 @@ export default function AuditPage() {
             <h3 className="font-semibold">{t.results}</h3>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs text-[#595959]">{t.matches(visible.length, totalCandidates)}</span>
-              <button type="button" aria-pressed={sortByGpa} disabled={loadingGrades || !visible.length} onClick={() => void toggleGpaSort()} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-xs font-medium text-[#404040] disabled:opacity-50">{loadingGrades ? t.loadingGrades : sortByGpa ? t.sortDefault : t.sortGpa}</button>
+              <button type="button" aria-pressed={sortByGpa} disabled={!visible.length} onClick={() => setSortByGpa((value) => !value)} className="rounded-lg border border-[#d4d4d4] bg-white px-3 py-2 text-xs font-medium text-[#404040] disabled:opacity-50">{sortByGpa ? t.sortDefault : t.sortGpa}</button>
             </div>
           </div>
           <p className="mt-2 text-xs leading-5 text-[#595959]">{t.gradeNote} {t.completed}</p>
           {sortByGpa && <p className="mt-2 text-xs text-[#665000]">{t.gradeScope}</p>}
-          {gradeError && <p role="alert" className="mt-2 text-xs text-[#a50f22]">{gradeError}</p>}
           {mode === "category" && totalCandidates > 30 && <p className="mt-2 text-xs text-[#665000]">{t.capped}</p>}
           {!visible.length && <p className="mt-5 rounded-xl bg-[#eeeeee] p-4 text-sm text-[#595959]">{t.noOptions}</p>}
         <div className="mt-4 space-y-3">{visible.map((candidate) => <article key={candidate.courseId} className="rounded-xl border border-[#e2e2e2] bg-white p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{candidate.courseId} <span className="font-normal text-[#595959]">{candidate.title}</span><SeasonNote season={candidateSeasons[candidate.courseId]} term={term} language={language} compact /></p><p className="mt-1 text-xs text-[#595959]">{candidate.credits ? `${candidate.credits} cr · ` : ""}{t.sections(candidate.sections)} · {candidate.knownSeatSections ? t.seats(candidate.openSeats) : t.seatsUnknown}{candidate.averageGpa !== null ? ` · ${t.historical} ${candidate.averageGpa.toFixed(2)}` : ""}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${candidate.openSections ? "bg-[#eaf4ec] text-[#367047]" : "bg-[#eeeeee] text-[#595959]"}`}>{candidate.knownSeatSections ? t.openSections(candidate.openSections) : t.seatsUnknown}</span></div><div className="mt-3 flex flex-wrap gap-3"><button onClick={() => addToPlan(candidate)} disabled={planIds.includes(candidate.courseId) || planIds.length >= 10 || candidate.sections === 0} className="rounded-lg border border-[#8c8c8c] px-3 py-2 text-xs font-semibold text-[#404040] disabled:opacity-50">{planIds.includes(candidate.courseId) ? t.inPlan : planIds.length >= 10 ? t.limit : t.add}</button><a href={`https://app.testudo.umd.edu/soc/${term}/${candidate.courseId.slice(0, 4)}/${candidate.courseId}`} target="_blank" rel="noopener noreferrer" className="px-1 py-2 text-xs font-medium text-[#c4122a] hover:underline">{t.viewOfficial} ↗</a></div></article>)}</div></>}
