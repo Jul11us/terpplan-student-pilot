@@ -951,15 +951,37 @@ function weekGain(option: ScheduleOption, other: ScheduleOption) {
     + over(other.gapMinutes - option.gapMinutes, 120, 0.4, 0.8);
 }
 
+const classTimes = (option: ScheduleOption) => option.selectedSections.flatMap((section) => (section.meetings ?? []).flatMap((meeting) => {
+  const start = minutes(meeting.start_time), end = minutes(meeting.end_time);
+  return start === null || end === null || end <= start ? [] : dayNames(meeting.days).map((day) => ({ day, start, end }));
+}));
+
+// The share of a week's class time that falls at other hours than in another week: 0 for the same timetable
+// (even with other instructors or courses at those hours), 1 for one with no hour in common.
+export function movedShare(option: ScheduleOption, other: ScheduleOption) {
+  const times = classTimes(option), otherTimes = classTimes(other);
+  const total = (list: typeof times) => list.reduce((sum, item) => sum + item.end - item.start, 0);
+  const most = Math.max(total(times), total(otherTimes));
+  if (!most) return 0;
+  let same = 0;
+  for (const a of times) for (const b of otherTimes) if (a.day === b.day) same += Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start));
+  return Math.max(0, 1 - same / most);
+}
+
 // The best schedule stays first. Schedules close to it in score are often the same week with another
 // discussion section, so the other places go first to weeks that improve on every option already listed in
-// some visible way, for at most MAX_SCORE_DROP points and never with more full sections. Places left over
-// keep the search's own picks. The extra searches only change what is looked for: every option is scored
+// some visible way or move a good part of the classes to other hours, for at most MAX_SCORE_DROP points and
+// never with more full sections. Places left over keep the search's own picks. The extra searches only change what is looked for: every option is scored
 // with the student's own preferences.
 const MAX_SCORE_DROP = 1;
 const EXTRA_SEARCH_NODES = 12_000;
 // While looking for a week with little waiting: 100 minutes a week weigh as much as 0.4 of instructor rating.
 const GAP_AIM_PER_MINUTE = 0.004;
+// Points a week is worth as a choice for having all its classes at other hours, counted up to half of them.
+const MOVED_POINTS = 2;
+const MOVED_MOST = 0.5;
+// With less than this moved, a week that gains nothing visible is the same week again.
+const MOVED_LEAST = 0.25;
 function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences): PlannerResult {
   const { pool, ...result } = searchOptions(courses, ratings, preferences);
   const best = result.options[0];
@@ -968,8 +990,9 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   // Look an hour past the best week on either side: classes that start later, and days that end earlier.
   const time = (value: number) => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
   const start = minutes(best.earliestStart), end = minutes(best.latestEnd);
-  const aims: Array<PlanPreferences | "gaps"> = [
+  const aims: Array<PlanPreferences | "gaps" | "moved"> = [
     "gaps",
+    "moved",
     ...(parsed.preferFewerDays ? [] : [{ ...preferences, preferFewerDays: true }]),
     ...(start === null ? [] : [{ ...preferences, earlyBefore: time(Math.min(start + 60, 23 * 60)) }]),
     ...(parsed.interval || end === null || end <= 120 ? [] : [{ ...preferences, windowStart: "00:00", windowEnd: time(end - 60) }]),
@@ -977,8 +1000,11 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   const idsOf = (option: ScheduleOption) => option.selectedSections.map((section) => section.section_id).sort().join("|");
   const found = new Map([...result.options, ...pool].map((option) => [idsOf(option), option]));
   // Everything a search kept is a candidate, not only its own three picks.
-  const searched = (aim: PlanPreferences | "gaps") => aim === "gaps"
+  const movedPoints = (share: number) => MOVED_POINTS * Math.min(MOVED_MOST, share);
+  const searched = (aim: (typeof aims)[number]) => aim === "gaps"
     ? searchOptions(courses, ratings, preferences, EXTRA_SEARCH_NODES, (option) => GAP_AIM_PER_MINUTE * option.gapMinutes).pool
+    : aim === "moved"
+    ? searchOptions(courses, ratings, preferences, EXTRA_SEARCH_NODES, (option) => movedPoints(1) - movedPoints(movedShare(option, best)) + GAP_AIM_PER_MINUTE * option.gapMinutes).pool
     : searchOptions(courses, ratings, aim, EXTRA_SEARCH_NODES).pool;
   for (const aim of aims) for (const option of searched(aim)) {
     if (!found.has(idsOf(option))) found.set(idsOf(option), summarize(option.selectedSections, parsed));
@@ -990,11 +1016,29 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   const candidates = [...found.values()].filter((option) => option !== best && option.selectedSections.length === best.selectedSections.length
     && option.fullSectionIds.length <= best.fullSectionIds.length && closeness(option) >= closeness(best) - MAX_SCORE_DROP);
   const picked = [best];
+  const value = (option: ScheduleOption) => {
+    const gain = Math.min(...picked.map((other) => weekGain(option, other)));
+    const moved = Math.min(...picked.map((other) => movedShare(option, other)));
+    // Being different makes up for what a week loses against the best one, but never for more than that.
+    const change = Math.max(0, movedPoints(moved) - weekGain(best, option));
+    return { option, points: option.score + gain + change, worth: gain > 0 || (moved >= MOVED_LEAST && change > 0 && option.score >= best.score - MAX_SCORE_DROP) };
+  };
+  type Valued = { option: ScheduleOption; points: number };
+  const byValue = (a: Valued, b: Valued) => Math.round(100 * (b.points - a.points)) || a.option.gapMinutes - b.option.gapMinutes
+    || a.option.walkMinutes - b.option.walkMinutes || (idsOf(a.option) < idsOf(b.option) ? -1 : 1);
   while (picked.length < MAX_OPTIONS) {
-    const next = candidates.filter((option) => !picked.includes(option))
-      .map((option) => ({ option, gain: Math.min(...picked.map((other) => weekGain(option, other))) }))
-      .filter((item) => item.gain > 0)
-      .sort((a, b) => Math.round(100 * (b.gain + b.option.score - a.gain - a.option.score)) || a.option.gapMinutes - b.option.gapMinutes || a.option.walkMinutes - b.option.walkMinutes || (idsOf(a.option) < idsOf(b.option) ? -1 : 1))[0];
+    const next = candidates.filter((option) => !picked.includes(option)).map(value).filter((item) => item.worth).sort(byValue)[0];
+    if (!next) break;
+    picked.push(next.option);
+  }
+  // Nothing better in any way is left. A clearly different week that is somewhat worse still says more than the
+  // same timetable with another section number; without one, the search's own picks fill the places.
+  while (picked.length < MAX_OPTIONS) {
+    const next = candidates.filter((option) => !picked.includes(option) && option.score >= best.score - MAX_SCORE_DROP).flatMap((option) => {
+      const moved = Math.min(...picked.map((other) => movedShare(option, other)));
+      const change = movedPoints(moved) - weekGain(best, option) / 2;
+      return moved >= MOVED_LEAST && change > 0 ? [{ option, points: option.score + change }] : [];
+    }).sort(byValue)[0];
     if (!next) break;
     picked.push(next.option);
   }

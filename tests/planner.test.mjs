@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateOptions, applyRepair, replacementOptions } from "../lib/planner.ts";
+import { movedShare, generateOptions, applyRepair, replacementOptions } from "../lib/planner.ts";
 import { anonymousBusyBlocks, validBusyBlocks, validBuffer } from "../lib/personal-schedule.ts";
 import { readSavedState, writeSavedState, STORAGE_KEY } from "../lib/saved-state.ts";
 import { normalizeProfessorName } from "../lib/planetterp.ts";
@@ -573,4 +573,29 @@ test("the same score: hours of waiting outweigh two minutes of walking", () => {
   const result = generateOptions([base, course("CMSC131", [at("CMSC131-0101", "16:00", "16:50", "MTH"), at("CMSC131-0201", "11:10", "12:00", "IRB")])], {}, {});
   assert.equal(result.options[0].score, result.options[1].score);
   assert.equal(result.options[0].selectedSections.find((item) => item.course_id === "CMSC131").section_id, "CMSC131-0201");
+});
+
+test("a moved share counts class time at other hours, whatever is taught then", () => {
+  const week = (...list) => ({ selectedSections: list.map((meetings, index) => ({ section_id: String(index), meetings })) });
+  const base = week([meeting("10:00", "10:50", "MWF")], [meeting("12:00", "12:50", "MWF")]);
+  assert.equal(movedShare(base, week([meeting("12:00", "12:50", "MWF")], [meeting("10:00", "10:50", "MWF")])), 0);
+  assert.equal(movedShare(base, week([meeting("10:00", "10:50", "MWF")], [meeting("14:00", "14:50", "MWF")])), 0.5);
+  assert.equal(movedShare(base, week([meeting("14:00", "14:50", "TuTh")])), 1);
+  assert.equal(movedShare(week([]), week([])), 0);
+});
+
+test("a clearly different week comes before the same timetable with another instructor, unless it is much worse", () => {
+  const rated = (name, averageRating) => [normalizeProfessorName(name), { name, matched: true, status: "ok", averageRating, reviewCount: 9, sourceUrl: null, highlights: [] }];
+  const ratings = Object.fromEntries([rated("Ann Best", 4.5), rated("Bo Good", 4.4), rated("Cy Fine", 4.3), rated("Di Other", 4)]);
+  const taught = (id, name, start, end, days) => section(id, start, end, { instructors: [name], meetings: [meeting(start, end, days)] });
+  const same = [taught("CMSC131-0101", "Ann Best", "11:00", "11:50", "MWF"), taught("CMSC131-0102", "Bo Good", "11:00", "11:50", "MWF"), taught("CMSC131-0103", "Cy Fine", "11:00", "11:50", "MWF")];
+  const only = (id, start, end) => course(id, [taught(`${id}-0101`, "Ann Best", start, end, "MWF")]);
+  const fixed = [only("MATH140", "10:00", "10:50"), only("ENGL101", "15:00", "15:50")];
+  const picked = (other) => generateOptions([{ ...a, sections: [...same, other] }, ...fixed], ratings, {}).options.map((option) => option.selectedSections.find((item) => item.course_id === "CMSC131").section_id);
+  // Later between the same two classes: the day starts and ends as before, but it is another week.
+  const near = picked(taught("CMSC131-0104", "Di Other", "13:00", "13:50", "MWF"));
+  assert.equal(near[0], "CMSC131-0101");
+  assert.ok(near.includes("CMSC131-0104"));
+  // In the evening it would leave hours to wait and a late finish three days a week.
+  assert.ok(!picked(taught("CMSC131-0104", "Di Other", "19:00", "19:50", "MWF")).includes("CMSC131-0104"));
 });
