@@ -31,9 +31,9 @@ import { sharePath } from "@/lib/shared-schedule";
 import ScheduleDestinations, {type WeekUndo} from "./schedule-destinations";
 import type { BusyBlock } from "@/lib/personal-schedule";
 import type { SectionPreferences } from "@/lib/section-preferences";
-import type { CourseTeacher, ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, WaitlistOutcome } from "@/lib/planner";
+import type { CourseTeacher, ScheduleOption, ScheduledSection, PlanDiagnosis, PlanRepair, SimilarReason, WaitlistOutcome } from "@/lib/planner";
 import { normalizeProfessorName } from "@/lib/professor-name";
-import { gpaTimeoutText, PersonalSchedule, repairText, ScheduleRecovery, SectionSwap } from "@/app/components/schedule-tools";
+import { gpaTimeoutText, PersonalSchedule, repairText, ScheduleRecovery, SectionSwap, SimilarOptions } from "@/app/components/schedule-tools";
 import { SeasonNote, useOfferingSeasons } from "@/app/components/season-note";
 import { FillRiskNote, useFillRisks } from "@/app/components/fill-risk-note";
 import { PrintSchedule, printHint } from "@/app/components/print-sheet";
@@ -49,7 +49,7 @@ export type { ScheduledSection } from "@/lib/planner";
 type Language = "en" | "zh";
 type PlanCourse = SavedPlanCourse;
 // Mirrors PlanWarning in lib/planner.ts.
-type PlanWarning = { code: string; courseId?: string; sectionId?: string; count?: number };
+type PlanWarning = { code: string; courseId?: string; sectionId?: string; count?: number; checkedAt?: string };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const copy = {
@@ -298,6 +298,7 @@ function warningText(warning: PlanWarning, language: Language) {
       case "sectionsSkipped": return course + "：有 " + count + " 个班次因课程数据缺少可用的班号而未纳入排课。";
       case "noValidSections": return course + " 本学期没有可用班号的班次。";
       case "courseLoadFailed": return course + " 加载失败，已从方案中略去。";
+      case "earlierReading": return course + "：Testudo 暂时没有响应，这里用的是 " + (formatSeatReadTime(warning.checkedAt, "zh") || "之前") + " 读到的数据，余位可能已经变了。";
       case "ratingsLimited": return "有 " + count + " 位老师这次没查到评分，按教师评分的排序仅供参考。";
       case "noEligibleSections": return course + " 没有符合当前排课偏好的班次。";
       case "noSelectedInstructors": return course + " 本学期没有你选中的老师开的班次。";
@@ -317,6 +318,7 @@ function warningText(warning: PlanWarning, language: Language) {
     case "sectionsSkipped": return course + ": " + count + (count === 1 ? " section was" : " sections were") + " left out because the course data did not include a usable section number.";
     case "noValidSections": return course + " has no sections with valid section IDs for this term.";
     case "courseLoadFailed": return course + " could not be loaded. It was left out of the options.";
+    case "earlierReading": return course + ": Testudo is not responding right now, so this uses data read " + (formatSeatReadTime(warning.checkedAt, "en") || "earlier") + ". Seats may have changed since.";
     case "ratingsLimited": return count + (count === 1 ? " instructor's rating" : " instructors' ratings") + " couldn't be loaded this time, so rating-based ordering is approximate.";
     case "noEligibleSections": return course + " has no sections that satisfy the selected schedule preferences.";
     case "noSelectedInstructors": return course + " has no sections taught by the instructors you kept.";
@@ -529,7 +531,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
   const t = copy[language];
   // Who teaches each course in the term on screen, from the last runs (see "only this instructor" below).
   const [teachers, setTeachers] = useState<{ term: string; byCourse: Record<string, CourseTeacher[]> }>({ term: "", byCourse: {} });
-  const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
+  const [generated, setGenerated] = useState<{ requestKey: string; choiceKey: string; savedKey: string; prefsKey: string; options: ScheduleOption[]; warnings: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome; similar?: SimilarReason }>({ requestKey: "", choiceKey: "", savedKey: "", prefsKey: "", options: [], warnings: [] });
   // The option picked for each term and plan, kept in saved state so a reload or new options bring it back.
   const [savedChoices, setSavedChoices] = useState(() => readSavedState().chosen ?? {});
   const [previewPick, setPreviewPick] = useState<OptionPreview | null>(null);
@@ -675,12 +677,12 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
         headers: { "content-type": "application/json" },
         body: JSON.stringify(scheduleRequest),
       });
-      const payload = await response.json() as { error?: string; options?: ScheduleOption[]; warnings?: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome; teachers?: Record<string, CourseTeacher[]> };
+      const payload = await response.json() as { error?: string; options?: ScheduleOption[]; warnings?: PlanWarning[]; diagnostics?: PlanDiagnosis[]; repairs?: PlanRepair[]; waitlist?: WaitlistOutcome; similar?: SimilarReason; teachers?: Record<string, CourseTeacher[]> };
       if (seq !== generationSeq.current) return;
       if (!response.ok) throw new Error(payload.error || t.loadError);
       // Kept across runs (a course that failed to load this time keeps its list), dropped when the term changes.
       if (payload.teachers) setTeachers((current) => ({ term, byCourse: { ...(current.term === term ? current.byCourse : {}), ...payload.teachers } }));
-      setGenerated({ requestKey, choiceKey, savedKey, prefsKey, options: payload.options ?? [], warnings: payload.warnings ?? [], diagnostics: payload.diagnostics ?? [], repairs: payload.repairs ?? [], waitlist: payload.waitlist });
+      setGenerated({ requestKey, choiceKey, savedKey, prefsKey, options: payload.options ?? [], warnings: payload.warnings ?? [], diagnostics: payload.diagnostics ?? [], repairs: payload.repairs ?? [], waitlist: payload.waitlist, similar: payload.similar });
       // How the run ended, for /admin: a full schedule, only options missing a course, or nothing that fits.
       if (payload.options?.length) {
         countUse("schedule");
@@ -1081,6 +1083,7 @@ export default function SchedulePlanner({ courses, term, termName, language, cre
             </button>;
           })}
         </div>}
+      {generated.similar && <SimilarOptions single={options.length === 1} reason={generated.similar} blocks={busyBlocks} pinned={pinned} language={language} disabled={!ready} onRepair={applyRepair} />}
       {chosen && <div id="chosen-week" className="mt-6">
         {waitlistCourseId && chosen.fullSectionIds?.length > 0 && <p className="mb-4 rounded-lg bg-[#fff8d9] px-3 py-2 text-sm text-[#665000]">
           {t.waitlistCandidate} {chosen.fullSectionIds.join(", ")} · <a className="font-semibold underline underline-offset-2" href="https://app.testudo.umd.edu/main/dropAdd" target="_blank" rel="noreferrer">{t.checkTestudo}</a>

@@ -1,6 +1,7 @@
 import { compareAuditCandidates, historicalAverageGpa, summarizeAuditCandidate } from "@/lib/audit-recommendations";
 import { getGenEdCourses, isGenEdCode } from "@/lib/gened";
-import { courseIdIsValid, getCourse } from "@/lib/umd";
+import { readCourse } from "@/lib/course-source";
+import { courseIdIsValid } from "@/lib/umd";
 
 import { readJsonObject, sameOriginMutation } from "@/lib/request-security";
 
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
           const index = next++;
           const id = courseIds[index];
           try {
-            const detail = await getCourse(id, term);
+            const detail = await readCourse(id, term);
             if (!detail) continue;
             const course = detail.course as Record<string, unknown>;
             loaded[index] = summarizeAuditCandidate(id, String(course.name ?? course.title ?? id), course.credits, detail.sections);

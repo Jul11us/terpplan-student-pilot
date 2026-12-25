@@ -90,7 +90,7 @@ type ApiError = { error?: string; code?: string };
 type WatchesPayload = ApiError & { authenticated?: boolean; watches?: Watch[] };
 type TermsPayload = { terms?: string[]; defaultTerm?: string };
 type SearchPayload = ApiError & { results?: Course[] };
-type CoursePayload = ApiError & { sections?: Section[]; seatCheckedAt?: string; course?: { credits?: unknown; max_credits?: unknown; requirements?: CourseRequirement[]; description?: string | null; genEdGroups?: string[][] } };
+type CoursePayload = ApiError & { sections?: Section[]; seatCheckedAt?: string; late?: boolean; course?: { credits?: unknown; max_credits?: unknown; requirements?: CourseRequirement[]; description?: string | null; genEdGroups?: string[][] } };
 type RatingsPayload = { ratings?: Record<string, ProfessorSummary> };
 type CheckPayload = ApiError & { watches?: Watch[]; alerts?: { courseId: string; sectionId: string }[] };
 
@@ -327,6 +327,8 @@ export default function Home() {
   const [courseCredits, setCourseCredits] = useState<string | null>(null);
   const [courseInfo, setCourseInfo] = useState<{ requirements: CourseRequirement[]; description: string | null; genEd: string[][] } | null>(null);
   const [courseSeatCheckedAt, setCourseSeatCheckedAt] = useState<string | null>(null);
+  // Testudo did not answer, so the sections shown are from an earlier reading.
+  const [courseLate, setCourseLate] = useState(false);
   const [failedDetail, setFailedDetail] = useState<{ message: string; watchAll: boolean } | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [planCourses, setPlanCourses] = useState<PlanCourse[]>([]);
@@ -653,6 +655,7 @@ export default function Home() {
       if (!response.ok) throw new Error(payload.error || t.error);
       if (activeCourseRef.current !== courseRequestKey) return;
       setCourseSeatCheckedAt(payload.seatCheckedAt ?? null);
+      setCourseLate(payload.late === true);
       setCourseCredits(creditsText(payload.course));
       setPlanCredits((current) => ({ ...current, [courseRequestKey]: creditRange(payload.course) }));
       setMinCredits((current) => ({ ...current, [courseRequestKey]: minimumCredits(payload.course?.requirements) }));
@@ -1381,6 +1384,7 @@ export default function Home() {
               })}</div>;
             })()}
             {sections.length > 0 && formatSeatReadTime(courseSeatCheckedAt, language) && <p className="mt-4 text-xs text-[#595959]">{t.seatReadAt}: <time dateTime={courseSeatCheckedAt ?? undefined}>{formatSeatReadTime(courseSeatCheckedAt, language)}</time></p>}
+            {sections.length > 0 && courseLate && <p role="status" className="mt-2 rounded-lg bg-[#fff8d9] px-3 py-2 text-xs text-[#665000]">{language === "zh" ? "Testudo 暂时没有响应，这里是之前读到的数据，余位可能已经变了。" : "Testudo is not responding right now. This is an earlier reading, and seats may have changed since."}</p>}
             {sections.length > 0 && <p className="mt-2 text-xs leading-5 text-[#595959]">{t.seatReadHint}</p>}
             {selected && <button type="button" onClick={() => openFeedback({ kind: "problem", context: reportDetails({ term: termLabel(term, "en"), courseId: selected.course_id, sectionIds: visibleSections.map((section) => sectionId(section, selected.course_id)).slice(0, 12), seatReadAt: formatSeatReadTime(courseSeatCheckedAt, "en") }) })} className="mt-3 inline-block text-xs font-medium text-[#c4122a] hover:underline">{t.reportCourse}</button>}
             <p className="mt-5 border-t border-[#eeeeee] pt-4 text-xs leading-5 text-[#595959]">{t.freshness}</p>

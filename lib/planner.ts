@@ -112,6 +112,7 @@ export type PlanWarning =
   | { code: "pinnedSectionPreferenceConflict"; courseId: string; sectionId: string }
   | { code: "sectionsSkipped"; courseId: string; count: number }
   | { code: "ratingsLimited"; count: number }
+  | { code: "earlierReading"; courseId: string; checkedAt: string }
   | { code: "someCoursesOmitted" | "noConflictFree" | "searchLimit" | "allOptionsFull" | "tbaTimes" | "gpaLookupTimedOut" };
 
 // What naming a waitlist course did to the options: "shown" when an option uses one of its full sections,
@@ -126,7 +127,13 @@ export type PlannerResult = {
   diagnostics?: PlanDiagnosis[];
   repairs?: PlanRepair[];
   waitlist?: WaitlistOutcome;
+  similar?: SimilarReason;
 };
+
+// Why some of the options are nearly the same week. `oneTime`: courses with a single meeting time left among
+// the sections with a seat, and how many other times are full. `loosen`: settings that rule out a clearly
+// different week which is about as good; each was checked by finding such a week.
+export type SimilarReason = { oneTime: Array<{ courseId: string; fullTimes: number }>; loosen: PlanRepair[] };
 
 export type PlanDiagnosis = {
   code: "excludedDay" | "earliestStart" | "timeWindow" | "busyBlock" | "fullSections" | "waitlistSeatUnavailable" | "fcSections" | "sectionFilters" | "courseConflict" | "bufferConflict" | "combinationConflict" | "campusAreas";
@@ -1051,8 +1058,69 @@ function variedOptions(courses: PlanCourse[], ratings: Record<string, ProfessorS
   return { ...result, options, warnings };
 }
 
+// The settings that a repair can loosen, smallest change first. Dropping a course is not one of them.
+function settingRepairs(courses: PlanCourse[], preferences: PlanPreferences) {
+  const list: Array<Pick<PlanRepair, "kind" | "day" | "blockId" | "courseId">> = [];
+  for (const day of preferences.excludedDays ?? []) list.push({ kind: "allowDay", day });
+  if (preferences.earliestStart) list.push({ kind: "clearEarliest" });
+  if (preferences.strictTime) list.push({ kind: "relaxWindow" });
+  if (preferences.bufferMinutes) list.push({ kind: "clearBuffer" });
+  for (const block of preferences.busyBlocks ?? []) list.push({ kind: "removeBlock", blockId: block.id });
+  if (preferences.openSeatsOnly && !preferences.waitlistCourseId) list.push({ kind: "allowFull" });
+  if (preferences.campusAreas?.length) list.push({ kind: "clearCampusAreas" });
+  for (const course of courses) {
+    if (course.pinnedSectionId) list.push({ kind: "unpin", courseId: course.course_id });
+    if (course.instructors?.length || course.excludedSectionIds?.length) list.push({ kind: "resetFilters", courseId: course.course_id });
+  }
+  return list.sort((a, b) => REPAIR_COST[a.kind] - REPAIR_COST[b.kind]);
+}
+
+function repairPreview(sections: Array<{ courseId: string; section: PlanSection }>): PlanRepair["preview"] {
+  return sections.map(({ courseId, section }) => ({
+    courseId, sectionId: sectionId(section, courseId), full: isFull(section),
+    meetings: (section.meetings ?? []).map((meeting) => ({ days: meeting.days ?? "", start: meeting.start_time ?? "", end: meeting.end_time ?? "" })),
+  })).sort((a, b) => a.courseId.localeCompare(b.courseId));
+}
+
+const MAX_LOOSEN_TRIALS = 4;
+const MAX_LOOSEN_SHOWN = 2;
+function similarReason(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, options: ScheduleOption[]): SimilarReason | undefined {
+  const best = options[0];
+  if (!best || courses.length < 2 || best.selectedSections.length < courses.length) return undefined;
+  const repeats = options.some((option, index) => index > 0 && options.slice(0, index).some((other) => movedShare(option, other) < MOVED_LEAST && !weekGain(option, other)));
+  if (options.length >= MAX_OPTIONS && !repeats) return undefined;
+
+  const parsed = parsePrefs(preferences);
+  const timesOf = (section: PlanSection) => (section.meetings ?? []).filter(hasKnownTime).flatMap((meeting) => dayNames(meeting.days).map((day) => `${day} ${minutes(meeting.start_time)}-${minutes(meeting.end_time)}`)).sort().join("|");
+  const oneTime = courses.flatMap((course) => {
+    const eligible = eligibleSections(course, parsed);
+    const open = new Set(eligible.filter((section) => !isFull(section)).map(timesOf));
+    if (open.size !== 1 || open.has("")) return [];
+    return [{ courseId: course.course_id, fullTimes: new Set(eligible.map(timesOf).filter((time) => time && !open.has(time))).size }];
+  });
+
+  const loosen: PlanRepair[] = [];
+  // Full sections are never what makes an option better, so allowing them is not tried.
+  for (const repair of settingRepairs(courses, preferences).filter((item) => item.kind !== "allowFull").slice(0, MAX_LOOSEN_TRIALS)) {
+    const changed = applyRepair(courses, preferences, repair);
+    const away = (option: ScheduleOption) => Math.min(...options.map((other) => movedShare(option, other)));
+    const search = searchOptions(changed.courses, ratings, changed.preferences, EXTRA_SEARCH_NODES, (option) => MOVED_POINTS * (MOVED_MOST - Math.min(MOVED_MOST, movedShare(option, best))) + GAP_AIM_PER_MINUTE * option.gapMinutes);
+    const found = [...search.options, ...search.pool].filter((option) => option.selectedSections.length === courses.length && option.unknownSectionIds.length <= best.unknownSectionIds.length
+      && option.fullSectionIds.length <= best.fullSectionIds.length && option.score >= best.score - MAX_SCORE_DROP && away(option) >= MOVED_LEAST
+      && MOVED_POINTS * Math.min(MOVED_MOST, away(option)) > weekGain(best, option) / 2).sort((a, b) => b.score - a.score)[0];
+    if (!found) continue;
+    loosen.push({ ...repair, cost: REPAIR_COST[repair.kind], sectionIds: found.selectedSections.map((section) => section.section_id),
+      preview: repairPreview(found.selectedSections.map((section) => ({ courseId: section.course_id, section }))) });
+    if (loosen.length === MAX_LOOSEN_SHOWN) break;
+  }
+  return { oneTime, loosen };
+}
+
 export function generateOptions(courses: PlanCourse[], ratings: Record<string, ProfessorSummary>, preferences: PlanPreferences, savedSectionIds: string[] = []): PlannerResult {
   const result = variedOptions(courses, ratings, preferences);
+  // About the planner's own options, before a waitlist or saved schedule joins them.
+  const similar = similarReason(courses, ratings, preferences, result.options);
+  if (similar) result.similar = similar;
   const backup = waitlistBackup(courses, ratings, preferences, result.options);
   if (backup.option) result.options.push(backup.option);
   if (backup.outcome) result.waitlist = backup.outcome;
@@ -1060,18 +1128,7 @@ export function generateOptions(courses: PlanCourse[], ratings: Record<string, P
   if (restored) result.options.push(restored);
   if (result.options.some((option) => option.selectedSections.length === courses.length)) return { ...result, diagnostics: [], repairs: [] };
   const diagnostics = diagnose(courses, preferences);
-  const candidates: Array<Omit<PlanRepair, "sectionIds">> = [];
-  for (const day of preferences.excludedDays ?? []) candidates.push({ kind: "allowDay", day });
-  if (preferences.earliestStart) candidates.push({ kind: "clearEarliest" });
-  if (preferences.strictTime) candidates.push({ kind: "relaxWindow" });
-  if (preferences.bufferMinutes) candidates.push({ kind: "clearBuffer" });
-  for (const block of preferences.busyBlocks ?? []) candidates.push({ kind: "removeBlock", blockId: block.id });
-  if (preferences.openSeatsOnly && !preferences.waitlistCourseId) candidates.push({ kind: "allowFull" });
-  if (preferences.campusAreas?.length) candidates.push({ kind: "clearCampusAreas" });
-  for (const course of courses) {
-    if (course.pinnedSectionId) candidates.push({ kind: "unpin", courseId: course.course_id });
-    if (course.instructors?.length || course.excludedSectionIds?.length) candidates.push({ kind: "resetFilters", courseId: course.course_id });
-  }
+  const candidates: Array<Omit<PlanRepair, "sectionIds">> = settingRepairs(courses, preferences);
   for (const course of courses) candidates.push({ kind: "removeCourse", courseId: course.course_id });
   // Smallest changes are tried first, so they are the ones found before the budget or the six-repair cap.
   candidates.sort((a, b) => REPAIR_COST[a.kind] - REPAIR_COST[b.kind]);
@@ -1088,10 +1145,7 @@ export function generateOptions(courses: PlanCourse[], ratings: Record<string, P
       ...candidate,
       sectionIds: witness.map(({ course, section }) => sectionId(section, course.course_id)),
       cost: REPAIR_COST[candidate.kind],
-      preview: witness.map(({ course, section }) => ({
-        courseId: course.course_id, sectionId: sectionId(section, course.course_id), full: isFull(section),
-        meetings: (section.meetings ?? []).map((meeting) => ({ days: meeting.days ?? "", start: meeting.start_time ?? "", end: meeting.end_time ?? "" })),
-      })).sort((a, b) => a.courseId.localeCompare(b.courseId)),
+      preview: repairPreview(witness.map(({ course, section }) => ({ courseId: course.course_id, section }))),
     });
     if (repairs.length >= 6 || budget.remaining <= 0) break;
   }

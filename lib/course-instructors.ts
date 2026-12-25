@@ -9,7 +9,7 @@ import { getProfessorSummaries, type ProfessorSummary } from "@/lib/planetterp";
 import { courseBaseline, type GroupTotals } from "@/lib/professor-baseline";
 import { compareNames } from "@/lib/professor-compare";
 import { normalizeProfessorName } from "@/lib/professor-name";
-import { getCourse } from "@/lib/umd";
+import { readCourse } from "@/lib/course-source";
 
 // Earlier instructors offered: the most recent, which are the ones a student may meet again.
 export const MAX_PAST = 12;
@@ -71,7 +71,7 @@ export function listCourseInstructors(current: string[], past: GroupTotals[], gr
 // caller shows what there is without keeping it.
 export async function getCourseInstructors(courseId: string, term: string): Promise<CourseInstructors & { complete: boolean }> {
   const [detail, graded] = await Promise.all([
-    getCourse(courseId, term).then((found) => ({ found }), () => null),
+    readCourse(courseId, term).then((found) => ({ found }), () => null),
     courseBaseline(courseId).catch(() => null),
   ]);
   const listed = catalogCourses().byId.get(courseId);

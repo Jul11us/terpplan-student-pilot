@@ -316,10 +316,16 @@ export async function getTestudoTermSections(courseId: string, term: string): Pr
 type TestudoCourseDetail = NonNullable<ReturnType<typeof parseTestudoCourse>>;
 const testudoCourseCache = new Map<string, { expiresAt: number; detail: TestudoCourseDetail & { seatCheckedAt: string } }>();
 
+// The course as this server instance read it in the last 30 seconds, if it did.
+export function recentTestudoCourse(courseId: string, term: string) {
+  const cached = testudoCourseCache.get(`${term}|${courseId}`);
+  return cached && cached.expiresAt > Date.now() ? cached.detail : null;
+}
+
 async function getTestudoCourse(courseId: string, term: string) {
   const key = `${term}|${courseId}`;
-  const cached = testudoCourseCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.detail;
+  const cached = recentTestudoCourse(courseId, term);
+  if (cached) return cached;
 
   const detail = await fetchTestudoCourse(courseId, term);
   if (detail) {

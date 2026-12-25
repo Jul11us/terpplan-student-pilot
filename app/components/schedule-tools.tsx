@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MAX_BUSY_BLOCKS, WEEKDAYS, validBusyBlocks, type BusyBlock } from "@/lib/personal-schedule";
-import type { PlanDiagnosis, PlanRepair, ScheduleOption, ScheduledSection } from "@/lib/planner";
+import type { PlanDiagnosis, PlanRepair, ScheduleOption, ScheduledSection, SimilarReason } from "@/lib/planner";
 import { shortClock } from "@/lib/schedule-decisions";
 import { roomLabel } from "@/lib/room";
 import { formatSeatReadTime } from "@/lib/seat-time";
@@ -117,6 +117,26 @@ function tradeOff(repair: PlanRepair, blocks: BusyBlock[], language: Language) {
 function previewTime(meeting: { days: string; start: string; end: string }, zh: boolean) {
   if (!meeting.days || !meeting.start) return "TBA";
   return `${meeting.days} ${shortClock(meeting.start,zh)}–${shortClock(meeting.end,zh)}`;
+}
+
+// Under options that are nearly the same week: what keeps them alike, and which setting would change that.
+export function SimilarOptions({ single: only, reason, blocks, pinned, language, disabled, onRepair }: { single: boolean; reason: SimilarReason; blocks: BusyBlock[]; pinned: Record<string, string | undefined>; language: Language; disabled: boolean; onRepair: (repair: PlanRepair) => void }) {
+  const zh = language === "zh";
+  const full = reason.oneTime.filter((item) => item.fullTimes > 0).map((item) => item.courseId);
+  const single = reason.oneTime.filter((item) => !item.fullTimes).map((item) => item.courseId);
+  const title = only ? (zh ? "为什么只有一种课表？" : "Why is there only one option?") : (zh ? "为什么有些课表比较像？" : "Why are some options alike?");
+  return <section aria-label={title} className="mt-3 rounded-xl border border-[#e2e2e2] bg-[#f5f5f5] px-4 py-3 text-sm text-[#404040]">
+    <h4 className="font-semibold text-[#1f1f1f]">{title}</h4>
+    {full.length > 0 && <p className="mt-1">{zh ? `${full.join("、")} 只有一种上课时间还有空位，其他时间都满了。` : `${full.join(", ")}: only one meeting time still has seats; the others are full.`}</p>}
+    {single.length > 0 && <p className="mt-1">{zh ? `按你现在的设置，${single.join("、")} 只有一种上课时间可选。` : `${single.join(", ")}: only one meeting time fits your current settings.`}</p>}
+    {reason.loosen.length > 0 ? <>
+      <p className="mt-1">{zh ? "如果下面的限制可以放宽，就能排出上课时间明显不同、分数也接近的课表：" : "Loosening a setting below allows a week at clearly different hours with a similar score:"}</p>
+      <ul className="mt-2 space-y-2">{reason.loosen.map((repair) => <li key={`${repair.kind}-${repair.courseId ?? repair.day ?? repair.blockId ?? ""}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button type="button" disabled={disabled} className={`${button} min-h-11 bg-white`} onClick={() => onRepair(repair)}>{repairText(repair, blocks, language, pinned)}</button>
+        <span className="text-xs text-[#595959]">{tradeOff(repair, blocks, language)}</span>
+      </li>)}</ul>
+    </> : <p className="mt-1">{zh ? "已经专门找过上课时间不同的组合，没有找到同样合适的。换一门课，或者等有班次放出空位后再排，选择会更多。" : "We also looked for weeks at other hours and found none that fit as well. Swapping a course, or trying again when seats open, gives more choice."}</p>}
+  </section>;
 }
 
 export function ScheduleRecovery({ diagnostics, repairs, blocks, pinned, language, disabled, onRepair, onBack }: { diagnostics: PlanDiagnosis[]; repairs: PlanRepair[]; blocks: BusyBlock[]; pinned: Record<string, string | undefined>; language: Language; disabled: boolean; onRepair: (repair: PlanRepair) => void; onBack: () => void }) {

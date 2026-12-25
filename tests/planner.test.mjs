@@ -599,3 +599,19 @@ test("a clearly different week comes before the same timetable with another inst
   // In the evening it would leave hours to wait and a late finish three days a week.
   assert.ok(!picked(taught("CMSC131-0104", "Di Other", "19:00", "19:50", "MWF")).includes("CMSC131-0104"));
 });
+
+test("options that are nearly the same week come with the reason, and with a setting that would change it", () => {
+  const at = (id, start, end, seats = 4) => section(id, start, end, { open_seats: seats, meetings: [meeting(start, end, "MWF")] });
+  const moved = course("CMSC131", [at("CMSC131-0101", "11:00", "11:50"), at("CMSC131-0102", "11:00", "11:50"), at("CMSC131-0103", "13:00", "13:50")]);
+  const fixed = [course("MATH140", [at("MATH140-0101", "10:00", "10:50"), at("MATH140-0201", "15:00", "15:50", 0)]), course("ENGL101", [at("ENGL101-0101", "14:00", "14:50")])];
+  const job = { id: "job", label: "Job", days: ["Mon"], start: "13:00", end: "14:00" };
+  const tight = generateOptions([moved, ...fixed], {}, { busyBlocks: [job], openSeatsOnly: false });
+  assert.deepEqual(tight.similar.oneTime, [{ courseId: "CMSC131", fullTimes: 0 }, { courseId: "MATH140", fullTimes: 1 }, { courseId: "ENGL101", fullTimes: 0 }]);
+  assert.deepEqual(tight.similar.loosen.map((repair) => [repair.kind, repair.blockId]), [["removeBlock", "job"]]);
+  // The promise holds: with the setting loosened, that week is offered.
+  const changed = applyRepair([moved, ...fixed], { busyBlocks: [job] }, tight.similar.loosen[0]);
+  assert.ok(generateOptions(changed.courses, {}, changed.preferences).options.some((option) => option.selectedSections.some((item) => item.section_id === "CMSC131-0103")));
+  // A single course has nothing to be alike with, and an incomplete schedule has its own explanation.
+  assert.equal(generateOptions([fixed[1]], {}, {}).similar, undefined);
+  assert.equal(generateOptions([a, course("HIST200", [])], {}, {}).similar, undefined);
+});

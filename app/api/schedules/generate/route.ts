@@ -2,7 +2,8 @@ import { courseTeachers, generateOptions, replacementOptions, type PlanCourse, t
 import { anonymousBusyBlocks, validBusyBlocks, validBuffer } from "@/lib/personal-schedule";
 import { CAMPUS_AREA_KEYS } from "@/lib/campus-walk";
 import { getProfessorGpa, getProfessorSummaries, normalizeProfessorName } from "@/lib/planetterp";
-import { courseIdIsValid, DEFAULT_TERM, getCourse, sectionId as normalizedSectionId } from "@/lib/umd";
+import { readCourse } from "@/lib/course-source";
+import { courseIdIsValid, DEFAULT_TERM, sectionId as normalizedSectionId } from "@/lib/umd";
 import { readJsonObject, sameOriginMutation } from "@/lib/request-security";
 
 // GPA lookups (one or two PlanetTerp requests each) for the "prefer higher GPA" preference.
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
   const warnings: PlanWarning[] = [];
   const loaded = await Promise.all(courseIds.map(async (courseId) => {
     try {
-      const detail = await getCourse(courseId, term);
+      const detail = await readCourse(courseId, term);
       if (!detail) {
         warnings.push({ code: "courseNotFound", courseId });
         return null;
@@ -107,6 +108,7 @@ export async function POST(request: Request) {
         warnings.push({ code: "noSectionsListed", courseId });
         return null;
       }
+      if (detail.late && detail.seatCheckedAt) warnings.push({ code: "earlierReading", courseId, checkedAt: detail.seatCheckedAt });
       const rawCourse = detail.course as Record<string, unknown>;
       const validSections = detail.sections.flatMap((section) => {
         const id = normalizedSectionId(section, courseId);
@@ -193,6 +195,7 @@ export async function POST(request: Request) {
     repairs: courses.length === courseIds.length ? result.repairs : [],
     // What naming a waitlist course did, so the page can say so when the options look the same.
     waitlist: result.waitlist,
+    similar: result.similar,
     // Who teaches each course this term, so the page can offer "only this instructor".
     teachers: Object.fromEntries(courses.map((course) => [course.course_id, courseTeachers(course, professorRatings)])),
     professorRatingLookups: Object.keys(professorRatings).length,

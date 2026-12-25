@@ -256,3 +256,16 @@ export const roomBookingDays = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.spaceId, table.day] })],
 );
+
+// The last course page read from Testudo (JSON), shared by every server instance: used for a few seconds as if
+// just read, and for a few hours when Testudo does not answer (lib/course-source.ts). Old rows are deleted.
+export const courseCopies = sqliteTable(
+  "course_copies",
+  {
+    term: text("term").notNull(),
+    courseId: text("course_id").notNull(),
+    detail: text("detail").notNull(),
+    checkedAt: text("checked_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.term, table.courseId] })],
+);
